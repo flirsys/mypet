@@ -35,7 +35,7 @@
               foreach ($list as $item):
                 $rank++;
                 $isMe = ((int)$item['id'] === (int)$core->user['id']);
-                $isOnline = (time() - (int)($item['online_time'] ?? 0)) < 300;
+                $isOnline = \core\Core::isUserOnline($item);
             ?>
               <tr class="<?=$isMe ? 'me_row' : ''?>">
                 <td class="cntr">
@@ -45,9 +45,9 @@
                     <?=$rank?>
                   <?php endif; ?>
                 </td>
-                <td class="left">
-                  <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)($item['pet'] ?? 1))?>" alt="">
-                  <a class="c_brown3 bold" href="/profile?id=<?=(int)$item['id']?>"><?=htmlspecialchars($item['name'])?></a>
+                <td class="left best_name">
+                  <img class="price_img" src="<?=\core\Races::getSmallAvatar(isset($item['pet']) ? (int)$item['pet'] : 1)?>" alt="">
+                  <a class="c_brown3 bold" href="<?=$isMe ? '/profile' : ('/view_profile?pet_id=' . (int)$item['id'])?>"><?=\core\Security::escape($item['name'])?></a>
                   <?php if ($isOnline): ?>
                     <img class="price_img" src="/view/image/icons/online.png" alt="">
                   <?php endif; ?>
@@ -62,11 +62,11 @@
         </tbody>
       </table>
 
-      <?= \core\Core::renderPagination($page_num, $maxPage, '/best') ?>
+      <?=\core\Core::renderPagination($page_num, $maxPage, '/best')?>
 
       <?php if (isset($myRank) && $myRank > 0): ?>
         <div class="cntr font_13 mt5 pt5" style="border-top: 1px dotted rgba(177,71,0,0.2);">
-          Ваше место в рейтинге: <span class="bold green_dark"><?=$myRank?></span>
+          Ваше место в рейтинге: <span class="bold green_dark"><?=(int)$myRank?></span>
         </div>
       <?php endif; ?>
     </div></div></div></div></div>
@@ -98,9 +98,9 @@
                     <?=$rank?>
                   <?php endif; ?>
                 </td>
-                <td class="left best_clubs">
+                <td class="left best_clubs best_name">
                   <img class="price_img" src="/view/image/icons/club2.png" alt="">
-                  <a href="/club?id=<?=(int)$item['id']?>" class="c_brown3 bold"><?=htmlspecialchars($item['name'])?></a>
+                  <a href="/club?id=<?=(int)$item['id']?>" class="c_brown3 bold"><?=\core\Security::escape($item['name'])?></a>
                 </td>
                 <td class="cntr">
                   <img class="price_img" src="/view/image/icons/level.png" alt="">
@@ -112,7 +112,13 @@
         </tbody>
       </table>
 
-      <?= \core\Core::renderPagination($page_num, $maxPage, '/best?club=true') ?>
+      <?=\core\Core::renderPagination($page_num, $maxPage, '/best?club=true')?>
+
+      <?php if (isset($myRank) && $myRank > 0): ?>
+        <div class="cntr font_13 mt5 pt5" style="border-top: 1px dotted rgba(177,71,0,0.2);">
+          Место вашего клуба: <span class="bold green_dark"><?=(int)$myRank?></span>
+        </div>
+      <?php endif; ?>
     </div></div></div></div></div>
   </div>
 
@@ -128,7 +134,7 @@
             <td>Игры</td>
           </tr>
           <?php if (empty($list)): ?>
-            <tr><td colspan="4" class="cntr p10 c_gray">В снежки еще никто не играл</td></tr>
+            <tr><td colspan="4" class="cntr p10 c_gray">В снежки ещё никто не играл</td></tr>
           <?php else: ?>
             <?php
               $rank = ($page_num - 1) * $perPage;
@@ -144,9 +150,9 @@
                     <?=$rank?>
                   <?php endif; ?>
                 </td>
-                <td class="left">
-                  <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)($item['pet'] ?? 1))?>" alt="">
-                  <a class="c_brown3 bold" href="/profile?id=<?=(int)$item['user_id']?>"><?=htmlspecialchars($item['name'])?></a>
+                <td class="left best_name">
+                  <img class="price_img" src="<?=\core\Races::getSmallAvatar(isset($item['pet']) ? (int)$item['pet'] : 1)?>" alt="">
+                  <a class="c_brown3 bold" href="<?=$isMe ? '/profile' : ('/view_profile?pet_id=' . (int)$item['user_id'])?>"><?=\core\Security::escape($item['name'])?></a>
                 </td>
                 <td class="cntr">
                   <img src="/view/image/event/snow.png" class="price_img" alt="">
@@ -159,7 +165,13 @@
         </tbody>
       </table>
 
-      <?= \core\Core::renderPagination($page_num, $maxPage, '/best?charm=true') ?>
+      <?=\core\Core::renderPagination($page_num, $maxPage, '/best?charm=true')?>
+
+      <?php if (isset($myRank) && $myRank > 0): ?>
+        <div class="cntr font_13 mt5 pt5" style="border-top: 1px dotted rgba(177,71,0,0.2);">
+          Ваше место в Снежках: <span class="bold green_dark"><?=(int)$myRank?></span>
+        </div>
+      <?php endif; ?>
     </div></div></div></div></div>
   </div>
 
@@ -175,7 +187,7 @@
             <td>Забеги</td>
           </tr>
           <?php if (empty($list)): ?>
-            <tr><td colspan="4" class="cntr p10 c_gray">В скачках еще никто не участвовал</td></tr>
+            <tr><td colspan="4" class="cntr p10 c_gray">В скачках ещё никто не участвовал</td></tr>
           <?php else: ?>
             <?php
               $rank = ($page_num - 1) * $perPage;
@@ -191,9 +203,9 @@
                     <?=$rank?>
                   <?php endif; ?>
                 </td>
-                <td class="left">
-                  <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)($item['pet'] ?? 1))?>" alt="">
-                  <a class="c_brown3 bold" href="/profile?id=<?=(int)$item['user_id']?>"><?=htmlspecialchars($item['name'])?></a>
+                <td class="left best_name">
+                  <img class="price_img" src="<?=\core\Races::getSmallAvatar(isset($item['pet']) ? (int)$item['pet'] : 1)?>" alt="">
+                  <a class="c_brown3 bold" href="<?=$isMe ? '/profile' : ('/view_profile?pet_id=' . (int)$item['user_id'])?>"><?=\core\Security::escape($item['name'])?></a>
                 </td>
                 <td class="cntr">
                   <img src="/view/image/icons/horse.png" width="14" height="14" class="price_img" alt="">
@@ -206,7 +218,24 @@
         </tbody>
       </table>
 
-      <?= \core\Core::renderPagination($page_num, $maxPage, '/best?races=true') ?>
+      <?=\core\Core::renderPagination($page_num, $maxPage, '/best?races=true')?>
+
+      <?php if (isset($myRank) && $myRank > 0): ?>
+        <div class="cntr font_13 mt5 pt5" style="border-top: 1px dotted rgba(177,71,0,0.2);">
+          Ваше место в Скачках: <span class="bold green_dark"><?=(int)$myRank?></span>
+        </div>
+      <?php endif; ?>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
+
+<div class="marea mt10">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/search_pet?back=2" class="mb_ttl search"><span>Поиск питомца</span></a>
+    </div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/" class="mb_ttl back"><span>Назад</span></a>
+    </div></div></div>
+  </div></div></div></div></div>
+</div>

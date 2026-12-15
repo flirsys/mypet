@@ -1,21 +1,28 @@
+<?php
+  $bFlashOk = $_SESSION['flash_ok'] ?? null;
+  $bFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $okMsg = !empty($success) ? $success : $bFlashOk;
+  $errMsg = !empty($error) ? $error : $bFlashErr;
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc">Постройки клуба <?=htmlspecialchars($club['name'])?></div>
+    <div class="tc">Постройки клуба <?=\core\Security::escape($club['name'])?></div>
   </div>
 </div>
 
-<?php if ($success): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="succes"><?=htmlspecialchars($success)?></span>
+<?php if (!empty($okMsg)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($okMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if ($error): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($error)?></span>
+<?php if (!empty($errMsg)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($errMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
@@ -38,27 +45,32 @@
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="ui_row">
-        <a class="ui_row_ico" href="/build?club_id=<?=(int)$club['id']?>&amp;type=<?=$type?>">
+        <a class="ui_row_ico" href="/build?club_id=<?=(int)$club['id']?>&amp;type=<?=(int)$type?>">
           <img src="/view/image/item/<?=$b['img']?>" alt="">
         </a>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <a href="/build?club_id=<?=(int)$club['id']?>&amp;type=<?=$type?>" class="green_dark"><?=htmlspecialchars($b['name'])?></a>
-            <span class="orange_dark2 font_12"> (<?=$b['level']?>/<?=$b['max']?>)</span>
+            <a href="/build?club_id=<?=(int)$club['id']?>&amp;type=<?=(int)$type?>" class="green_dark"><?=\core\Security::escape($b['name'])?></a>
+            <span class="orange_dark2 font_12"> (<?=(int)$b['level']?>/<?=(int)$b['max']?>)</span>
           </div>
-          <div class="ui_row_sub"><?=htmlspecialchars($b['desc'])?></div>
+          <div class="ui_row_sub"><?=\core\Security::escape($b['desc'])?></div>
           <div class="prg pdark blue mt2">
             <div class="end"><div class="rate" style="width:<?=$bPct?>%;"><div class="rr"><div class="rl"></div></div></div></div>
           </div>
         </div>
         <div class="ui_row_act">
           <?php if ($canUpgrade && $b['level'] < $b['max']): ?>
-            <a href="/builds?id=<?=(int)$club['id']?>&amp;upgrade=<?=$type?>&amp;csrf=<?=\core\Security::getCsrfToken()?>" class="bbtn">
-              <span class="br"><span class="bc">
-                <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber($b['costCoin'])?>
-                <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($b['costHeart'])?>
-              </span></span>
-            </a>
+            <form method="POST" action="/builds?id=<?=(int)$club['id']?>" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="upgrade_build" value="<?=(int)$type?>">
+              <input type="hidden" name="type" value="<?=(int)$type?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn"><span class="br"><span class="bc">
+                  <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber($b['costCoin'])?>
+                  <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($b['costHeart'])?>
+                </span></span></span>
+              </button>
+            </form>
           <?php elseif ($b['level'] >= $b['max']): ?>
             <span class="c_green bold font_12">Макс.</span>
           <?php endif; ?>
@@ -71,15 +83,15 @@
 <div class="msg mrg_msg1 mt5 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
     Дополнительно <?=(int)$club['level']?> уровень клуба даёт
-    +<img src="/view/image/icons/heart.png" class="price_img" alt=""><?=$bonuses['level_hearts']?>% к сердечкам
-    и +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=$bonuses['level_exp']?>% к опыту.
+    +<img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$bonuses['level_hearts']?>% к сердечкам
+    и +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=(int)$bonuses['level_exp']?>% к опыту.
   </div></div></div></div></div>
 </div>
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/club?id=<?=(int)$club['id']?>" class="mb_ttl back">Назад в клуб</a>
+      <a href="/club?id=<?=(int)$club['id']?>" class="mb_ttl back"><span>Назад в клуб</span></a>
     </div></div></div>
   </div></div></div></div></div>
 </div>

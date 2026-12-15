@@ -5,10 +5,10 @@ $gifts = new core\Gifts();
 $dop_href = $_my ? '' : ('?id=' . (int)$user['id']);
 $controlMode = $_my && isset($_GET['control']);
 
-// Handle gift deletion in edit mode (CSRF + PRG)
-if ($_my && isset($_GET['del'])) {
-  $delId = (int)$_GET['del'];
-  if (!\core\Security::verifyCsrfToken($_GET['csrf'] ?? null)) {
+// Handle gift deletion in edit mode (POST + CSRF + PRG)
+if ($_my && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['del_gift'])) {
+  $delId = (int)$_POST['del_gift'];
+  if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('gifts', ['error' => 'Недействительный токен запроса.']);
   } elseif ($gifts->deleteGift($delId, (int)$core->user['id'])) {
     \core\Core::setFlash('gifts', ['success' => 'Подарок удалён.']);

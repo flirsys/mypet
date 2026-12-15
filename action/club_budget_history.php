@@ -17,14 +17,19 @@ if (!$member) {
 }
 $isDirector = ((int)$member['role'] >= \core\Club::ROLE_DIRECTOR);
 
-if (isset($_GET['confirm']) && $_GET['confirm'] == '1' && $isDirector) {
-  $clubModel->resetBudgetStats((int)$club['id'], $myId);
-  header('Location: /club_budget_history?id=' . $club['id']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_reset']) && $isDirector) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $_SESSION['flash_err'] = 'Недействительный токен запроса.';
+  } else {
+    $clubModel->resetBudgetStats((int)$club['id'], $myId);
+    $_SESSION['flash_ok'] = 'Статистика вкладов сброшена.';
+  }
+  header('Location: /club_budget_history?id=' . (int)$club['id']);
   exit;
 }
 
 $isAll = !empty($_GET['all']);
-$page_title = 'Статистика вкладов ' . htmlspecialchars($club['name']) . ($isAll ? ' (Всё время)' : ' (Текущий период)');
+$page_title = 'Статистика вкладов ' . $club['name'] . ($isAll ? ' (Всё время)' : ' (Текущий период)');
 $sort = (int)($_GET['sort'] ?? 1);
 if (!in_array($sort, [1, 2, 3])) $sort = 1;
 

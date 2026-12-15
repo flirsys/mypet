@@ -104,6 +104,7 @@ class Messages {
             u.name as user_name,
             u.pet as user_pet,
             u.online_time as user_online_time,
+            u.settings as user_settings,
             -- Определяем ID собеседника
             CASE WHEN m.`from` = :userId THEN m.`for` ELSE m.`from` END AS partner_id,
             -- Считаем непрочитанные сообщения в каждом чате

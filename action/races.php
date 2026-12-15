@@ -2,9 +2,22 @@
 $racesModel = new \core\Races();
 $myId = (int)($core->user['id'] ?? 0);
 
-if ($myId <= 0 || (int)($core->user['level'] ?? 1) < 7) {
+if ($myId <= 0) {
   header('Location: /');
   exit;
+}
+if ((int)($core->user['level'] ?? 1) < 7) {
+  $_SESSION['flash_err'] = 'Скачки доступны с 7 уровня.';
+  header('Location: /');
+  exit;
+}
+
+// Verify session race belongs to current logged-in user (prevents cross-account session hijack)
+if (isset($_SESSION['race_session'])) {
+  $raceOwnerId = (int)($_SESSION['race_session']['participants'][0]['id'] ?? 0);
+  if ($raceOwnerId !== $myId) {
+    unset($_SESSION['race_session']);
+  }
 }
 
 $page_title = 'Скачки';

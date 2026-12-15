@@ -139,47 +139,59 @@ class Collection {
       return 'Неверная коллекция.';
     }
 
-    $col = $this->getCollection($userId, $collectionId);
-    if (!$col || !$col['canAssemble']) {
-      return 'У вас не хватает частей для сборки этой коллекции.';
-    }
-
-    $currentLevel = $this->getArtifactLevel($userId, $collectionId);
-    if ($currentLevel >= self::MAX_ARTIFACT_LEVEL) {
-      return 'Артефакт уже максимального ' . self::MAX_ARTIFACT_LEVEL . ' уровня.';
-    }
-
-    $this->db->beginTransaction();
     try {
-      // Atomically deduct 1 from each part (prevents parallel double-assemble duplication!)
-      $stmtDec = $this->db->prepare("
-        UPDATE user_collections
-        SET count = count - 1
-        WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
-      ");
-      for ($p = 1; $p <= 8; $p++) {
-        $stmtDec->execute([':uid' => $userId, ':cid' => $collectionId, ':pid' => $p]);
-        if ($stmtDec->rowCount() <= 0) {
-          $this->db->rollBack();
-          return 'У вас не хватает частей для сборки этой коллекции.';
+      $res = DB::transaction(function (PDO $pdo) use ($userId, $collectionId) {
+        $currentLevel = $this->getArtifactLevel($userId, $collectionId);
+        if ($currentLevel >= self::MAX_ARTIFACT_LEVEL) {
+          return 'Артефакт уже максимального ' . self::MAX_ARTIFACT_LEVEL . ' уровня.';
         }
+
+        // Atomically deduct 1 from each part inside BEGIN IMMEDIATE transaction
+        $stmtDec = $pdo->prepare("
+          UPDATE user_collections
+          SET count = count - 1
+          WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
+        ");
+        for ($p = 1; $p <= 8; $p++) {
+          $stmtDec->execute([':uid' => $userId, ':cid' => $collectionId, ':pid' => $p]);
+          if ($stmtDec->rowCount() <= 0) {
+            throw new \RuntimeException('missing_parts');
+          }
+        }
+
+        // Atomically increment artifact level with cap guard
+        $stmtArt = $pdo->prepare("
+          INSERT INTO user_artifacts (user_id, collection_id, level)
+          VALUES (:uid, :cid, 1)
+          ON CONFLICT(user_id, collection_id) DO UPDATE
+            SET level = level + 1
+            WHERE level < :max_lvl
+        ");
+        $stmtArt->execute([':uid' => $userId, ':cid' => $collectionId, ':max_lvl' => self::MAX_ARTIFACT_LEVEL]);
+        if ($stmtArt->rowCount() <= 0) {
+          throw new \RuntimeException('max_level');
+        }
+
+        $newLevel = $this->getArtifactLevel($userId, $collectionId);
+        return ['success' => true, 'new_level' => $newLevel];
+      });
+
+      if (is_array($res) && !empty($res['success'])) {
+        Core::clearRuntimeCaches();
       }
-
-      // Upgrade artifact
-      $newLevel = $currentLevel + 1;
-      $stmtArt = $this->db->prepare("
-        INSERT INTO user_artifacts (user_id, collection_id, level)
-        VALUES (:uid, :cid, :lvl)
-        ON CONFLICT(user_id, collection_id) DO UPDATE SET level = :lvl
-      ");
-      $stmtArt->execute([':uid' => $userId, ':cid' => $collectionId, ':lvl' => $newLevel]);
-
-      $this->db->commit();
-      Core::clearRuntimeCaches();
-      return ['success' => true, 'new_level' => $newLevel];
+      return $res;
+    } catch (\RuntimeException $re) {
+      if ($re->getMessage() === 'missing_parts') {
+        return 'У вас не хватает частей для сборки этой коллекции.';
+      }
+      if ($re->getMessage() === 'max_level') {
+        return 'Артефакт уже максимального ' . self::MAX_ARTIFACT_LEVEL . ' уровня.';
+      }
+      error_log('Collection::assembleCollection failed: ' . $re->getMessage());
+      return 'Ошибка при сборке коллекции.';
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при сборке: ' . $e->getMessage();
+      error_log('Collection::assembleCollection failed: ' . $e->getMessage());
+      return 'Ошибка при сборке коллекции.';
     }
   }
 
@@ -289,43 +301,51 @@ class Collection {
     }
 
     $core = new Core();
-    $this->db->beginTransaction();
     try {
-      $stmtDec = $this->db->prepare("
-        UPDATE user_collections
-        SET count = count - 1
-        WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
-      ");
-      $stmtDec->execute([':uid' => $userId, ':cid' => $giveColl, ':pid' => $givePart]);
-      if ($stmtDec->rowCount() <= 0) {
-        $this->db->rollBack();
-        return 'У вас нет выбранной для отдачи части коллекции.';
-      }
+      return DB::transaction(function (PDO $pdo) use ($core, $clubId, $userId, $wantColl, $wantPart, $giveColl, $givePart) {
+        if ($this->getUserExchange($clubId, $userId)) {
+          return 'У вас уже есть активное предложение на обмен. Отмените его перед созданием нового.';
+        }
 
-      if (!$core->spend($userId, 'coin', 10)) {
-        $this->db->rollBack();
+        $stmtDec = $pdo->prepare("
+          UPDATE user_collections
+          SET count = count - 1
+          WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
+        ");
+        $stmtDec->execute([':uid' => $userId, ':cid' => $giveColl, ':pid' => $givePart]);
+        if ($stmtDec->rowCount() <= 0) {
+          return 'У вас нет выбранной для отдачи части коллекции.';
+        }
+
+        if (!$core->spend($userId, 'coin', 10)) {
+          throw new \RuntimeException('no_coins');
+        }
+
+        $stmtIns = $pdo->prepare("
+          INSERT INTO collection_exchanges (club_id, user_id, want_coll, want_part, give_coll, give_part, status, created_at)
+          VALUES (:cid, :uid, :wcoll, :wpart, :gcoll, :gpart, 0, :time)
+        ");
+        $stmtIns->execute([
+          ':cid'   => $clubId,
+          ':uid'   => $userId,
+          ':wcoll' => $wantColl,
+          ':wpart' => $wantPart,
+          ':gcoll' => $giveColl,
+          ':gpart' => $givePart,
+          ':time'  => time(),
+        ]);
+
+        return ['success' => true];
+      });
+    } catch (\RuntimeException $re) {
+      if ($re->getMessage() === 'no_coins') {
         return 'Недостаточно монет для пошлины (требуется 10 монет).';
       }
-
-      $stmtIns = $this->db->prepare("
-        INSERT INTO collection_exchanges (club_id, user_id, want_coll, want_part, give_coll, give_part, status, created_at)
-        VALUES (:cid, :uid, :wcoll, :wpart, :gcoll, :gpart, 0, :time)
-      ");
-      $stmtIns->execute([
-        ':cid'   => $clubId,
-        ':uid'   => $userId,
-        ':wcoll' => $wantColl,
-        ':wpart' => $wantPart,
-        ':gcoll' => $giveColl,
-        ':gpart' => $givePart,
-        ':time'  => time(),
-      ]);
-
-      $this->db->commit();
-      return ['success' => true];
+      error_log('Collection::createExchange failed: ' . $re->getMessage());
+      return 'Ошибка при создании предложения.';
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при создании предложения: ' . $e->getMessage();
+      error_log('Collection::createExchange failed: ' . $e->getMessage());
+      return 'Ошибка при создании предложения.';
     }
   }
 
@@ -335,21 +355,19 @@ class Collection {
     $ex = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$ex) return 'Предложение не найдено.';
 
-    $this->db->beginTransaction();
     try {
-      $upd = $this->db->prepare("UPDATE collection_exchanges SET status = 2 WHERE id = :id AND user_id = :uid AND status = 0");
-      $upd->execute([':id' => $exchangeId, ':uid' => $userId]);
-      if ($upd->rowCount() <= 0) {
-        $this->db->rollBack();
-        return 'Предложение уже закрыто.';
-      }
-      // Return given part exactly once
-      $this->addPart($userId, (int)$ex['give_coll'], (int)$ex['give_part'], 1);
-      $this->db->commit();
-      return ['success' => true];
+      return DB::transaction(function (PDO $pdo) use ($exchangeId, $userId, $ex) {
+        $upd = $pdo->prepare("UPDATE collection_exchanges SET status = 2 WHERE id = :id AND user_id = :uid AND status = 0");
+        $upd->execute([':id' => $exchangeId, ':uid' => $userId]);
+        if ($upd->rowCount() <= 0) {
+          return 'Предложение уже закрыто.';
+        }
+        $this->addPart($userId, (int)$ex['give_coll'], (int)$ex['give_part'], 1);
+        return ['success' => true];
+      });
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при отмене: ' . $e->getMessage();
+      error_log('Collection::cancelExchange failed: ' . $e->getMessage());
+      return 'Ошибка при отмене предложения.';
     }
   }
 
@@ -369,46 +387,49 @@ class Collection {
     }
 
     $core = new Core();
-    $this->db->beginTransaction();
     try {
-      // Atomically claim the open exchange first (prevents parallel double-accept!)
-      $stmtDone = $this->db->prepare("UPDATE collection_exchanges SET status = 1 WHERE id = :id AND status = 0");
-      $stmtDone->execute([':id' => $exchangeId]);
-      if ($stmtDone->rowCount() <= 0) {
-        $this->db->rollBack();
-        return 'Предложение уже принято или отменено.';
-      }
+      return DB::transaction(function (PDO $pdo) use ($core, $exchangeId, $acceptingUserId, $ex) {
+        $stmtDone = $pdo->prepare("UPDATE collection_exchanges SET status = 1 WHERE id = :id AND status = 0");
+        $stmtDone->execute([':id' => $exchangeId]);
+        if ($stmtDone->rowCount() <= 0) {
+          return 'Предложение уже принято или отменено.';
+        }
 
-      // Atomically deduct wanted part from accepting user
-      $stmtDec = $this->db->prepare("
-        UPDATE user_collections
-        SET count = count - 1
-        WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
-      ");
-      $stmtDec->execute([
-        ':uid' => $acceptingUserId,
-        ':cid' => (int)$ex['want_coll'],
-        ':pid' => (int)$ex['want_part']
-      ]);
-      if ($stmtDec->rowCount() <= 0) {
-        $this->db->rollBack();
+        $stmtDec = $pdo->prepare("
+          UPDATE user_collections
+          SET count = count - 1
+          WHERE user_id = :uid AND collection_id = :cid AND part_id = :pid AND count >= 1
+        ");
+        $stmtDec->execute([
+          ':uid' => $acceptingUserId,
+          ':cid' => (int)$ex['want_coll'],
+          ':pid' => (int)$ex['want_part']
+        ]);
+        if ($stmtDec->rowCount() <= 0) {
+          throw new \RuntimeException('no_part');
+        }
+
+        if (!$core->spend($acceptingUserId, 'coin', 10)) {
+          throw new \RuntimeException('no_coins');
+        }
+
+        $this->addPart((int)$ex['user_id'], (int)$ex['want_coll'], (int)$ex['want_part'], 1);
+        $this->addPart($acceptingUserId, (int)$ex['give_coll'], (int)$ex['give_part'], 1);
+
+        return ['success' => true];
+      });
+    } catch (\RuntimeException $re) {
+      if ($re->getMessage() === 'no_part') {
         return 'У вас нет нужной части для этого обмена.';
       }
-
-      if (!$core->spend($acceptingUserId, 'coin', 10)) {
-        $this->db->rollBack();
+      if ($re->getMessage() === 'no_coins') {
         return 'Недостаточно монет для пошлины (требуется 10 монет).';
       }
-
-      // Transfer both parts
-      $this->addPart((int)$ex['user_id'], (int)$ex['want_coll'], (int)$ex['want_part'], 1);
-      $this->addPart($acceptingUserId, (int)$ex['give_coll'], (int)$ex['give_part'], 1);
-
-      $this->db->commit();
-      return ['success' => true];
+      error_log('Collection::acceptExchange failed: ' . $re->getMessage());
+      return 'Ошибка при обмене.';
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при обмене: ' . $e->getMessage();
+      error_log('Collection::acceptExchange failed: ' . $e->getMessage());
+      return 'Ошибка при обмене.';
     }
   }
 }

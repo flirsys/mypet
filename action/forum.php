@@ -61,7 +61,8 @@ if ($clubId === 0 && $parentId > 0) {
 $allowedFilters = ['all', 'unread', 'pinned', 'active', 'my', 'popular'];
 $filter = in_array($_GET['filter'] ?? '', $allowedFilters, true) ? $_GET['filter'] : 'all';
 $searchQuery = trim($_GET['q'] ?? $_GET['search'] ?? '');
-$canCreateThread = ($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10);
+$canCreateThread = (($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10))
+  && !($clubId === 0 && $parentId === 1 && (int)($core->user['role'] ?? 0) <= 0);
 
 if ($clubId > 0 && $clubSection === 0) {
   // Root of Club Forum: show accessible sections (guests see only "Общее"!)

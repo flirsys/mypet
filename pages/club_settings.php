@@ -1,41 +1,51 @@
+<?php
+  $csFlashOk = $_SESSION['flash_ok'] ?? null;
+  $csFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $errText = !empty($error) ? $error : $csFlashErr;
+  $okText = !empty($success) ? $success : $csFlashOk;
+  $clubId = (int)$club['id'];
+  $myRole = (int)$member['role'];
+  $confirmGerbId = ($tab === 'gerb' && isset($_GET['confirm_gerb'])) ? max(1, min(10, (int)$_GET['confirm_gerb'])) : 0;
+  $canLeaveClub = !($myRole === \core\Club::ROLE_DIRECTOR && (int)($club['members_count'] ?? 1) > 1);
+?>
 <div class="ttl lgreen mrg_ttl mt10">
-  <div class="tr"><div class="tc">Управление клубом: <?=htmlspecialchars($club['name'])?></div></div>
+  <div class="tr"><div class="tc">Управление клубом: <?=\core\Security::escape($club['name'])?></div></div>
 </div>
 
 <div class="msg mrg_msg1 mt10 mb5 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
-    <a href="/club_settings?id=<?=$club['id']?>&amp;tab=main" class="<?=$tab === 'main' ? 'online_link1' : 'online_link0'?>">Общие</a>
-    <?php if ((int)$member['role'] >= \core\Club::ROLE_DEPUTY): ?>
-      <span class="plr5 ib">|</span>
-      <a href="/club_settings?id=<?=$club['id']?>&amp;tab=about" class="<?=$tab === 'about' ? 'online_link1' : 'online_link0'?>">О клубе</a>
-      <span class="plr5 ib">|</span>
-      <a href="/club_settings?id=<?=$club['id']?>&amp;tab=gerb" class="<?=$tab === 'gerb' ? 'online_link1' : 'online_link0'?>">Герб</a>
-    <?php endif; ?>
-    <?php if ((int)$member['role'] >= \core\Club::ROLE_CURATOR): ?>
-      <span class="plr5 ib">|</span>
-      <a href="/club_settings?id=<?=$club['id']?>&amp;tab=hint" class="<?=$tab === 'hint' ? 'online_link1' : 'online_link0'?>">Объявление</a>
-    <?php endif; ?>
-    <?php if ((int)$member['role'] >= \core\Club::ROLE_DIRECTOR): ?>
-      <span class="plr5 ib">|</span>
-      <a href="/club_settings?id=<?=$club['id']?>&amp;tab=rename" class="<?=$tab === 'rename' ? 'online_link1' : 'online_link0'?>">Имя</a>
-    <?php endif; ?>
+    <div class="tab_bar">
+      <a href="/club_settings?id=<?=$clubId?>&amp;tab=main" class="<?=$tab === 'main' ? 'online_link1' : 'online_link0'?>">Общие</a>
+      <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=members" class="<?=$tab === 'members' ? 'online_link1' : 'online_link0'?>">Участники</a>
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=hint" class="<?=$tab === 'hint' ? 'online_link1' : 'online_link0'?>">Объявление</a>
+      <?php endif; ?>
+      <?php if ($myRole >= \core\Club::ROLE_DEPUTY): ?>
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=about" class="<?=$tab === 'about' ? 'online_link1' : 'online_link0'?>">О клубе</a>
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="<?=$tab === 'gerb' ? 'online_link1' : 'online_link0'?>">Герб</a>
+      <?php endif; ?>
+      <?php if ($myRole >= \core\Club::ROLE_DIRECTOR): ?>
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=rename" class="<?=$tab === 'rename' ? 'online_link1' : 'online_link0'?>">Имя</a>
+      <?php endif; ?>
+    </div>
   </div></div></div></div></div>
 </div>
 
 <!-- NOTICES -->
-<?php if (!empty($error)): ?>
-  <div class="msg mrg_msg1 mt5 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 warning cntr p5 font_14">
-      <?=htmlspecialchars($error)?>
-    </div></div></div></div></div>
+<?php if (!empty($errText)): ?>
+  <div class="lplate warning mt5">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+      <?=\core\Security::escape($errText)?>
+    </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if (!empty($success)): ?>
-  <div class="msg mrg_msg1 mt5 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 ok cntr p5 font_14">
-      <?=htmlspecialchars($success)?>
-    </div></div></div></div></div>
+<?php if (!empty($okText)): ?>
+  <div class="lplate succes mt5">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+      <?=\core\Security::escape($okText)?>
+    </div></div></div>
   </div>
 <?php endif; ?>
 
@@ -45,61 +55,142 @@
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
       <div class="cntr mb10">
         <?php if (!empty($club['gerb'])): ?>
-          <img class="item_icon" src="/view/image/item/herb<?=$club['gerb']?>.png" alt="Герб"><br>
+          <img class="item_icon" src="/view/image/item/herb<?=(int)$club['gerb']?>.png" alt="Герб"><br>
         <?php endif; ?>
-        <span class="bold c_brown3 font_16"><?=htmlspecialchars($club['name'])?></span><br>
-        <span class="font_12 c_gray">Уровень клуба: <?=$club['level']?> &bull; Участников: <?=$club['members_count']?></span>
+        <span class="bold c_brown3 font_16"><?=\core\Security::escape($club['name'])?></span><br>
+        <span class="font_12 c_gray">Уровень клуба: <?=(int)$club['level']?> &bull; Участников: <?=(int)$club['members_count']?></span>
       </div>
 
-      <div class="p5">
-        <b>Ваша должность:</b> <?=htmlspecialchars($member['role_name'] ?? 'Участник')?><br>
-        <b>В казне:</b> <img class="price_img" src="/view/image/icons/coin.png"><?=$club['coin']?> монет, <img class="price_img" src="/view/image/icons/heart.png"><?=$club['heart']?> сердечек
+      <div class="prof_stats_list">
+        <div class="prof_stat_row">
+          <span class="prof_stat_key">Ваша должность</span>
+          <span class="prof_stat_val"><?=\core\Security::escape($member['role_name'] ?? 'Участник')?></span>
+        </div>
+        <div class="prof_stat_row">
+          <span class="prof_stat_key">В казне</span>
+          <span class="prof_stat_val">
+            <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)$club['coin'])?>
+            &middot;
+            <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?>
+          </span>
+        </div>
       </div>
     </div></div></div></div></div>
   </div>
 
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_budget_history?id=<?=$club['id']?>" class="mb_ttl cup">Казна и вклады</a></div></div></div>
-    <?php if ((int)$member['role'] >= \core\Club::ROLE_CURATOR): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assign?id=<?=$club['id']?>" class="mb_ttl edit">Управление участниками</a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_budget_history?id=<?=$clubId?>" class="mb_ttl budget"><span>Казна и вклады</span></a></div></div></div>
+    <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=members" class="mb_ttl edit"><span>Управление участниками</span></a></div></div></div>
     <?php endif; ?>
     <?php if (!empty($canClaimLead)): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$club['id']?>&amp;claim_leader=1" class="mb_ttl best">Принять руководство клубом</a></div></div></div>
+      <form method="POST" action="/club_settings?id=<?=$clubId?>" class="block_form">
+        <?=\core\Security::csrfField()?>
+        <input type="hidden" name="claim_leader" value="1">
+        <div class="mbtn"><div class="mb_r"><div class="mb_c">
+          <button type="submit" class="mbtn_submit"><span class="mb_ttl best"><span>Принять руководство клубом</span></span></button>
+        </div></div></div>
+      </form>
     <?php endif; ?>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/leave_club?id=<?=$club['id']?>" class="mb_ttl error">Покинуть клуб</a></div></div></div>
+    <?php if ($canLeaveClub): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/leave_club?id=<?=$clubId?>" class="mb_ttl error"><span>Покинуть клуб</span></a></div></div></div>
+    <?php endif; ?>
   </div></div></div></div></div></div>
+
+<!-- TAB CONTENT: MEMBERS -->
+<?php elseif ($tab === 'members' && $myRole >= \core\Club::ROLE_CURATOR): ?>
+  <div class="msg mrg_msg1 mt10 c_brown4">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="bold mb5 cntr">Управление участниками</div>
+      <?php
+        $manageableCount = 0;
+        foreach (($clubMembers ?? []) as $cm):
+          $cmUid = (int)$cm['user_id'];
+          if ($cmUid === (int)$core->user['id']) continue;
+          $cmRole = (int)$cm['role'];
+          $canManage = ($myRole > $cmRole || $myRole === \core\Club::ROLE_DIRECTOR);
+          $petAva = \core\Races::getSmallAvatar(isset($cm['pet']) ? (int)$cm['pet'] : 1);
+          $roleName = \core\Club::$roleNames[$cmRole] ?? 'Участник';
+          $manageableCount++;
+      ?>
+        <?php if ($manageableCount > 1): ?><div class="hr mar4tb"></div><?php endif; ?>
+        <div class="ui_row">
+          <div class="ui_row_body">
+            <div class="ui_row_title">
+              <img class="price_img" src="<?=$petAva?>" alt="">
+              <a href="/view_profile?pet_id=<?=$cmUid?>"><?=\core\Security::escape($cm['name'])?></a>
+            </div>
+            <div class="ui_row_sub"><?=$roleName?> &middot; Опыт: <?=$core->formatNumber((int)($cm['exp_contributed'] ?? 0))?></div>
+          </div>
+          <div class="ui_row_act">
+            <?php if ($canManage): ?>
+              <a href="/assign?pet_id=<?=$cmUid?>" class="bbtn"><span class="br"><span class="bc">Звание</span></span></a>
+            <?php else: ?>
+              <span class="c_gray font_12"><?=$roleName?></span>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endforeach; ?>
+      <?php if ($manageableCount === 0): ?>
+        <div class="marea_empty">Других участников в клубе пока нет.</div>
+      <?php endif; ?>
+    </div></div></div></div></div>
+  </div>
 
 <!-- TAB CONTENT: ABOUT -->
 <?php elseif ($tab === 'about'): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
-      <form action="/club_settings?id=<?=$club['id']?>&amp;tab=about" method="POST">
+      <form action="/club_settings?id=<?=$clubId?>&amp;tab=about" method="POST">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="action" value="about">
         <b>Информация и девиз клуба:</b><br>
-        <textarea name="about" rows="3" class="thread_text"><?=htmlspecialchars($club['about'] ?? '')?></textarea><br>
+        <textarea name="about" rows="3" maxlength="100" class="thread_text"><?=\core\Security::escape($club['about'] ?? '')?></textarea><br>
         <span class="gray_color font_12">Не более 100 символов</span><br>
-        <div class="bbtn_sm mt5"><div class="br">
-          <input type="submit" value="Сохранить">
-        </div></div>
+        <div class="mt5">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Сохранить</span></span></span>
+          </button>
+        </div>
       </form>
     </div></div></div></div></div>
   </div>
 
 <!-- TAB CONTENT: GERB -->
 <?php elseif ($tab === 'gerb'): ?>
+  <?php if ($confirmGerbId > 0): ?>
+    <div class="lplate mt10">
+      <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+        <div class="mb5">
+          <img src="/view/image/item/herb<?=$confirmGerbId?>.png" alt="Герб"><br>
+          <span class="orange_dark2 bold">Установить этот герб за <img src="/view/image/icons/coin.png" class="price_img" alt="">10 000 монет из казны клуба?</span>
+        </div>
+        <div class="confirm_actions">
+          <form method="POST" action="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="inline_form">
+            <?=\core\Security::csrfField()?>
+            <input type="hidden" name="buy_gerb" value="<?=$confirmGerbId?>">
+            <button type="submit" class="bbtn_submit compact">
+              <span class="bbtn"><span class="br"><span class="bc plr5">Купить за 10 000</span></span></span>
+            </button>
+          </form>
+          <a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="bbtn_red"><span class="br"><span class="bc plr5">Отмена</span></span></a>
+        </div>
+      </div></div></div>
+    </div>
+  <?php endif; ?>
+
   <div class="msg mrg_msg1 mt10 c_brown3">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr">
       <div class="mb5 font_14 bold">Выберите герб для клуба:</div>
       <?php for ($i = 1; $i <= 5; $i++): ?>
-        <a class="nd" href="/club_settings?id=<?=$club['id']?>&amp;tab=gerb&amp;gerb_id=<?=$i?>">
-          <img class="m3" style="<?=(int)($club['gerb'] ?? 0) === $i ? 'border: 2px solid #558b2f; border-radius: 4px;' : ''?>" src="/view/image/item/herb<?=$i?>.png" alt="">
+        <a class="tdn" href="/club_settings?id=<?=$clubId?>&amp;tab=gerb&amp;confirm_gerb=<?=$i?>">
+          <img class="m3" style="<?=(int)($club['gerb'] ?? 0) === $i ? 'border: 2px solid #558b2f; border-radius: 4px;' : ''?>" src="/view/image/item/herb<?=$i?>.png" alt="Герб <?=$i?>">
         </a>
       <?php endfor; ?>
       <br>
       <?php for ($i = 6; $i <= 10; $i++): ?>
-        <a class="nd" href="/club_settings?id=<?=$club['id']?>&amp;tab=gerb&amp;gerb_id=<?=$i?>">
-          <img class="m3" style="<?=(int)($club['gerb'] ?? 0) === $i ? 'border: 2px solid #558b2f; border-radius: 4px;' : ''?>" src="/view/image/item/herb<?=$i?>.png" alt="">
+        <a class="tdn" href="/club_settings?id=<?=$clubId?>&amp;tab=gerb&amp;confirm_gerb=<?=$i?>">
+          <img class="m3" style="<?=(int)($club['gerb'] ?? 0) === $i ? 'border: 2px solid #558b2f; border-radius: 4px;' : ''?>" src="/view/image/item/herb<?=$i?>.png" alt="Герб <?=$i?>">
         </a>
       <?php endfor; ?>
     </div></div></div></div></div>
@@ -107,7 +198,7 @@
 
   <div class="msg mrg_msg1 mt10 c_brown3">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
-      Цена любого герба: <img src="/view/image/icons/coin.png" class="price_img"> 10 000 монет из казны клуба
+      Цена любого герба: <img src="/view/image/icons/coin.png" class="price_img" alt=""> 10 000 монет из казны клуба
     </div></div></div></div></div>
   </div>
 
@@ -115,14 +206,16 @@
 <?php elseif ($tab === 'hint'): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
-      <form action="/club_settings?id=<?=$club['id']?>&amp;tab=hint" method="POST">
+      <form action="/club_settings?id=<?=$clubId?>&amp;tab=hint" method="POST">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="action" value="hint">
         <span class="orange_dark2 bold">Текст клубного объявления дня:</span><br>
-        <textarea name="text" class="thread_text" rows="4"><?=htmlspecialchars($club['hint'] ?? '')?></textarea><br>
-        <div class="bbtn_sm mt5"><div class="br">
-          <input type="submit" value="Опубликовать">
-        </div></div>
+        <textarea name="text" class="thread_text" rows="4"><?=\core\Security::escape($club['hint'] ?? '')?></textarea><br>
+        <div class="mt5">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Опубликовать</span></span></span>
+          </button>
+        </div>
       </form>
     </div></div></div></div></div>
   </div>
@@ -131,17 +224,17 @@
 <?php elseif ($tab === 'rename'): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
-      <form action="/club_settings?id=<?=$club['id']?>&amp;tab=rename" method="POST">
+      <form action="/club_settings?id=<?=$clubId?>&amp;tab=rename" method="POST">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="action" value="rename">
         <b>Новое имя клуба:</b><br>
-        <input type="text" name="name" value="<?=htmlspecialchars($club['name'])?>"><br>
+        <input type="text" class="login_input mt3" name="name" maxlength="24" value="<?=\core\Security::escape($club['name'])?>"><br>
         <div class="mt5">
-          <div class="bbtn_sm"><div class="br">
-            <input type="submit" value="Переименовать">
-          </div></div>
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Переименовать</span></span></span>
+          </button>
         </div>
-        <span class="orange_dark2 font_13">Стоимость: <img class="price_img" src="/view/image/icons/coin.png"> 1000 монет</span>
+        <div class="orange_dark2 font_13 mt5">Стоимость: <img class="price_img" src="/view/image/icons/coin.png" alt=""> 1 000 личных монет</div>
       </form>
     </div></div></div></div></div>
   </div>
@@ -149,5 +242,5 @@
 
 <!-- COMMON BACK BUTTON -->
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-  <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club?id=<?=$club['id']?>" class="mb_ttl back">Назад в клуб</a></div></div></div>
+  <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club?id=<?=$clubId?>" class="mb_ttl back"><span>Назад в клуб</span></a></div></div></div>
 </div></div></div></div></div></div>

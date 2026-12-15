@@ -1,6 +1,9 @@
+<?php
+  $hBackUrl = $_my ? '/' : ('/view_profile?pet_id=' . (int)$user['id']);
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><?=htmlspecialchars($houseTitle)?></div>
+    <div class="tc"><?=\core\Security::escape($houseTitle)?></div>
   </div>
 </div>
 
@@ -20,7 +23,7 @@
   </div></div></div></div></div>
 </div>
 
-<!-- HOUSE VISUAL GRID (1-to-1 mpets.mobi) -->
+<!-- HOUSE VISUAL GRID -->
 <?php $listHrefBase = $_my ? '/house_list' : ('/house_list?id=' . (int)$user['id']); ?>
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
@@ -58,26 +61,19 @@
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left">
     <ul class="ml15 ml2_price_img">
-      <li>Бонус домика: +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=floor($rating) * 5?>% к опыту</li>
-      <li>Бонус предметов: +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=$all_level * 10?> красоты</li>
+      <li>Бонус домика: +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=(int)floor($rating) * 5?>% к опыту</li>
+      <li>Бонус предметов: +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=(int)$all_level * 10?> красоты</li>
     </ul>
   </div></div></div></div></div>
 </div>
 
-<!-- CLEAN NATIVE NAVIGATION (1-to-1 mpets.mobi) -->
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="<?=$listHrefBase?>" class="mb_ttl myhome">Предметы в домике</a>
+      <a href="<?=$listHrefBase?>" class="mb_ttl myhome"><span>Предметы в домике</span></a>
     </div></div></div>
-    <?php if ($_my): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/categories" class="mb_ttl shop">Магазин</a>
-      </div></div></div>
-    <?php else: ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/profile?id=<?=(int)$user['id']?>" class="mb_ttl back">Назад</a>
-      </div></div></div>
-    <?php endif; ?>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="<?=$hBackUrl?>" class="mb_ttl back"><span>Назад</span></a>
+    </div></div></div>
   </div></div></div></div></div>
 </div>

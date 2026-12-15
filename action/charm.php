@@ -7,6 +7,21 @@ if ($myId <= 0) {
   exit;
 }
 
+$reqLevel = \core\Core::getLevelGate('charm');
+if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+  $_SESSION['flash_err'] = 'Игра в снежки доступна со ' . $reqLevel . ' уровня.';
+  header('Location: /');
+  exit;
+}
+
+// Verify session battle belongs to current logged-in user (prevents cross-account battle hijack)
+if (isset($_SESSION['charm_battle'])) {
+  $battleOwnerId = (int)($_SESSION['charm_battle']['participants'][0]['id'] ?? 0);
+  if ($battleOwnerId !== $myId) {
+    unset($_SESSION['charm_battle'], $_SESSION['charm_queue']);
+  }
+}
+
 $page_title = 'Игра в снежки';
 $userCharm = $charmModel->getUserCharm($myId);
 $league = $charmModel->getLeague((int)$userCharm['rating']);

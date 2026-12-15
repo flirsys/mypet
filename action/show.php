@@ -1,4 +1,11 @@
 <?php
+  $reqLevel = \core\Core::getLevelGate('show');
+  if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+    $_SESSION['flash_err'] = 'Выставки доступны со ' . $reqLevel . ' уровня.';
+    header('Location: /');
+    exit;
+  }
+
   $id = (int)$core->user['id'];
   $g_acts = $core->getAllG($core->user, 'acts') ?: [];
   $g_time = $core->getAllG($core->user, 'acts_time') ?: [];
@@ -64,101 +71,173 @@
 
   if (isset($_GET['go'])) {
     $flashOut = [];
-    if ($cooldown <= 0 && $cup[0] < 5) {
-      if (($me_show['go'] ?? 0) == 0) {
-        $entryHearts = (int)$new_cup['heart'];
-        if ($core->spend($id, 'heart', $entryHearts)) {
-          $show->set($id, 'go', 1);
-          $me_show['go'] = 1;
-        } else {
-          $flashOut['error_hearts'] = max(1, $entryHearts - (int)$core->user['heart']);
-        }
+    $postExp = 0;
+    $didStep = false;
+    $didDropCol = false;
+    $wonCupAnnounce = null;
+
+    $db = $core->db;
+    $beautyGain = max(1, (int)$core->user['beauty']);
+    $now = time();
+
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+      $stmtU = $db->prepare("SELECT heart, shop, acts, acts_time FROM users WHERE id = :uid LIMIT 1");
+      $stmtU->execute([':uid' => $id]);
+      $uRow = $stmtU->fetch(\PDO::FETCH_ASSOC);
+
+      $stmtS = $db->prepare("SELECT * FROM show WHERE id = :uid LIMIT 1");
+      $stmtS->execute([':uid' => $id]);
+      $sRow = $stmtS->fetch(\PDO::FETCH_ASSOC);
+
+      $actsArr = json_decode($uRow['acts'] ?: '{}', true) ?: [];
+      $timeArr = json_decode($uRow['acts_time'] ?: '{}', true) ?: [];
+      $shopArr = json_decode($uRow['shop'] ?: '{}', true) ?: [];
+
+      $dbCup0 = (int)($actsArr['cup'] ?? 0);
+      $dbCup1 = (int)($actsArr['a_cup'] ?? 0);
+      $dbCup2 = (int)($timeArr['cup'] ?? 0);
+      $dbCupLvl = (int)($shopArr['cup'] ?? 0);
+      $dbIsMaxCup = ($dbCupLvl >= 33);
+      $dbNewCup = $cup_list[min(33, $dbCupLvl + 1)];
+      if ($dbIsMaxCup) {
+        $dbNewCup = $cup_list[33];
+        $dbNewCup['ru'] = 'Лига Чемпионов';
       }
 
-      if (($me_show['go'] ?? 0) == 1 && empty($flashOut['error_hearts'])) {
-        $beautyGain = max(1, (int)$core->user['beauty']);
-        $show->add($id, 'rating', $beautyGain);
-        $me_show['rating'] = (int)($me_show['rating'] ?? 0) + $beautyGain;
-        $cup[0]++;
-        $core->setG($core->user, 'acts', 'cup', $cup[0]);
-        $core->recordActivity($core->user, 'show', 1);
-        \core\Event::addScore($id, 'show', 2);
+      if ($dbCup2 <= $now && $dbCup0 < 5 && $sRow) {
+        $dbFinal = max(1, (int)($sRow['final'] ?? 1));
+        $dbGo = (int)($sRow['go'] ?? 0);
+        $dbRating = (int)($sRow['rating'] ?? 0);
+        $dbShowCoin = (int)($sRow['coin'] ?? 0);
+        $dbShowType = (int)($sRow['type'] ?? $dbCupLvl);
 
-        if ($me_show['rating'] >= $need_rating) {
-          $rem_coins = max(0, $coins - (int)($me_show['coin'] ?? 0));
-          $win_coin = $rem_coins > 0 ? max(1, min((int)floor($rem_coins / 2), 10)) : 0;
-          $win_exp = (int)round(20 + (20 * (($need_rating_i - 1) ** 1.25)));
-
-          if (mt_rand(1, 100) >= 50) {
-            $win_j = ($userCupLvl >= 4 || mt_rand(1, 100) <= 35) ? mt_rand(1, 6) : mt_rand(1, 4);
-            $win_j_i = mt_rand(1, 2);
-            $core->addG($core->user, 'shop', 'j' . $win_j . 'p', $win_j_i);
-            $flashOut['win_j'] = $win_j;
-            $flashOut['win_j_i'] = $win_j_i;
+        $canRun = true;
+        if ($dbGo === 0) {
+          $entryHearts = (int)$dbNewCup['heart'];
+          $stmtSpend = $db->prepare("UPDATE users SET heart = heart - :h WHERE id = :uid AND heart >= :h2");
+          $stmtSpend->execute([':h' => $entryHearts, ':uid' => $id, ':h2' => $entryHearts]);
+          if ($stmtSpend->rowCount() > 0) {
+            $db->prepare("UPDATE show SET go = 1 WHERE id = :uid")->execute([':uid' => $id]);
+            $dbGo = 1;
+          } else {
+            $flashOut['error_hearts'] = max(1, $entryHearts - (int)($uRow['heart'] ?? 0));
+            $canRun = false;
           }
+        }
 
-          if (mt_rand(1, 100) <= 45) {
-            $colEngine = new \core\Collection();
-            $cId = mt_rand(1, 4);
-            $pId = (mt_rand(1, 100) <= 75) ? mt_rand(1, 5) : mt_rand(6, 8);
-            $colEngine->addPart($id, $cId, $pId, 1);
-            $flashOut['win_collection'] = ['col_id' => $cId, 'part_id' => $pId];
-          }
+        if ($canRun && $dbGo === 1) {
+          $didStep = true;
+          $dbRating += $beautyGain;
+          $dbCup0++;
 
-          if ($win_coin > 0) {
-            $show->add($id, 'coin', $win_coin);
-            $core->add($id, 'coin', $win_coin);
-          }
-          $core->add($id, 'exp', $win_exp);
+          $nrI = min(33, $dbCupLvl + 1);
+          $nrII = $dbFinal - 1;
+          $dbNeedRating = (int)round(250 + 125 * (($nrI - 1) * 3 + $nrII) ** 2.05);
+          $dbMaxCoins = ($dbFinal + 2) * (min(33, $dbShowType) + 1);
 
-          $show->set($id, 'rating', 0);
-          $show->set($id, 'go', 0);
-          $show->add($id, 'final', 1);
-          $core->setG($core->user, 'acts', 'cup', 0);
-          $core->setG($core->user, 'acts', 'a_cup', 0);
+          if ($dbRating >= $dbNeedRating) {
+            $remCoins = max(0, $dbMaxCoins - $dbShowCoin);
+            $winCoin = $remCoins > 0 ? max(1, min((int)floor($remCoins / 2), 10)) : 0;
+            $winExp = (int)round(20 + (20 * (($nrI - 1) ** 1.25)));
 
-          $nextFinal = ($me_show['final'] ?? 1) + 1;
-          if ($nextFinal > 3) {
-            $wonCupTitle = $new_cup['ru'] ?? 'Кубок';
-            $show->set($id, 'final', 1);
-            if (!$isMaxCup) {
-              $core->addG($core->user, 'shop', 'cup', 1);
-              $show->add($id, 'type', 1);
-              $clubModel = new \core\Club();
-              $uClub = $clubModel->getUserClub($id);
-              if ($uClub) {
-                $clubModel->postToClubChat((int)$uClub['id'], $id, 'Выигран кубок и получено звание "' . $wonCupTitle . '"!');
+            if (mt_rand(1, 100) >= 50) {
+              $winJ = ($dbCupLvl >= 4 || mt_rand(1, 100) <= 35) ? mt_rand(1, 6) : mt_rand(1, 4);
+              $winJI = mt_rand(1, 2);
+              $shopArr['j' . $winJ . 'p'] = (int)($shopArr['j' . $winJ . 'p'] ?? 0) + $winJI;
+              $flashOut['win_j'] = $winJ;
+              $flashOut['win_j_i'] = $winJI;
+            }
+
+            if (mt_rand(1, 100) <= 45) {
+              $didDropCol = true;
+            }
+
+            $nextFinal = $dbFinal + 1;
+            $newFinalVal = $nextFinal > 3 ? 1 : $nextFinal;
+            $newTypeVal = $dbShowType;
+            if ($nextFinal > 3) {
+              $wonCupTitle = $dbNewCup['ru'] ?? 'Кубок';
+              $wonCupId = min(33, $dbCupLvl + 1);
+              $_SESSION['show_won_cup'] = ['cup_id' => $wonCupId, 'name' => $wonCupTitle];
+              if (!$dbIsMaxCup) {
+                $shopArr['cup'] = $dbCupLvl + 1;
+                $newTypeVal = $dbShowType + 1;
+                $wonCupAnnounce = $wonCupTitle;
               }
             }
-          }
-          $flashOut['win'] = true;
-          $flashOut['win_coin'] = $win_coin;
-          $flashOut['win_exp'] = $win_exp;
-        } elseif ($cup[0] >= 5) {
-          $posNow = $show->getPositionById($id, $userCupLvl, $me_show['final'], $need_rating);
-          $show->set($id, 'go', 0);
-          $cup[1]++;
-          $time = $cup[1] >= 3 ? time() + 3600 : time() + 90;
-          $core->setG($core->user, 'acts_time', 'cup', $time);
-          $core->setG($core->user, 'acts', 'a_cup', $cup[1]);
 
-          $rem_coins = max(0, $coins - (int)($me_show['coin'] ?? 0));
-          $win_coin = 0;
-          if ($rem_coins > 0) {
-            $win_coin = max(1, min((int)floor($rem_coins / 2), 10));
-            $show->add($id, 'coin', $win_coin);
-            $core->add($id, 'coin', $win_coin);
-          }
-          $win_exp = (int)round(20 + (20 * (($need_rating_i - 1) ** 1.25)));
-          $core->add($id, 'exp', $win_exp);
+            $actsArr['cup'] = 0;
+            $actsArr['a_cup'] = 0;
+            $db->prepare("UPDATE show SET rating = 0, go = 0, final = :fn, type = :tp, coin = coin + :c WHERE id = :uid")
+              ->execute([':fn' => $newFinalVal, ':tp' => $newTypeVal, ':c' => $winCoin, ':uid' => $id]);
+            $db->prepare("UPDATE users SET coin = coin + :c, acts = :acts, shop = :shop WHERE id = :uid")
+              ->execute([':c' => $winCoin, ':acts' => json_encode($actsArr), ':shop' => json_encode($shopArr), ':uid' => $id]);
 
-          $flashOut['win'] = false;
-          $flashOut['win_coin'] = $win_coin;
-          $flashOut['win_exp'] = $win_exp;
-          $flashOut['my_position'] = $posNow;
+            $postExp = $winExp;
+            $flashOut['win'] = true;
+            $flashOut['win_coin'] = $winCoin;
+            $flashOut['win_exp'] = $winExp;
+          } elseif ($dbCup0 >= 5) {
+            $db->prepare("UPDATE show SET rating = :r WHERE id = :uid")->execute([':r' => $dbRating, ':uid' => $id]);
+            $posNow = $show->getPositionById($id, $dbCupLvl, $dbFinal, $dbNeedRating);
+
+            $dbCup1++;
+            $cdTime = $dbCup1 >= 3 ? ($now + 3600) : ($now + 90);
+            $actsArr['cup'] = $dbCup0;
+            $actsArr['a_cup'] = $dbCup1;
+            $timeArr['cup'] = $cdTime;
+
+            $remCoins = max(0, $dbMaxCoins - $dbShowCoin);
+            $winCoin = $remCoins > 0 ? max(1, min((int)floor($remCoins / 2), 10)) : 0;
+            $winExp = (int)round(20 + (20 * (($nrI - 1) ** 1.25)));
+
+            $db->prepare("UPDATE show SET go = 0, coin = coin + :c WHERE id = :uid")
+              ->execute([':c' => $winCoin, ':uid' => $id]);
+            $db->prepare("UPDATE users SET coin = coin + :c, acts = :acts, acts_time = :atime WHERE id = :uid")
+              ->execute([':c' => $winCoin, ':acts' => json_encode($actsArr), ':atime' => json_encode($timeArr), ':uid' => $id]);
+
+            $postExp = $winExp;
+            $flashOut['win'] = false;
+            $flashOut['win_coin'] = $winCoin;
+            $flashOut['win_exp'] = $winExp;
+            $flashOut['my_position'] = $posNow;
+          } else {
+            $actsArr['cup'] = $dbCup0;
+            $db->prepare("UPDATE show SET rating = :r WHERE id = :uid")->execute([':r' => $dbRating, ':uid' => $id]);
+            $db->prepare("UPDATE users SET acts = :acts WHERE id = :uid")->execute([':acts' => json_encode($actsArr), ':uid' => $id]);
+          }
         }
       }
+      $db->exec('COMMIT');
+    } catch (\Throwable $e) {
+      try { $db->exec('ROLLBACK'); } catch (\Throwable $_) {}
+      $didStep = false;
     }
+
+    if ($didStep) {
+      $core->recordActivity($core->user, 'show', 1);
+      \core\Event::addScore($id, 'show', 2);
+      if ($postExp > 0) {
+        $core->add($id, 'exp', $postExp);
+      }
+      if ($didDropCol) {
+        $colEngine = new \core\Collection();
+        $cId = mt_rand(1, 4);
+        $pId = (mt_rand(1, 100) <= 75) ? mt_rand(1, 5) : mt_rand(6, 8);
+        $colEngine->addPart($id, $cId, $pId, 1);
+        $flashOut['win_collection'] = ['col_id' => $cId, 'part_id' => $pId];
+      }
+      if ($wonCupAnnounce !== null) {
+        $clubModel = new \core\Club();
+        $uClub = $clubModel->getUserClub($id);
+        if ($uClub) {
+          $clubModel->postToClubChat((int)$uClub['id'], $id, 'Выигран кубок и получено звание "' . $wonCupAnnounce . '"!');
+        }
+      }
+      \core\Core::clearRuntimeCaches();
+    }
+
     if (!empty($flashOut)) {
       \core\Core::setFlash('show', $flashOut);
     }

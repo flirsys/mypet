@@ -76,7 +76,7 @@ class Event {
       'title' => 'Алмазная ступень',
       'reward_coin' => 500,
       'reward_heart' => 2000,
-      'reward_desc' => '500 монет, 2 000 сердечек + сундук со снаряжением',
+      'reward_desc' => '500 монет, от 2 000 сердечек + снаряжение в Шкаф',
       'has_chest' => true,
     ],
   ];
@@ -168,71 +168,93 @@ class Event {
     $userScore = self::getEventScore((int)$event['id'], $userId);
 
     if ($userScore['score'] < $tier['target']) {
-      return ['success' => false, 'error' => 'Вам нужно набрать еще ' . ($tier['target'] - $userScore['score']) . ' очков для этой награды.'];
+      $need = $tier['target'] - $userScore['score'];
+      return ['success' => false, 'error' => 'Вам нужно набрать еще ' . $need . ' ' . Core::numWord($need, 'очко', 'очка', 'очков') . ' для этой награды.'];
     }
 
-    if (in_array($tierId, $userScore['claimed_tiers'])) {
+    if (in_array($tierId, $userScore['claimed_tiers'], true)) {
       return ['success' => false, 'error' => 'Вы уже получили эту награду!'];
     }
 
-    $db = DB::get();
-    $db->beginTransaction();
     try {
-      // Re-read inside transaction to prevent parallel double-claim race
-      $freshScore = self::getEventScore((int)$event['id'], $userId);
-      if ($freshScore['score'] < $tier['target']) {
-        $db->rollBack();
-        return ['success' => false, 'error' => 'Вам нужно набрать еще ' . ($tier['target'] - $freshScore['score']) . ' очков для этой награды.'];
-      }
-      if (in_array($tierId, $freshScore['claimed_tiers'])) {
-        $db->rollBack();
-        return ['success' => false, 'error' => 'Вы уже получили эту награду!'];
-      }
+      return DB::transaction(function (PDO $pdo) use ($event, $userId, $tierId, $tier) {
+        $stmtRow = $pdo->prepare("SELECT score, claimed_tiers FROM event_scores WHERE event_id = :eid AND user_id = :uid LIMIT 1");
+        $stmtRow->execute([':eid' => (int)$event['id'], ':uid' => $userId]);
+        $rawRow = $stmtRow->fetch(PDO::FETCH_ASSOC);
+        $freshScore = (int)($rawRow['score'] ?? 0);
+        $oldClaimedRaw = (string)($rawRow['claimed_tiers'] ?? '[]');
+        $claimed = json_decode($oldClaimedRaw ?: '[]', true) ?: [];
 
-      // Mark tier as claimed first
-      $claimed = $freshScore['claimed_tiers'];
-      $claimed[] = $tierId;
-      $stmt = $db->prepare("UPDATE event_scores SET claimed_tiers = :claimed WHERE event_id = :eid AND user_id = :uid");
-      $stmt->execute([
-        ':claimed' => json_encode($claimed),
-        ':eid' => $event['id'],
-        ':uid' => $userId
-      ]);
-
-      // 1. Give coins and level-scaled hearts
-      $core = new Core();
-      $uRow = $core->getUser($userId);
-      $uLvl = max(1, (int)($uRow['level'] ?? 1));
-      $scaledHearts = (int)$tier['reward_heart'] + ($uLvl * $tierId * 20);
-      $core->add($userId, 'coin', $tier['reward_coin']);
-      $core->add($userId, 'heart', $scaledHearts);
-
-      // 2. Extra bonus if defined
-      if (!empty($tier['has_jewel']) && $uRow) {
-        $jType = random_int(1, 6);
-        $core->addG($uRow, 'shop', 'j' . $jType . 'p', 1);
-      }
-      if (!empty($tier['has_part'])) {
-        $collId = random_int(1, 4);
-        $partId = random_int(1, 8);
-        $coll = new Collection();
-        $coll->addPart($userId, $collId, $partId, 1);
-      }
-      if (!empty($tier['has_chest']) && $uRow) {
-        include DIR . '/icl/sets.php';
-        $bestSet = 1;
-        foreach ($sets_list as $sid => $sdata) {
-          if (($sdata['level'] ?? 1) <= $uLvl) $bestSet = $sid;
+        if ($freshScore < $tier['target']) {
+          $need = $tier['target'] - $freshScore;
+          return ['success' => false, 'error' => 'Вам нужно набрать еще ' . $need . ' ' . Core::numWord($need, 'очко', 'очка', 'очков') . ' для этой награды.'];
         }
-        $slot = 'c' . random_int(1, 6);
-        $ch = new Chest();
-        $ch->add($userId, $slot, (string)$bestSet);
-      }
+        if (in_array($tierId, $claimed, true)) {
+          return ['success' => false, 'error' => 'Вы уже получили эту награду!'];
+        }
 
-      $db->commit();
-      return ['success' => true, 'message' => "Поздравляем! Вы получили: {$tier['reward_desc']}!"];
+        $claimed[] = $tierId;
+        $newClaimedRaw = json_encode(array_values($claimed));
+        $stmt = $pdo->prepare("
+          UPDATE event_scores
+          SET claimed_tiers = :claimed
+          WHERE event_id = :eid AND user_id = :uid AND COALESCE(claimed_tiers, '[]') = :old_claimed
+        ");
+        $stmt->execute([
+          ':claimed'     => $newClaimedRaw,
+          ':eid'         => (int)$event['id'],
+          ':uid'         => $userId,
+          ':old_claimed' => $oldClaimedRaw !== '' ? $oldClaimedRaw : '[]',
+        ]);
+        if ($stmt->rowCount() <= 0) {
+          return ['success' => false, 'error' => 'Вы уже получили эту награду!'];
+        }
+
+        $core = new Core();
+        $uRow = $core->getUser($userId);
+        $uLvl = max(1, (int)($uRow['level'] ?? 1));
+        $rewardCoins = (int)$tier['reward_coin'];
+        $scaledHearts = (int)$tier['reward_heart'] + ($uLvl * $tierId * 20);
+        $core->add($userId, 'coin', $rewardCoins);
+        $core->add($userId, 'heart', $scaledHearts);
+
+        $rewardParts = [
+          number_format($rewardCoins, 0, '', ' ') . ' ' . Core::numWord($rewardCoins, 'монету', 'монеты', 'монет'),
+          number_format($scaledHearts, 0, '', ' ') . ' ' . Core::numWord($scaledHearts, 'сердечко', 'сердечка', 'сердечек'),
+        ];
+
+        if (!empty($tier['has_jewel']) && $uRow) {
+          $jType = random_int(1, 6);
+          $core->addG($uRow, 'shop', 'j' . $jType . 'p', 1);
+          $jNames = [1 => 'Сапфир', 2 => 'Аметист', 3 => 'Изумруд', 4 => 'Топаз', 5 => 'Янтарь', 6 => 'Рубин'];
+          $rewardParts[] = 'самоцвет «' . ($jNames[$jType] ?? 'Камень') . '»';
+        }
+        if (!empty($tier['has_part'])) {
+          $collId = random_int(1, 4);
+          $partId = random_int(1, 8);
+          $coll = new Collection();
+          $coll->addPart($userId, $collId, $partId, 1);
+          $partName = Collection::$definitions[$collId]['parts'][$partId] ?? 'Деталь';
+          $rewardParts[] = 'деталь коллекции «' . $partName . '»';
+        }
+        if (!empty($tier['has_chest']) && $uRow) {
+          include DIR . '/icl/sets.php';
+          $bestSet = 1;
+          foreach ($sets_list as $sid => $sdata) {
+            if (($sdata['level'] ?? 1) <= $uLvl) $bestSet = $sid;
+          }
+          $slotNum = random_int(1, 6);
+          $slot = 'c' . $slotNum;
+          $ch = new Chest();
+          $ch->add($userId, $slot, (string)$bestSet);
+          $gearName = $sets_list[$bestSet][$slotNum]['ru'] ?? 'снаряжение';
+          $rewardParts[] = '«' . $gearName . '» в Шкаф';
+        }
+
+        return ['success' => true, 'message' => 'Поздравляем! Вы получили: ' . implode(', ', $rewardParts) . '!'];
+      });
     } catch (\Throwable $e) {
-      $db->rollBack();
+      error_log('Event::claimTier failed: ' . $e->getMessage());
       return ['success' => false, 'error' => 'Ошибка базы данных при выдаче награды.'];
     }
   }
@@ -301,55 +323,61 @@ class Event {
 
     $rewardCoin = 100;
     $rewardHeart = 500;
-    $desc = "100 монет и 500 сердечек за активное участие!";
 
     if ($rank === 1) {
       $rewardCoin = 1500;
       $rewardHeart = 10000;
-      $desc = "1 500 монет, 10 000 сердечек и Чемпионский статус за 1 МЕСТО!";
     } elseif ($rank === 2) {
       $rewardCoin = 1000;
       $rewardHeart = 6000;
-      $desc = "1 000 монет и 6 000 сердечек за 2 МЕСТО!";
     } elseif ($rank === 3) {
       $rewardCoin = 600;
       $rewardHeart = 3500;
-      $desc = "600 монет и 3 500 сердечек за 3 МЕСТО!";
     } elseif ($rank >= 4 && $rank <= 10) {
       $rewardCoin = 250;
       $rewardHeart = 1500;
-      $desc = "250 монет и 1 500 сердечек за ТОП-10 (место: {$rank})!";
     }
 
-    $db->beginTransaction();
     try {
-      // Atomically claim rank reward once
-      $upd = $db->prepare("UPDATE event_scores SET rank_reward_claimed = 1 WHERE event_id = :eid AND user_id = :uid AND rank_reward_claimed = 0");
-      $upd->execute([':eid' => $prev['id'], ':uid' => $userId]);
-      if ($upd->rowCount() <= 0) {
-        $db->rollBack();
-        return ['success' => false, 'error' => 'Вы уже забрали призы за эту акцию!'];
-      }
-
-      $core = new Core();
-      $core->add($userId, 'coin', $rewardCoin);
-      $core->add($userId, 'heart', $rewardHeart);
-
-      if ($rank === 1 || $rank === 2) {
-        $coll = new Collection();
-        $coll->addPart($userId, random_int(1, 4), random_int(5, 8), 1);
-      } elseif ($rank === 3) {
-        $uRow = $core->getUser($userId);
-        if ($uRow) {
-          $core->addG($uRow, 'shop', 'j' . random_int(1, 6) . 'p', 1);
-          $core->addG($uRow, 'shop', 'j' . random_int(1, 6) . 'p', 1);
+      return DB::transaction(function (PDO $pdo) use ($prev, $userId, $rank, $rewardCoin, $rewardHeart) {
+        $upd = $pdo->prepare("UPDATE event_scores SET rank_reward_claimed = 1 WHERE event_id = :eid AND user_id = :uid AND rank_reward_claimed = 0");
+        $upd->execute([':eid' => $prev['id'], ':uid' => $userId]);
+        if ($upd->rowCount() <= 0) {
+          return ['success' => false, 'error' => 'Вы уже забрали призы за эту акцию!'];
         }
-      }
 
-      $db->commit();
-      return ['success' => true, 'message' => "Награда получена: {$desc}"];
+        $core = new Core();
+        $core->add($userId, 'coin', $rewardCoin);
+        $core->add($userId, 'heart', $rewardHeart);
+
+        $desc = number_format($rewardCoin, 0, '', ' ') . ' ' . Core::numWord($rewardCoin, 'монету', 'монеты', 'монет')
+          . ' и ' . number_format($rewardHeart, 0, '', ' ') . ' ' . Core::numWord($rewardHeart, 'сердечко', 'сердечка', 'сердечек');
+
+        if ($rank === 1 || $rank === 2) {
+          $cId = random_int(1, 4);
+          $pId = random_int(5, 8);
+          $coll = new Collection();
+          $coll->addPart($userId, $cId, $pId, 1);
+          $partName = Collection::$definitions[$cId]['parts'][$pId] ?? 'Деталь';
+          $desc = number_format($rewardCoin, 0, '', ' ') . ' монет, '
+            . number_format($rewardHeart, 0, '', ' ') . ' сердечек и деталь коллекции «' . $partName . '» за ' . $rank . ' МЕСТО!';
+        } elseif ($rank === 3) {
+          $uRow = $core->getUser($userId);
+          if ($uRow) {
+            $core->addG($uRow, 'shop', 'j' . random_int(1, 6) . 'p', 1);
+            $core->addG($uRow, 'shop', 'j' . random_int(1, 6) . 'p', 1);
+          }
+          $desc = '600 монет, 3 500 сердечек и 2 самоцвета за 3 МЕСТО!';
+        } elseif ($rank >= 4 && $rank <= 10) {
+          $desc = "250 монет и 1 500 сердечек за ТОП-10 (место: {$rank})!";
+        } else {
+          $desc .= ' за активное участие!';
+        }
+
+        return ['success' => true, 'message' => "Награда получена: {$desc}"];
+      });
     } catch (\Throwable $e) {
-      $db->rollBack();
+      error_log('Event::claimPreviousRankReward failed: ' . $e->getMessage());
       return ['success' => false, 'error' => 'Ошибка при выдаче награды.'];
     }
   }

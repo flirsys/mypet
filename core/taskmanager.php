@@ -187,40 +187,58 @@ class TaskManager {
       return 'Вы еще не выполнили все условия для получения награды.';
     }
 
-    // Check if already claimed (daily tasks reset every calendar day!)
-    if ($this->isTaskClaimed($userId, $taskId)) {
-      return 'Награда за это задание уже получена.';
-    }
+    $isDaily = (($task['type'] ?? '') === 'daily');
+    $time = time();
+    $todayStart = strtotime(date('Y-m-d', $time) . ' 00:00:00');
 
-    $core = new Core();
-    $this->db->beginTransaction();
     try {
-      if (!empty($task['reward_coin'])) $core->add($userId, 'coin', (int)$task['reward_coin']);
-      if (!empty($task['reward_heart'])) $core->add($userId, 'heart', (int)$task['reward_heart']);
-      if (!empty($task['reward_exp'])) $core->add($userId, 'exp', (int)$task['reward_exp']);
-
-      // Reward medal if specified
-      if (!empty($task['reward_medal_id'])) {
-        $user = $core->getUser($userId);
-        $curMedal = (int)$core->getG($user, 'shop', 'medal');
-        if ($task['reward_medal_id'] > $curMedal) {
-          $core->setG($user, 'shop', 'medal', $task['reward_medal_id']);
+      return DB::transaction(function (PDO $pdo) use ($userId, $taskId, $task, $isDaily, $time, $todayStart) {
+        if ($this->isTaskClaimed($userId, $taskId)) {
+          return 'Награда за это задание уже получена.';
         }
-      }
 
-      $time = time();
-      $stmtInsert = $this->db->prepare("
-        INSERT INTO user_tasks (user_id, task_id, is_completed, completed_at)
-        VALUES (:uid, :tid, 1, :time)
-        ON CONFLICT(user_id, task_id) DO UPDATE SET is_completed = 1, completed_at = :time
-      ");
-      $stmtInsert->execute([':uid' => $userId, ':tid' => $taskId, ':time' => $time]);
+        if ($isDaily) {
+          $stmtInsert = $pdo->prepare("
+            INSERT INTO user_tasks (user_id, task_id, is_completed, completed_at)
+            VALUES (:uid, :tid, 1, :time)
+            ON CONFLICT(user_id, task_id) DO UPDATE
+              SET is_completed = 1, completed_at = :time2
+              WHERE is_completed = 0 OR completed_at < :todayStart
+          ");
+          $stmtInsert->execute([':uid' => $userId, ':tid' => $taskId, ':time' => $time, ':time2' => $time, ':todayStart' => $todayStart]);
+        } else {
+          $stmtInsert = $pdo->prepare("
+            INSERT INTO user_tasks (user_id, task_id, is_completed, completed_at)
+            VALUES (:uid, :tid, 1, :time)
+            ON CONFLICT(user_id, task_id) DO UPDATE
+              SET is_completed = 1, completed_at = :time2
+              WHERE is_completed = 0
+          ");
+          $stmtInsert->execute([':uid' => $userId, ':tid' => $taskId, ':time' => $time, ':time2' => $time]);
+        }
 
-      $this->db->commit();
-      return ['success' => true];
+        if ($stmtInsert->rowCount() <= 0) {
+          return 'Награда за это задание уже получена.';
+        }
+
+        $core = new Core();
+        if (!empty($task['reward_coin'])) $core->add($userId, 'coin', (int)$task['reward_coin']);
+        if (!empty($task['reward_heart'])) $core->add($userId, 'heart', (int)$task['reward_heart']);
+        if (!empty($task['reward_exp'])) $core->add($userId, 'exp', (int)$task['reward_exp']);
+
+        if (!empty($task['reward_medal_id'])) {
+          $user = $core->getUser($userId);
+          $curMedal = (int)$core->getG($user, 'shop', 'medal');
+          if ((int)$task['reward_medal_id'] > $curMedal) {
+            $core->setG($user, 'shop', 'medal', (int)$task['reward_medal_id']);
+          }
+        }
+
+        return ['success' => true];
+      });
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при получении награды: ' . $e->getMessage();
+      error_log('TaskManager::claimReward failed: ' . $e->getMessage());
+      return 'Ошибка при получении награды.';
     }
   }
 
@@ -251,5 +269,21 @@ class TaskManager {
     ");
     $stmt->execute([':uid' => $userId]);
     return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+  }
+
+  public function getClaimableCount(int $userId): int {
+    if ($userId <= 0) return 0;
+    $tasks = $this->getTasks('all');
+    $count = 0;
+    foreach ($tasks as $task) {
+      if ($this->isTaskClaimed($userId, (int)$task['id'])) {
+        continue;
+      }
+      $prog = $this->getUserTaskProgress($userId, $task);
+      if (!empty($prog['is_all_done'])) {
+        $count++;
+      }
+    }
+    return $count;
   }
 }

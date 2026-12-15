@@ -6,6 +6,19 @@ class Core {
   public const MAX_LEVEL = 255;
   public const MAX_GEAR_UPGRADE = 50;
 
+  public const LEVEL_GATES = [
+    'show'       => 2,
+    'charm'      => 2,
+    'house'      => 3,
+    'travel'     => 4,
+    'glade'      => 5,
+    'jewels'     => 5,
+    'paylist'    => 5,
+    'club'       => 5,
+    'garden'     => 6,
+    'assistants' => 8,
+  ];
+
   public $db;
   public $user = false;
   public ?array $lastLevelUp = null;
@@ -14,6 +27,63 @@ class Core {
   private static array $userClubCache = [];
   private static array $clubBonusCache = [];
   private static array $artifactCache = [];
+
+  public static function getLevelGate(string $key): int {
+    return self::LEVEL_GATES[$key] ?? 1;
+  }
+
+  public static function getHouseInfo(int $houseLevel): array {
+    $lvl = max(0, min(120, $houseLevel));
+    $halfStars = max(0, min(10, (int)floor(($lvl / 120) * 10)));
+    $rating = $halfStars / 2;
+    $stars = max(0, min(5, (int)floor($lvl / 24)));
+    $name = match(true) {
+      $stars >= 5 => 'Королевский замок',
+      $stars >= 4 => 'Элитный особняк',
+      $stars >= 3 => 'Красивый коттедж',
+      $stars >= 2 => 'Уютный домик',
+      default     => 'Простой домик',
+    };
+    return [
+      'name'       => $name,
+      'stars'      => $stars,
+      'half_stars' => $halfStars,
+      'rating'     => $rating,
+      'tier'       => $stars,
+    ];
+  }
+
+  public static function getSleepAvatar(int $petId): string {
+    $sleepRel = '/view/image/avatars' . $petId . '.png';
+    if (defined('DIR') && file_exists(DIR . $sleepRel)) {
+      return $sleepRel;
+    }
+    $normalRel = '/view/image/avatar' . $petId . '.png';
+    if (defined('DIR') && file_exists(DIR . $normalRel)) {
+      return $normalRel;
+    }
+    return '/view/image/avatar1.png';
+  }
+
+  public static function isUserOnline(array $userRow, int $windowSec = 300): bool {
+    $onlineTime = (int)($userRow['online_time'] ?? $userRow['user_online_time'] ?? $userRow['author_online_time'] ?? 0);
+    if ($onlineTime <= 0 || (time() - $onlineTime) >= $windowSec) {
+      return false;
+    }
+    if (array_key_exists('show_online', $userRow) && $userRow['show_online'] !== null) {
+      if ((int)$userRow['show_online'] === 0) return false;
+    }
+    $rawSettings = $userRow['settings'] ?? $userRow['user_settings'] ?? $userRow['author_settings'] ?? null;
+    if (is_string($rawSettings) && $rawSettings !== '') {
+      $decoded = json_decode($rawSettings, true);
+      if (is_array($decoded) && array_key_exists('show_online', $decoded) && (int)$decoded['show_online'] === 0) {
+        return false;
+      }
+    } elseif (is_array($rawSettings) && array_key_exists('show_online', $rawSettings) && (int)$rawSettings['show_online'] === 0) {
+      return false;
+    }
+    return true;
+  }
 
   public static function clearRuntimeCaches(): void {
     self::$beautyCache = [];
@@ -86,49 +156,75 @@ class Core {
     if ($this->user && $this->user['pet'] !== null) {
       $time = time();
       $today = date('Y-m-d', $time);
+      $todayStart = strtotime($today . ' 00:00:00');
       $lastOnline = (int)($this->user['online_time'] ?? 0);
       $lastDate = $lastOnline > 0 ? date('Y-m-d', $lastOnline) : '';
-      if ($lastDate !== $today) {
-        $show = new \core\Show();
-        $show->set($this->user['id'], 'coin', 0);
+      $userId = (int)$this->user['id'];
 
-        $yesterday = date('Y-m-d', $time - 86400);
-        $acts = $this->getAllG($this->user, 'acts') ?: [];
-        $prevStreak = (int)($acts['login_streak'] ?? 0);
-        $streak = ($lastDate === $yesterday && $prevStreak > 0) ? ($prevStreak + 1) : 1;
-        $totalLogins = (int)($acts['total_login_days'] ?? 0) + 1;
+      if ($lastDate !== $today || $lastOnline < $todayStart) {
+        $gift = DB::transaction(function (PDO $pdo) use ($userId, $time, $today, $todayStart, $lastDate) {
+          $stmtClaim = $pdo->prepare("UPDATE users SET online_time = :now WHERE id = :id AND online_time < :todayStart");
+          $stmtClaim->execute([':now' => $time, ':id' => $userId, ':todayStart' => $todayStart]);
+          if ($stmtClaim->rowCount() <= 0) {
+            return null;
+          }
 
-        $acts['login_streak'] = $streak;
-        $acts['total_login_days'] = $totalLogins;
-        $acts['daily_date'] = $today;
-        $acts['daily_feed'] = 0;
-        $acts['daily_play'] = 0;
-        $acts['daily_show'] = 0;
-        $acts['daily_travel'] = 0;
-        $acts['daily_glade'] = 0;
-        $this->saveG($this->user['id'], ['acts' => json_encode($acts)]);
-        $this->user['acts'] = json_encode($acts);
+          $stmtActs = $pdo->prepare("SELECT acts FROM users WHERE id = :id LIMIT 1");
+          $stmtActs->execute([':id' => $userId]);
+          $acts = json_decode($stmtActs->fetchColumn() ?: '{}', true) ?: [];
+          if (($acts['daily_date'] ?? '') === $today) {
+            return null;
+          }
 
-        $gift = self::getDailyGiftForStreak($streak);
-        $this->add($this->user['id'], 'coin', $gift['coins']);
-        $partName = null;
-        if ($gift['has_part']) {
-          $coll = new Collection();
-          $cId = mt_rand(1, 4);
-          $pId = mt_rand(1, 8);
-          $coll->addPart((int)$this->user['id'], $cId, $pId, 1);
-          $partName = Collection::$definitions[$cId]['parts'][$pId] ?? 'Деталь';
+          $pdo->prepare("UPDATE `show` SET `coin` = 0 WHERE `id` = :id")->execute([':id' => $userId]);
+
+          $yesterday = date('Y-m-d', $todayStart - 86400);
+          $prevStreak = (int)($acts['login_streak'] ?? 0);
+          $prevDailyDate = (string)($acts['daily_date'] ?? $lastDate);
+          $streak = (($lastDate === $yesterday || $prevDailyDate === $yesterday) && $prevStreak > 0) ? ($prevStreak + 1) : 1;
+          $totalLogins = (int)($acts['total_login_days'] ?? 0) + 1;
+
+          $acts['login_streak'] = $streak;
+          $acts['total_login_days'] = $totalLogins;
+          $acts['daily_date'] = $today;
+          $acts['daily_feed'] = 0;
+          $acts['daily_play'] = 0;
+          $acts['daily_show'] = 0;
+          $acts['daily_travel'] = 0;
+          $acts['daily_glade'] = 0;
+          $actsJson = json_encode($acts);
+
+          $giftData = self::getDailyGiftForStreak($streak);
+          $pdo->prepare("UPDATE users SET acts = :acts, coin = coin + :coins WHERE id = :id")
+            ->execute([':acts' => $actsJson, ':coins' => $giftData['coins'], ':id' => $userId]);
+
+          $partName = null;
+          if ($giftData['has_part']) {
+            $coll = new Collection();
+            $cId = mt_rand(1, 4);
+            $pId = mt_rand(1, 8);
+            $coll->addPart($userId, $cId, $pId, 1);
+            $partName = Collection::$definitions[$cId]['parts'][$pId] ?? 'Деталь';
+          }
+          $giftData['part_name'] = $partName;
+          $giftData['_acts_json'] = $actsJson;
+          return $giftData;
+        });
+
+        $this->user['online_time'] = $time;
+        if (is_array($gift)) {
+          $this->user['acts'] = $gift['_acts_json'];
+          $this->user['coin'] = (int)($this->user['coin'] ?? 0) + (int)$gift['coins'];
+          unset($gift['_acts_json']);
+          $this->dailyGiftInfo = $gift;
+          if (!defined('NEW_DAY')) define('NEW_DAY', true);
         }
-        $gift['part_name'] = $partName;
-        $this->dailyGiftInfo = $gift;
-        if (!defined('NEW_DAY')) define('NEW_DAY', true);
-      }
-      if ($time - $lastOnline > 120) {
-        $this->set($this->user['id'], 'online_time', $time);
+      } elseif ($time - $lastOnline > 120) {
+        $this->set($userId, 'online_time', $time);
         $this->user['online_time'] = $time;
       }
-      if($this->user['ban_time'] != 0 && $this->user['ban_time'] <= $time){
-        $this->set($this->user['id'], 'ban_time', 0);
+      if ($this->user['ban_time'] != 0 && $this->user['ban_time'] <= $time) {
+        $this->set($userId, 'ban_time', 0);
       }
     }
   }
@@ -333,8 +429,12 @@ class Core {
       ($l <= 5 ? 1.6 : ($l <= 10 ? 1.65 : ($l <= 15 ? 1.7 : ($l <= 20 ? 1.75 : ($l <= 25 ? 1.8 : 1.85)))))
     );
   }
-  public function getExpP($user){
-    return floor(($user['exp'] / $user['exp_max']) * 100);
+  public function getExpP($user): int {
+    if ((int)($user['level'] ?? 1) >= self::MAX_LEVEL) {
+      return 100;
+    }
+    $expMax = max(1, (int)($user['exp_max'] ?? $this->getMaxExp($user)));
+    return (int)max(0, min(100, floor(((int)($user['exp'] ?? 0) / $expMax) * 100)));
   }
 
   public function getFoodStats($id){
@@ -397,13 +497,18 @@ class Core {
   public function login($name, $pass) {
     $name = trim($name);
     $pass = trim($pass);
-    $stmtUser = $this->db->prepare("SELECT * FROM users WHERE `name` = :name LIMIT 1");
+    $stmtUser = $this->db->prepare("SELECT * FROM users WHERE LOWER(`name`) = LOWER(:name) LIMIT 1");
     $stmtUser->execute([':name' => $name]);
     $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
     if ($user && Security::verifyPassword($pass, $user['password'])) {
       if (Security::needsRehash($user['password'])) {
         $newHash = Security::hashPassword($pass);
         $this->set($user['id'], 'password', $newHash);
+      }
+      Security::initSession();
+      session_unset();
+      if (PHP_SAPI !== 'cli' && !headers_sent()) {
+        session_regenerate_id(true);
       }
       Security::setAuthCookie('token', $user['token'], time() + 86400 * 365, '/');
       Security::setAuthCookie('id', (string)$user['id'], time() + 86400 * 365, '/');
@@ -620,10 +725,12 @@ class Core {
   
   public function getOnlineCount(bool $withoutClub = false) {
     $time_limit = time() - 300;
+    $visibleCond = "(settings IS NULL OR settings = '' OR NOT json_valid(settings) OR COALESCE(json_extract(settings, '$.show_online'), 1) != 0)";
     if ($withoutClub) {
       $stmt = $this->db->prepare("
         SELECT COUNT(id) FROM users
         WHERE online_time > :time_limit AND pet IS NOT NULL
+          AND {$visibleCond}
           AND id NOT IN (SELECT user_id FROM club_members)
       ");
       $stmt->execute([':time_limit' => $time_limit]);
@@ -637,7 +744,7 @@ class Core {
       }
       return $count;
     }
-    $stmt = $this->db->prepare("SELECT COUNT(id) FROM users WHERE `online_time` > :time_limit");
+    $stmt = $this->db->prepare("SELECT COUNT(id) FROM users WHERE `online_time` > :time_limit AND {$visibleCond}");
     $stmt->execute([':time_limit' => $time_limit]);
     return (int)$stmt->fetchColumn();
   }
@@ -645,10 +752,12 @@ class Core {
     $page = max(1, (int)$page);
     $time_limit = time() - 300;
     $offset = ($page - 1) * $limit;
+    $visibleCond = "(settings IS NULL OR settings = '' OR NOT json_valid(settings) OR COALESCE(json_extract(settings, '$.show_online'), 1) != 0)";
     if ($withoutClub) {
-      $sql = "SELECT id, name, pet, online_time, level, shop
+      $sql = "SELECT id, name, pet, online_time, level, shop, train, settings
               FROM users
               WHERE online_time > :time_limit AND pet IS NOT NULL
+                AND {$visibleCond}
                 AND id NOT IN (SELECT user_id FROM club_members)
               ORDER BY level DESC, id DESC
               LIMIT :limit OFFSET :offset";
@@ -659,7 +768,7 @@ class Core {
       $stmt->execute();
       $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
       if (empty($res)) {
-        $sqlFallback = "SELECT id, name, pet, online_time, level, shop
+        $sqlFallback = "SELECT id, name, pet, online_time, level, shop, train, settings
                         FROM users
                         WHERE pet IS NOT NULL
                           AND id NOT IN (SELECT user_id FROM club_members)
@@ -678,9 +787,9 @@ class Core {
       return $res;
     }
 
-    $sql = "SELECT id, name, pet, online_time, level, shop
+    $sql = "SELECT id, name, pet, online_time, level, shop, train, settings
             FROM users
-            WHERE `online_time` > :time_limit
+            WHERE `online_time` > :time_limit AND {$visibleCond}
             ORDER BY `level` DESC, id DESC
             LIMIT :limit OFFSET :offset";
     $stmt = $this->db->prepare($sql);
@@ -708,7 +817,7 @@ class Core {
       }
       return $user;
     }
-    $select = $all ? '*' : 'id, name, pet, online_time';
+    $select = $all ? '*' : 'id, name, pet, online_time, settings';
     if($add == true) $select = 'coin, heart, level, exp';
     if ($id !== null) {
       $sql = "SELECT $select FROM `users` WHERE `id` = :id LIMIT 1";
@@ -726,7 +835,7 @@ class Core {
       $user['exp_p'] = $this->getExpP($user);
       $user['beauty'] = $this->getBeauty($user);
       $user['days'] = floor((time() - (int)($user['reg_time'] ?? time())) / 86400);
-      if($user['pet'] == null || $user['pet'] == '') $user['pet'] = 1;
+      if($user['pet'] === null || $user['pet'] === '') $user['pet'] = 1;
     }
     return $user ?: false;
   }
@@ -779,30 +888,40 @@ class Core {
     return $year === $currentYear ? $timeStr : "$timeStr $year";
   }
 
-  public function formatDateY($dateStr, $y = true) {
+  public static function formatDateY(int|string $dateOrTimestamp, bool $short = false, bool $showAge = true): string {
     $months = [
       1 => 'января', 'февраля', 'марта', 'апреля',
       'мая', 'июня', 'июля', 'августа',
       'сентября', 'октября', 'ноября', 'декабря'
     ];
+    $dateStr = (is_int($dateOrTimestamp) || (is_string($dateOrTimestamp) && ctype_digit($dateOrTimestamp)))
+      ? date('j.n.Y', (int)$dateOrTimestamp)
+      : (string)$dateOrTimestamp;
     $parts = explode('.', $dateStr);
-    if (count($parts) != 3) return "Неверный формат даты";
+    if (count($parts) !== 3) return 'Неверный формат даты';
     $day = (int)$parts[0];
     $month = (int)$parts[1];
     $year = (int)$parts[2];
-    $currentYear = (int)date('Y');
-    $age = $currentYear - $year;
-    if ($age >= 0) $ageStr = " ($age " . $this->numWord($age, ['год', 'года', 'лет']) . ")";
-    else $ageStr = "";
-    return $day . ' ' . $months[$month] .(!$y ? ' ' . $year . $ageStr : '');
+    if ($month < 1 || $month > 12 || $day < 1 || $day > 31) {
+      return 'Неверный формат даты';
+    }
+    $ageStr = '';
+    if ($showAge) {
+      $age = (int)date('Y') - $year;
+      if ($age >= 0) {
+        $ageStr = ' (' . $age . ' ' . self::numWord($age, 'год', 'года', 'лет') . ')';
+      }
+    }
+    return $day . ' ' . $months[$month] . (!$short ? ' ' . $year . $ageStr : '');
   }
-  public function numWord($value, $words) {
-    $value = abs($value) % 100;
+  public static function numWord(int $n, array|string $one, string $few = '', string $many = ''): string {
+    $words = is_array($one) ? $one : [$one, $few, $many];
+    $value = abs($n) % 100;
     $num = $value % 10;
-    if ($value > 10 && $value < 20) return $words[2];
-    if ($num > 1 && $num < 5) return $words[1];
-    if ($num == 1) return $words[0];
-    return $words[2];
+    if ($value > 10 && $value < 20) return (string)($words[2] ?? '');
+    if ($num > 1 && $num < 5) return (string)($words[1] ?? '');
+    if ($num === 1) return (string)($words[0] ?? '');
+    return (string)($words[2] ?? '');
   }
 
   public function bbcode($var) {
@@ -849,7 +968,7 @@ class Core {
         $user = $this->getUser($id, null, false);
         if (!$user) return '@id' . $id;
         $dop = ($this->user && (int)$user['id'] === (int)$this->user['id']) ? ' class="pet_msg_violet bold"' : ' class="bold td_un"';
-        return '<a href="/profile?id=' . (int)$user['id'] . '"' . $dop . '>' . htmlspecialchars($user['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
+        return '<a href="/view_profile?pet_id=' . (int)$user['id'] . '"' . $dop . '>' . htmlspecialchars($user['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
       },
       $var
     );

@@ -1,4 +1,11 @@
 <?php
+$reqLevel = \core\Core::getLevelGate('club');
+if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+  $_SESSION['flash_err'] = 'Клубы доступны с ' . $reqLevel . ' уровня.';
+  header('Location: /');
+  exit;
+}
+
 $clubModel = new \core\Club();
 $myId = (int)($core->user['id'] ?? 0);
 

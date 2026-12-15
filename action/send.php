@@ -2,7 +2,7 @@
   $gifts = new core\Gifts();
 
   $my_id = (int)$core->user['id'];
-  $targetId = isset($_GET['id']) ? (int)$_GET['id'] : $my_id;
+  $targetId = isset($_GET['id']) ? (int)$_GET['id'] : (isset($_GET['pet_id']) ? (int)$_GET['pet_id'] : $my_id);
   if ($targetId === $my_id) {
     header('Location: /messages');
     exit;
@@ -24,6 +24,19 @@
 
     $error = \core\Core::getFlash('send_' . (int)$user['id'], false);
     $gift = $_GET['gift'] ?? false;
+
+    // Allow deleting dialogs for BOTH normal users AND System (id=0) via POST + CSRF
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['del_dialog']) || (isset($_GET['delete']) && isset($_POST['yes'])))) {
+      if (!\core\Security::verifyCsrfToken()) {
+        \core\Core::setFlash('send_' . (int)$user['id'], 'Недействительный токен запроса.');
+        header('Location: /send?id=' . (int)$user['id']);
+        exit;
+      }
+      $mess->deleteDialog($my_id, (int)$user['id']);
+      $_SESSION['flash_ok'] = 'Диалог очищен.';
+      header('Location: /messages');
+      exit;
+    }
 
     if ((int)$user['id'] === 0) {
       $is_gift = false;
@@ -49,7 +62,7 @@
       $price = ($gift === false) ? ['heart', 5] : ['coin', (int)$gift['price']];
       $redirectBase = '/send?id=' . (int)$user['id'] . ($gift !== false ? '&gift=' . (int)$gift['id'] : '');
 
-      if (isset($_POST['message_text'])) {
+      if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message_text'])) {
         if (!\core\Security::verifyCsrfToken()) {
           \core\Core::setFlash('send_' . (int)$user['id'], 'Недействительный токен запроса.');
           header('Location: ' . $redirectBase);
@@ -74,7 +87,10 @@
 
         if (!$core->spend($my_id, $price[0], (int)$price[1])) {
           $n = max(1, (int)$price[1] - (int)$core->user[$price[0]]);
-          \core\Core::setFlash('send_' . (int)$user['id'], 'Вам не хватает ' . $n . ' ' . ($price[0] === 'heart' ? 'сердечек' : 'монет') . '.');
+          $unit = $price[0] === 'heart'
+            ? \core\Core::numWord($n, 'сердечка', 'сердечек', 'сердечек')
+            : \core\Core::numWord($n, 'монеты', 'монет', 'монет');
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Вам не хватает ' . $n . ' ' . $unit . '.');
           header('Location: ' . $redirectBase);
           exit;
         }
@@ -95,12 +111,6 @@
           exit;
         }
 
-        header('Location: /send?id=' . (int)$user['id']);
-        exit;
-      } elseif (isset($_GET['delete']) && isset($_POST['yes'])) {
-        if (\core\Security::verifyCsrfToken()) {
-          $mess->deleteDialog($my_id, (int)$user['id']);
-        }
         header('Location: /send?id=' . (int)$user['id']);
         exit;
       }

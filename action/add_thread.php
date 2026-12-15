@@ -21,13 +21,35 @@ if ($clubId > 0) {
   $isClubMember = (bool)$clubModel->getMember($clubId, $myId);
 }
 
-$catInfo = ($clubId === 0 && $forum_id > 0) ? $forumModel->getCategory($forum_id) : null;
+$catInfo = null;
+$isNewsRestricted = false;
+if ($clubId === 0) {
+  $catInfo = $forum_id > 0 ? $forumModel->getCategory($forum_id) : null;
+  if (!$catInfo) {
+    header('Location: /forum');
+    exit;
+  }
+  // Must be a leaf category (no subcategories)
+  $subCats = $forumModel->getCategories($forum_id);
+  if (!empty($subCats)) {
+    header('Location: /forum?parent_id=' . $forum_id);
+    exit;
+  }
+  // Category 1 ("Новости") restricted to admins/moderators (role > 0)
+  if ($forum_id === 1 && (int)($core->user['role'] ?? 0) <= 0) {
+    $isNewsRestricted = true;
+  }
+}
+
+$backUrl = $clubId > 0
+  ? ('/forum?club_id=' . $clubId . '&section=' . $forum_id)
+  : ('/forum?parent_id=' . $forum_id);
 $sectionTitle = $clubId > 0
   ? ('Форум клуба — ' . (\core\Forum::$clubSections[$forum_id] ?? 'Общее'))
-  : ($catInfo['title'] ?? 'Создать топик');
-$canCreate = ($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10);
-$page_title = $withPoll ? 'Создать опрос' : 'Создать топик';
-$error = false;
+  : ($catInfo['title'] ?? 'Создать тему');
+$canCreate = !$isNewsRestricted && (($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10));
+$page_title = $withPoll ? 'Создать опрос' : 'Создать тему';
+$error = $isNewsRestricted ? 'Создавать темы в разделе «Новости» могут только администраторы.' : false;
 $isPreview = false;
 $thread_name = trim($_POST['thread_name'] ?? ($_POST['title'] ?? ''));
 $thread_text = trim($_POST['thread_text'] ?? ($_POST['message_text'] ?? ''));
@@ -45,6 +67,8 @@ $poll_question = trim($_POST['poll_question'] ?? '');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
+  } elseif ($isNewsRestricted) {
+    $error = 'Создавать темы в разделе «Новости» могут только администраторы.';
   } elseif (isset($_POST['preview'])) {
     $isPreview = true;
   } else {
@@ -53,9 +77,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$canCreate) {
       $error = 'Создавать темы на форуме можно начиная с 10 уровня.';
     } elseif (empty($thread_name)) {
-      $error = 'Укажите заголовок топика.';
+      $error = 'Укажите заголовок темы.';
     } elseif (empty($thread_text)) {
-      $error = 'Укажите текст топика.';
+      $error = 'Укажите текст темы.';
     } else {
       $filledOpts = array_values(array_filter(array_map('trim', $poll_options), fn($x) => $x !== ''));
       $pollData = null;
@@ -68,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: /thread?id=' . $res['thread_id']);
         exit;
       } else {
-        $error = is_string($res) ? $res : 'Ошибка при создании топика.';
+        $error = is_string($res) ? $res : 'Ошибка при создании темы.';
       }
     }
   }

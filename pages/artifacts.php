@@ -1,25 +1,35 @@
-<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Мои Артефакты</div></div></div>
+<?php
+  $artIsOther = !empty($isOther) && !empty($targetUser);
+  $artTargetId = $artIsOther ? (int)$targetUser['id'] : 0;
+  $artTabSuffix = $artIsOther ? ('?id=' . $artTargetId) : '';
+  $artFlashOk = $_SESSION['flash_ok'] ?? null;
+  $artFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $okMsg = !empty($success) ? $success : $artFlashOk;
+  $errMsg = !empty($error) ? $error : $artFlashErr;
+?>
+<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=$artIsOther ? ('Артефакты — ' . \core\Security::escape($targetUser['name'])) : 'Мои артефакты'?></div></div></div>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar">
-    <a class="online_link0" href="/collections">Коллекции</a>
+    <a class="online_link0" href="/collections<?=$artTabSuffix?>">Коллекции</a>
     <img src="/view/img/ico16-separator.png" class="mlr5 vm" width="16" height="16" alt="|">
-    <a class="online_link1" href="/artifacts">Артефакты</a>
+    <a class="online_link1" href="/artifacts<?=$artTabSuffix?>">Артефакты</a>
   </div></div></div></div></div>
 </div>
 
-<?php if (!empty($success)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="succes"><?=htmlspecialchars($success)?></span>
+<?php if (!empty($okMsg)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($okMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if (!empty($error)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($error)?></span>
+<?php if (!empty($errMsg)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($errMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
@@ -33,28 +43,28 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title green_dark">
-            <?=htmlspecialchars($art['name'])?>
+            <?=\core\Security::escape($art['name'])?>
             <?php if ($art['isAssembled']): ?>
-              <span class="orange_dark2 font_12"> (<?=$art['level']?>/<?=$art['maxLevel']?>)</span>
+              <span class="orange_dark2 font_12"> (<?=(int)$art['level']?>/<?=(int)$art['maxLevel']?>)</span>
             <?php endif; ?>
           </div>
           <div class="ui_row_sub">
             <?php if ($art['isAssembled']): ?>
-              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$art['beauty']?></b> к красоте
+              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$art['beauty']?></b> к красоте
             <?php else: ?>
-              Из «<?=htmlspecialchars($art['collName'])?>» &middot; <span class="c_gray">не собран</span>
+              Из «<?=\core\Security::escape($art['collName'])?>» &middot; <span class="c_gray">не собран</span>
             <?php endif; ?>
           </div>
         </div>
         <div class="ui_row_act">
-          <?php if ($art['canUpgrade']): ?>
-            <a href="/artifacts?collect=<?=$cid?>" class="bbtn">
+          <?php if (!$artIsOther && !empty($art['canUpgrade'])): ?>
+            <a href="/artifacts?collect=<?=(int)$cid?>" class="bbtn">
               <span class="br"><span class="bc"><?=$art['isAssembled'] ? 'Улучшить' : 'Собрать'?></span></span>
             </a>
           <?php elseif ($art['isAssembled'] && $art['level'] >= $art['maxLevel']): ?>
             <span class="c_green bold font_12">Макс.</span>
-          <?php else: ?>
-            <a href="/collection?id=<?=$cid?>" class="ui_row_link">Коллекция &raquo;</a>
+          <?php elseif (!$artIsOther): ?>
+            <a href="/collection?id=<?=(int)$cid?>" class="ui_row_link">Коллекция &raquo;</a>
           <?php endif; ?>
         </div>
       </div>
@@ -64,13 +74,20 @@
 
 <div class="msg mrg_msg1 mt5 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
-    Артефакты дают +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$totalBeauty?></b> к красоте.
-    Собирай <a href="/collections">коллекции</a> и усиливай артефакты!
+    Артефакты дают +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$totalBeauty?></b> к красоте.
+    <?php if (!$artIsOther): ?>
+      Собирай <a href="/collections">коллекции</a> и усиливай артефакты!
+    <?php endif; ?>
   </div></div></div></div></div>
 </div>
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collection_changer" class="mb_ttl exchange">Обмен Коллекциями</a></div></div></div>
+    <?php if (!$artIsOther): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collection_changer" class="mb_ttl exchange"><span>Обмен коллекциями</span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/profile" class="mb_ttl back"><span>Назад</span></a></div></div></div>
+    <?php else: ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_profile?pet_id=<?=$artTargetId?>" class="mb_ttl back"><span>Назад к профилю</span></a></div></div></div>
+    <?php endif; ?>
   </div></div></div></div></div>
 </div>

@@ -12,8 +12,9 @@ class Races {
   }
 
   public static function getSmallAvatar(int $pet): string {
-    $candidate = '/view/image/avatar_s' . $pet . '.png';
-    if (file_exists(DIR . $candidate)) {
+    $petId = max(0, $pet);
+    $candidate = '/view/image/avatar_s' . $petId . '.png';
+    if (defined('DIR') && file_exists(DIR . $candidate)) {
       return $candidate . '?v=2';
     }
     return '/view/image/avatar_s1.png?v=2';
@@ -61,8 +62,8 @@ class Races {
       $rating >= 2500 => 'Лига чемпионов',
       $rating >= 2000 => 'Золотая лига',
       $rating >= 1500 => 'Серебряная лига',
-      $rating >= 1200 => 'Лига новичков',
-      default         => 'Бронзовая лига',
+      $rating >= 1000 => 'Бронзовая лига',
+      default         => 'Лига новичков',
     };
   }
 
@@ -75,13 +76,31 @@ class Races {
       return 'Награда уже получена сегодня.';
     }
 
-    $this->db->prepare("UPDATE user_races SET reward_claimed = 1 WHERE user_id = :uid")
-      ->execute([':uid' => $userId]);
+    $claimed = DB::transaction(function (PDO $pdo) use ($userId) {
+      $stmt = $pdo->prepare("
+        UPDATE user_races
+        SET reward_claimed = 1
+        WHERE user_id = :uid AND wins_today >= 2 AND reward_claimed = 0
+      ");
+      $stmt->execute([':uid' => $userId]);
+      if ($stmt->rowCount() <= 0) {
+        return false;
+      }
 
-    $core = new Core();
-    $core->add($userId, 'coin', 5);
-    $core->add($userId, 'heart', 300);
-    $core->add($userId, 'exp', 300);
+      $core = new Core();
+      $core->add($userId, 'coin', 5);
+      $core->add($userId, 'heart', 300);
+      $core->add($userId, 'exp', 300);
+      return true;
+    });
+
+    if (!$claimed) {
+      $fresh = $this->getUserRaces($userId);
+      if ((int)$fresh['wins_today'] < 2) {
+        return 'Задание еще не выполнено. Станьте призером скачек 2 раза.';
+      }
+      return 'Награда уже получена сегодня.';
+    }
 
     return ['success' => true, 'coin' => 5, 'heart' => 300, 'exp' => 300];
   }
@@ -374,24 +393,26 @@ class Races {
       }
     }
 
-    $this->db->prepare("
-      UPDATE user_races
-      SET rating = :r,
-          wins_today = wins_today + :w,
-          games_today = games_today + 1,
-          games_total = games_total + 1
-      WHERE user_id = :uid
-    ")->execute([
-      ':r'   => $newRating,
-      ':w'   => $isPodium ? 1 : 0,
-      ':uid' => $userId,
-    ]);
+    DB::transaction(function (PDO $pdo) use ($newRating, $isPodium, $userId, $rewardHearts, $rewardExp, $playerPlace) {
+      $pdo->prepare("
+        UPDATE user_races
+        SET rating = :r,
+            wins_today = wins_today + :w,
+            games_today = games_today + 1,
+            games_total = games_total + 1
+        WHERE user_id = :uid
+      ")->execute([
+        ':r'   => $newRating,
+        ':w'   => $isPodium ? 1 : 0,
+        ':uid' => $userId,
+      ]);
 
-    $core = new Core();
-    if ($rewardHearts > 0) $core->add($userId, 'heart', $rewardHearts);
-    if ($rewardExp > 0) $core->add($userId, 'exp', $rewardExp);
-    $marathonPts = $playerPlace === 1 ? 5 : ($isPodium ? 3 : 2);
-    Event::addScore($userId, 'races', $marathonPts);
+      $core = new Core();
+      if ($rewardHearts > 0) $core->add($userId, 'heart', $rewardHearts);
+      if ($rewardExp > 0) $core->add($userId, 'exp', $rewardExp);
+      $marathonPts = $playerPlace === 1 ? 5 : ($isPodium ? 3 : 2);
+      Event::addScore($userId, 'races', $marathonPts);
+    });
 
     $race['results'] = [
       'place'         => $playerPlace,

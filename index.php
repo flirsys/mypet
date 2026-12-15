@@ -1,7 +1,10 @@
 <?php
   if (PHP_SAPI === 'cli-server') {
-    $staticPath = __DIR__ . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-    if (is_file($staticPath)) {
+    $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $viewRoot = realpath(__DIR__ . '/view');
+    $staticPath = realpath(__DIR__ . $reqPath);
+    if ($viewRoot !== false && $staticPath !== false && is_file($staticPath)
+        && str_starts_with($staticPath, $viewRoot . DIRECTORY_SEPARATOR)) {
       return false;
     }
   }

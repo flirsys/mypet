@@ -44,8 +44,10 @@ for ($i = 1; $i <= 6; $i++) {
   }
 }
 
-// Medals
-$userMedalLvl = (int)($g_shop['medal'] ?? 0);
+// Medals (exact claimed medal IDs, never 1..max)
+$tm = new \core\TaskManager();
+$claimedMedalIds = $tm->getClaimedMedalIds($userId);
+$userMedalLvl = count($claimedMedalIds);
 $all_medal = $userMedalLvl;
 
 // Cups
@@ -53,26 +55,22 @@ $userCupLvl = (int)($g_shop['cup'] ?? 0);
 $all_cup = $userCupLvl;
 $cupsExpanded = isset($_GET['cups']) && $_GET['cups'] == '1';
 
-// House
+// House (single source of truth via Core::getHouseInfo)
 $houseLevel = $core->getHouseLevel($g_shop);
-$houseStars = max(0, min(5, (int)floor(($houseLevel / 120) * 5)));
-$houseName = match(true) {
-  $houseLevel >= 120 => 'Королевский замок',
-  $houseLevel >= 90  => 'Элитный особняк',
-  $houseLevel >= 60  => 'Красивый коттедж',
-  $houseLevel >= 30  => 'Уютный дом',
-  default            => 'Простой домик'
-};
+$houseInfo = \core\Core::getHouseInfo($houseLevel);
+$houseStars = $houseInfo['stars'];
+$houseName = $houseInfo['name'];
 
 // Club info
 $club = $clubModel->getUserClub($userId);
 $canAssign = false;
+$canInviteToClub = false;
 $daysInClub = 0;
 $loyalty = 100;
+$myClub = $clubModel->getUserClub($myId);
 if ($club) {
-  $daysInClub = max(1, (int)floor((time() - (int)($club['joined_at'] ?? time())) / 86400));
-  $loyalty = min(150, 100 + (int)floor($daysInClub / 10));
-  $myClub = $clubModel->getUserClub($myId);
+  $daysInClub = $clubModel->getDaysInClub($club);
+  $loyalty = $clubModel->getLoyalty($club);
   if ($myClub && (int)$myClub['id'] === (int)$club['id']) {
     $myRole = (int)$myClub['user_role'];
     $targetRole = (int)$club['user_role'];
@@ -80,6 +78,8 @@ if ($club) {
       $canAssign = true;
     }
   }
+} elseif ($myClub && (int)$myClub['user_role'] >= \core\Club::ROLE_CURATOR && $userId > 0 && $myId !== $userId) {
+  $canInviteToClub = true;
 }
 
 // Days in game
@@ -101,14 +101,30 @@ $all_assi = (int)($g_shop['a1'] ?? 0) + (int)($g_shop['a2'] ?? 0) + (int)($g_sho
 $foodPlayCount = (int)($g_shop['food'] ?? 1) + (int)($g_shop['play'] ?? 1);
 $all_collections = $colEngine->getArtifactLevelsSum($userId);
 
-if (isset($_GET['toggle_ignore']) && $userId > 0 && $myId > 0 && $myId !== $userId) {
-  \core\Ignore::toggleIgnore($myId, $userId);
+// Toggle ignore ONLY via POST + CSRF
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_ignore']) && $userId > 0 && $myId > 0 && $myId !== $userId) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $_SESSION['flash_err'] = 'Недействительный токен запроса.';
+  } else {
+    $nowIgnored = \core\Ignore::toggleIgnore($myId, $userId);
+    $_SESSION['flash_ok'] = $nowIgnored
+      ? 'Игрок добавлен в чёрный список.'
+      : 'Игрок убран из чёрного списка.';
+  }
   header('Location: /view_profile?pet_id=' . $userId);
   exit;
 }
+
 $isIgnored = ($myId > 0 && $myId !== $userId) ? \core\Ignore::isIgnored($myId, $userId) : false;
-$myFriends = $core->getAllG($core->user, 'friends') ?: [];
-$isFriend = isset($myFriends[$userId]) || in_array($userId, array_map('intval', array_keys($myFriends)), true);
+
+$isFriend = false;
+if ($myId > 0 && $userId > 0 && $myId !== $userId) {
+  $stmtFr = $core->db->prepare("SELECT 1 FROM user_friends WHERE user_id = :me AND friend_id = :fid LIMIT 1");
+  $stmtFr->execute([':me' => $myId, ':fid' => $userId]);
+  $isFriend = (bool)$stmtFr->fetchColumn();
+}
+
 $totalGearUp = 0;
 for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($g_shop['c' . $gu . '_up'] ?? 0);
-$isOnline = (time() - (int)($user['online_time'] ?? 0)) < 300;
+$targetOnline = \core\Core::isUserOnline($user);
+$isOnline = $targetOnline;

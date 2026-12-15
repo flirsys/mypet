@@ -145,7 +145,7 @@
         </div>
       </div>
       <div class="cntr font_12 c_brown3 mb5">
-        4&ndash;10 места: <b>250</b> монет, <b>1.5к</b> сердечек &middot; 11&ndash;50: <b>100</b> монет, <b>500</b> сердечек
+        4&ndash;10 места: <b>250</b> монет, <b>1.5к</b> сердечек &middot; 11+ места: <b>100</b> монет, <b>500</b> сердечек
       </div>
       <div class="hr4 mb5"></div>
 
@@ -169,9 +169,9 @@
                     <?=$placeNum?>
                   <?php endif; ?>
                 </td>
-                <td class="left">
-                  <img src="<?=\core\Races::getSmallAvatar((int)($row['user_pet'] ?? 1))?>" class="price_img" alt="">
-                  <a href="/profile?id=<?=(int)$row['user_id']?>" class="<?=$isMe ? 'c_green bold' : 'c_brown3 bold'?>"><?=htmlspecialchars($row['user_name'] ?? 'Игрок')?></a>
+                <td class="left best_name">
+                  <img src="<?=\core\Races::getSmallAvatar(isset($row['user_pet']) ? (int)$row['user_pet'] : 1)?>" class="price_img" alt="">
+                  <a href="<?=$isMe ? '/profile' : ('/view_profile?pet_id=' . (int)$row['user_id'])?>" class="<?=$isMe ? 'c_green bold' : 'c_brown3 bold'?>"><?=\core\Security::escape($row['user_name'] ?? 'Игрок')?></a>
                 </td>
                 <td class="cntr"><b><?=(int)$row['score']?></b></td>
               </tr>

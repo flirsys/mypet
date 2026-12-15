@@ -5,11 +5,44 @@ use PDO;
 
 class DB {
   private static ?PDO $instance = null;
+  private static int $txDepth = 0;
+
+  public static function transaction(callable $fn): mixed {
+    $pdo = self::get();
+    $startedRoot = (self::$txDepth === 0 && !$pdo->inTransaction());
+    $sp = 'sp_' . self::$txDepth;
+    if ($startedRoot) {
+      $pdo->exec('BEGIN IMMEDIATE');
+    } else {
+      $pdo->exec('SAVEPOINT ' . $sp);
+    }
+    self::$txDepth++;
+    try {
+      $result = $fn($pdo);
+      self::$txDepth--;
+      if ($startedRoot) {
+        $pdo->exec('COMMIT');
+      } else {
+        $pdo->exec('RELEASE SAVEPOINT ' . $sp);
+      }
+      return $result;
+    } catch (\Throwable $e) {
+      self::$txDepth--;
+      try {
+        if ($startedRoot) {
+          $pdo->exec('ROLLBACK');
+        } else {
+          $pdo->exec('ROLLBACK TO SAVEPOINT ' . $sp);
+          $pdo->exec('RELEASE SAVEPOINT ' . $sp);
+        }
+      } catch (\Throwable $_) {}
+      throw $e;
+    }
+  }
 
   public static function get(): PDO {
     if (self::$instance === null) {
       $dbFile = __DIR__ . '/db/app.db';
-      $isNew = !file_exists($dbFile) || filesize($dbFile) === 0;
       self::$instance = new PDO('sqlite:' . $dbFile, null, null, [
         PDO::ATTR_PERSISTENT => true,
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -22,9 +55,6 @@ class DB {
       self::$instance->exec('PRAGMA foreign_keys = ON;');
 
       self::initAllTables(self::$instance);
-      if ($isNew) {
-        self::migrateOldDatabases(self::$instance, __DIR__ . '/db/');
-      }
     }
     return self::$instance;
   }
@@ -465,9 +495,9 @@ class DB {
           0, 5, 75, 40
         ],
 
-        // 9 UNIQUE MEDAL QUESTS (from icl/medals.php)
+        // 9 UNIQUE MEDAL QUESTS (bonuses synced with icl/medals.php)
         [
-          101, 'single', 'Золотая медаль', 'Первые шаги: заботься о питомце и начни путь к славе', 'medal1', '+2% к опыту',
+          101, 'single', 'Золотая медаль', 'Первые шаги: заботься о питомце и начни путь к славе', 'medal1', '+3% к сердечкам, +2% к опыту',
           json_encode([
             ['id' => 'feed_pet', 'title' => 'Покорми питомца 3 раза', 'target' => 3],
             ['id' => 'play_pet', 'title' => 'Поиграй с питомцем 3 раза', 'target' => 3],
@@ -476,7 +506,7 @@ class DB {
           1, 15, 50, 100
         ],
         [
-          102, 'single', 'Рубиновая медаль', 'Юный стилист: одень питомца и укрась жилище', 'medal2', '+3% к сердечкам',
+          102, 'single', 'Рубиновая медаль', 'Юный стилист: одень питомца и укрась жилище', 'medal2', '+3% к сердечкам, +2% к опыту',
           json_encode([
             ['id' => 'win_cups', 'title' => 'Выиграй 3 кубка', 'target' => 3],
             ['id' => 'equip_gear', 'title' => 'Надень 2 вещи из гардероба', 'target' => 2],
@@ -486,7 +516,7 @@ class DB {
           2, 25, 100, 150
         ],
         [
-          103, 'single', 'Медаль с малахитами', 'Исследователь: гуляй на природе и выращивай сад', 'medal3', '+3% к опыту',
+          103, 'single', 'Медаль с малахитами', 'Исследователь: гуляй на природе и выращивай сад', 'medal3', '+3% к сердечкам, +2% к опыту',
           json_encode([
             ['id' => 'win_cups', 'title' => 'Выиграй 5 кубков', 'target' => 5],
             ['id' => 'garden_flowers', 'title' => 'Посади 1 цветок в саду', 'target' => 1],
@@ -496,7 +526,7 @@ class DB {
           3, 35, 150, 250
         ],
         [
-          104, 'single', 'Медаль с аметистами', 'Клубный активист: развивайся вместе с друзьями', 'medal4', '+4% к сердечкам',
+          104, 'single', 'Медаль с аметистами', 'Клубный активист: развивайся вместе с друзьями', 'medal4', '+5% к сердечкам, +4% к опыту',
           json_encode([
             ['id' => 'join_club', 'title' => 'Вступи в клуб или создай свой', 'target' => 1],
             ['id' => 'club_coins', 'title' => 'Внеси 100 монет в казну клуба', 'target' => 100],
@@ -506,7 +536,7 @@ class DB {
           4, 45, 200, 350
         ],
         [
-          105, 'single', 'Нефритовая медаль', 'Мастер выставок: регулярность и стиль превыше всего', 'medal5', '+5% к опыту',
+          105, 'single', 'Нефритовая медаль', 'Мастер выставок: регулярность и стиль превыше всего', 'medal5', '+5% к сердечкам, +4% к опыту',
           json_encode([
             ['id' => 'win_cups', 'title' => 'Выиграй 10 кубков', 'target' => 10],
             ['id' => 'daily_gift', 'title' => 'Получай ежедневный подарок 5 дней', 'target' => 5],
@@ -516,7 +546,7 @@ class DB {
           5, 60, 500, 500
         ],
         [
-          106, 'single', 'Медаль с кристаллами', 'Коллекционер: собирай артефакты и драгоценности', 'medal6', '+5% к сердечкам',
+          106, 'single', 'Медаль с кристаллами', 'Коллекционер: собирай артефакты и драгоценности', 'medal6', '+5% к сердечкам, +4% к опыту',
           json_encode([
             ['id' => 'assemble_artifacts', 'title' => 'Собери 1 артефакт коллекции', 'target' => 1],
             ['id' => 'charm_games', 'title' => 'Сыграй 5 раз в снежки', 'target' => 5],
@@ -526,7 +556,7 @@ class DB {
           6, 80, 750, 750
         ],
         [
-          107, 'single', 'Изумрудная медаль', 'Снежный снайпер: побеждай на арене и в дизайне', 'medal7', '+6% к опыту',
+          107, 'single', 'Изумрудная медаль', 'Снежный снайпер: побеждай на арене и в дизайне', 'medal7', '+7% к сердечкам, +6% к опыту',
           json_encode([
             ['id' => 'charm_rating', 'title' => 'Достигни 1500 рейтинга в снежках', 'target' => 1500],
             ['id' => 'win_cups', 'title' => 'Выиграй 18 кубков', 'target' => 18],
@@ -536,7 +566,7 @@ class DB {
           7, 100, 1000, 1000
         ],
         [
-          108, 'single', 'Сапфировая медаль', 'Знаток моды: безупречный вкус и верность клубу', 'medal8', '+6% к сердечкам',
+          108, 'single', 'Сапфировая медаль', 'Знаток моды: безупречный вкус и верность клубу', 'medal8', '+7% к сердечкам, +6% к опыту',
           json_encode([
             ['id' => 'win_cups', 'title' => 'Выиграй 24 кубка', 'target' => 24],
             ['id' => 'glamour', 'title' => 'Набери 150 красоты', 'target' => 150],
@@ -546,7 +576,7 @@ class DB {
           8, 150, 1500, 1500
         ],
         [
-          109, 'single', 'Янтарная медаль', 'Легенда MyPet: непревзойденный чемпион во всех областях', 'medal9', '+7% ко всем показателям',
+          109, 'single', 'Янтарная медаль', 'Легенда MyPet: непревзойденный чемпион во всех областях', 'medal9', '+7% к сердечкам, +6% к опыту',
           json_encode([
             ['id' => 'win_cups', 'title' => 'Выиграй 30 кубков', 'target' => 30],
             ['id' => 'assemble_artifacts', 'title' => 'Собери все 4 артефакта коллекций', 'target' => 4],
@@ -559,41 +589,6 @@ class DB {
       ];
       foreach ($defaultTasks as $task) {
         $stmtTask->execute($task);
-      }
-    }
-  }
-
-  public static function migrateOldDatabases(PDO $pdo, string $dir): void {
-    $sources = [
-      'users'    => ['file' => $dir . 'users.db', 'table' => 'users'],
-      'show'     => ['file' => $dir . 'show.db', 'table' => 'show'],
-      'chest'    => ['file' => $dir . 'chest.db', 'table' => 'chest'],
-      'gifts'    => ['file' => $dir . 'gifts.db', 'table' => 'gifts'],
-      'messages' => ['file' => $dir . 'messages.db', 'table' => 'messages'],
-      'chat'     => ['file' => $dir . 'chat.db', 'table' => 'chat'],
-    ];
-
-    foreach ($sources as $targetTable => $src) {
-      if (file_exists($src['file'])) {
-        try {
-          $oldDb = new PDO('sqlite:' . $src['file']);
-          $oldDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-          $hasTable = $oldDb->query("SELECT name FROM sqlite_master WHERE type='table' AND name='{$src['table']}'")->fetchColumn();
-          if ($hasTable) {
-            $rows = $oldDb->query("SELECT * FROM `{$src['table']}`")->fetchAll(PDO::FETCH_ASSOC);
-            if (!empty($rows)) {
-              $columns = array_keys($rows[0]);
-              $colList = implode('`, `', $columns);
-              $placeholders = ':' . implode(', :', $columns);
-              $stmt = $pdo->prepare("INSERT OR REPLACE INTO `{$targetTable}` (`{$colList}`) VALUES ({$placeholders})");
-              foreach ($rows as $row) {
-                $stmt->execute($row);
-              }
-            }
-          }
-        } catch (\Throwable $e) {
-          // Ignore migration errors on corrupted/empty old files
-        }
       }
     }
   }

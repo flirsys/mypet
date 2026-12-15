@@ -324,13 +324,25 @@
   $homeAssiLvl = (int)($g_shop['a1'] ?? 0) + (int)($g_shop['a2'] ?? 0) + (int)($g_shop['a3'] ?? 0);
   $homeHouseStars = round(max(0, floor(($core->getHouseLevel($g_shop) / 120) * 10)) / 2, 1);
 
+  $claimableTasksCount = $tm->getClaimableCount($id);
+  $collModelHome = new \core\Collection();
+  $canAssembleCollections = false;
+  foreach ($collModelHome->getUserCollections($id) as $cItem) {
+    if (!empty($cItem['canAssemble'])) {
+      $canAssembleCollections = true;
+      break;
+    }
+  }
+
   $plusFlags = [
-    'charm'  => $charmReady,
-    'races'  => $racesReady,
-    'glade'  => $gladeReady,
-    'travel' => $travelReady,
-    'jewels' => $jewelsReady,
-    'garden' => $gardenReady,
+    'charm'       => $charmReady,
+    'races'       => $racesReady,
+    'glade'       => $gladeReady,
+    'travel'      => $travelReady,
+    'jewels'      => $jewelsReady,
+    'garden'      => $gardenReady,
+    'tasks'       => $claimableTasksCount > 0,
+    'collections' => $canAssembleCollections,
   ];
 
   $menuMeta = [

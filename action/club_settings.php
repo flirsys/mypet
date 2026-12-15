@@ -21,75 +21,97 @@ $club['members_count'] = $clubModel->getMembersCount((int)$club['id']);
 
 $page_title = 'Настройки клуба';
 $tab = $_GET['tab'] ?? 'main';
-$allowedTabs = ['main', 'about', 'hint', 'gerb', 'rename'];
+$allowedTabs = ['main', 'members', 'about', 'hint', 'gerb', 'rename'];
 if (!in_array($tab, $allowedTabs, true)) $tab = 'main';
 
 $flash = \core\Core::getFlash('club_settings');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
+$canClaimLead = $clubModel->canClaimLeadership((int)$club['id'], $myId);
 $settingsUrl = '/club_settings?id=' . (int)$club['id'] . ($tab !== 'main' ? '&tab=' . $tab : '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('club_settings', ['error' => 'Недействительный токен запроса.']);
-  } else {
-    $action = $_POST['action'] ?? $tab;
+    header('Location: ' . $settingsUrl);
+    exit;
+  }
 
-    if ($action === 'rename' && (int)$member['role'] >= \core\Club::ROLE_DIRECTOR) {
-      $newName = trim($_POST['name'] ?? '');
-      $res = $clubModel->renameClub((int)$club['id'], $myId, $newName);
+  $action = $_POST['action'] ?? '';
+
+  if (isset($_POST['buy_gerb'])) {
+    if ((int)$member['role'] >= \core\Club::ROLE_DEPUTY) {
+      $gerbId = (int)$_POST['buy_gerb'];
+      $res = $clubModel->setGerb((int)$club['id'], $myId, $gerbId);
       if (is_array($res) && !empty($res['success'])) {
-        \core\Core::setFlash('club_settings', ['success' => 'Название клуба успешно изменено!']);
+        \core\Core::setFlash('club_settings', ['success' => 'Герб клуба успешно установлен!']);
       } else {
-        \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка переименования.']);
-      }
-    } elseif ($action === 'about' && (int)$member['role'] >= \core\Club::ROLE_DEPUTY) {
-      $aboutText = trim($_POST['about'] ?? '');
-      $res = $clubModel->setAbout((int)$club['id'], $myId, $aboutText);
-      if (is_array($res) && !empty($res['success'])) {
-        \core\Core::setFlash('club_settings', ['success' => 'Информация о клубе обновлена!']);
-      } else {
-        \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка сохранения.']);
-      }
-    } elseif ($action === 'hint' && (int)$member['role'] >= \core\Club::ROLE_CURATOR) {
-      $text = trim($_POST['text'] ?? '');
-      $res = $clubModel->setHint((int)$club['id'], $myId, $text);
-      if (is_array($res) && !empty($res['success'])) {
-        \core\Core::setFlash('club_settings', ['success' => 'Объявление клуба обновлено!']);
-      } else {
-        \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка создания объявления.']);
+        \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка смены герба.']);
       }
     }
+    header('Location: /club_settings?id=' . (int)$club['id'] . '&tab=gerb');
+    exit;
   }
+
+  if (isset($_POST['claim_leader'])) {
+    if ($canClaimLead) {
+      $res = $clubModel->claimLeadership((int)$club['id'], $myId);
+      if (is_array($res) && !empty($res['success'])) {
+        \core\Core::setFlash('club_settings', ['success' => 'Вы стали новым Директором клуба!']);
+      } else {
+        \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Не удалось принять руководство.']);
+      }
+    }
+    header('Location: /club_settings?id=' . (int)$club['id']);
+    exit;
+  }
+
+  if (($action === 'rename' || isset($_POST['club_rename'])) && (int)$member['role'] >= \core\Club::ROLE_DIRECTOR) {
+    $newName = trim((string)($_POST['new_name'] ?? $_POST['name'] ?? ''));
+    $res = $clubModel->renameClub((int)$club['id'], $myId, $newName);
+    if (is_array($res) && !empty($res['success'])) {
+      \core\Core::setFlash('club_settings', ['success' => 'Название клуба успешно изменено!']);
+    } else {
+      \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка переименования.']);
+    }
+    header('Location: /club_settings?id=' . (int)$club['id'] . '&tab=rename');
+    exit;
+  }
+
+  if (($action === 'about' || isset($_POST['club_about'])) && (int)$member['role'] >= \core\Club::ROLE_DEPUTY) {
+    $aboutText = trim((string)($_POST['about'] ?? ''));
+    $res = $clubModel->setAbout((int)$club['id'], $myId, $aboutText);
+    if (is_array($res) && !empty($res['success'])) {
+      \core\Core::setFlash('club_settings', ['success' => 'Информация о клубе обновлена!']);
+    } else {
+      \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка сохранения.']);
+    }
+    header('Location: /club_settings?id=' . (int)$club['id'] . '&tab=about');
+    exit;
+  }
+
+  if (($action === 'hint' || isset($_POST['club_hint'])) && (int)$member['role'] >= \core\Club::ROLE_CURATOR) {
+    $text = trim((string)($_POST['hint'] ?? $_POST['text'] ?? ''));
+    $res = $clubModel->setHint((int)$club['id'], $myId, $text);
+    if (is_array($res) && !empty($res['success'])) {
+      \core\Core::setFlash('club_settings', ['success' => 'Объявление клуба обновлено!']);
+    } else {
+      \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка создания объявления.']);
+    }
+    header('Location: /club_settings?id=' . (int)$club['id'] . '&tab=hint');
+    exit;
+  }
+
   header('Location: ' . $settingsUrl);
   exit;
 }
 
-$canClaimLead = $clubModel->canClaimLeadership((int)$club['id'], $myId);
-if (isset($_GET['claim_leader'])) {
-  if ($canClaimLead) {
-    $res = $clubModel->claimLeadership((int)$club['id'], $myId);
-    if (is_array($res) && !empty($res['success'])) {
-      \core\Core::setFlash('club_settings', ['success' => 'Вы стали новым Директором клуба!']);
-    } else {
-      \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Не удалось принять руководство.']);
-    }
+$clubMembers = [];
+if ($tab === 'members') {
+  if ((int)$member['role'] < \core\Club::ROLE_CURATOR) {
+    header('Location: /club_settings?id=' . (int)$club['id']);
+    exit;
   }
-  header('Location: /club_settings?id=' . (int)$club['id']);
-  exit;
-}
-
-if (isset($_GET['gerb_id'])) {
-  if ((int)$member['role'] >= \core\Club::ROLE_DEPUTY) {
-    $gerbId = (int)$_GET['gerb_id'];
-    $res = $clubModel->setGerb((int)$club['id'], $myId, $gerbId);
-    if (is_array($res) && !empty($res['success'])) {
-      \core\Core::setFlash('club_settings', ['success' => 'Герб клуба успешно установлен!']);
-    } else {
-      \core\Core::setFlash('club_settings', ['error' => is_string($res) ? $res : 'Ошибка смены герба.']);
-    }
-  }
-  header('Location: /club_settings?id=' . (int)$club['id'] . '&tab=gerb');
-  exit;
+  $clubMembers = $clubModel->getMembers((int)$club['id'], 1, 100);
 }

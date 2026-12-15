@@ -53,47 +53,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
   } else {
-    $act = $_POST['forum_action'] ?? 'reply';
+    $act = $_POST['forum_action'] ?? '';
+    $clubBackUrl = $threadClubId > 0
+      ? ('/forum?club_id=' . $threadClubId . '&section=' . $threadClubSection)
+      : ('/forum?parent_id=' . (int)$thread['category_id']);
 
-    if ($act === 'vote' && isset($_POST['poll_id'], $_POST['option_index'])) {
-      $res = $forumModel->votePoll((int)$_POST['poll_id'], $myId, (int)$_POST['option_index']);
-      if (is_string($res)) $error = $res;
-      else {
-        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+    if (isset($_POST['delete_thread']) || ($act === 'moderate' && ($_POST['mod_cmd'] ?? '') === 'delete')) {
+      if ($canModerate) {
+        $forumModel->deleteThread($threadId, $myId);
+        header('Location: ' . $clubBackUrl);
         exit;
       }
-    } elseif ($act === 'react' && isset($_POST['post_id'])) {
-      $forumModel->toggleReaction((int)$_POST['post_id'], $myId);
-      header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
-      exit;
-    } elseif ($act === 'edit_post' && isset($_POST['post_id'], $_POST['edit_text'])) {
-      $res = $forumModel->editPost((int)$_POST['post_id'], $myId, $_POST['edit_text'], $canModerate);
-      if (is_string($res)) $error = $res;
-      else {
-        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
-        exit;
-      }
-    } elseif ($act === 'delete_post' && isset($_POST['post_id'])) {
-      $res = $forumModel->deletePost((int)$_POST['post_id'], $myId, $canModerate);
-      if (is_string($res)) $error = $res;
-      else {
-        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
-        exit;
-      }
-    } elseif ($act === 'moderate' && $canModerate) {
-      $modCmd = $_POST['mod_cmd'] ?? '';
-      if ($modCmd === 'pin') {
+      $error = 'Нет прав на удаление темы.';
+    } elseif (isset($_POST['toggle_pin']) || ($act === 'moderate' && ($_POST['mod_cmd'] ?? '') === 'pin')) {
+      if ($canModerate) {
         $forumModel->togglePin($threadId);
-      } elseif ($modCmd === 'close') {
-        $forumModel->toggleClose($threadId);
-      } elseif ($modCmd === 'delete') {
-        $backUrl = $threadClubId > 0 ? '/forum?club_id=' . $threadClubId : '/forum?parent_id=' . (int)$thread['category_id'];
-        $forumModel->deleteThread($threadId);
-        header('Location: ' . $backUrl);
+        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
         exit;
       }
-      header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
-      exit;
+      $error = 'Нет прав на закрепление темы.';
+    } elseif (isset($_POST['toggle_lock']) || ($act === 'moderate' && ($_POST['mod_cmd'] ?? '') === 'close')) {
+      if ($canModerate) {
+        $forumModel->toggleClose($threadId);
+        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+        exit;
+      }
+      $error = 'Нет прав на закрытие темы.';
+    } elseif (isset($_POST['vote_poll']) || ($act === 'vote' && isset($_POST['poll_id']))) {
+      $pollId = isset($_POST['vote_poll']) ? (int)$_POST['vote_poll'] : (int)$_POST['poll_id'];
+      $optIdx = isset($_POST['option_id']) ? (int)$_POST['option_id'] : (int)($_POST['option_index'] ?? -1);
+      $threadPoll = $forumModel->getPoll($threadId, $myId);
+      if (!$threadPoll || (int)$threadPoll['id'] !== $pollId) {
+        $error = 'Опрос не принадлежит этой теме.';
+      } else {
+        $res = $forumModel->votePoll($pollId, $myId, $optIdx, $threadId);
+        if (is_string($res)) {
+          $error = $res;
+        } else {
+          header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+          exit;
+        }
+      }
+    } elseif (isset($_POST['react_post']) || ($act === 'react' && isset($_POST['post_id']))) {
+      $postId = isset($_POST['react_post']) ? (int)$_POST['react_post'] : (int)$_POST['post_id'];
+      $targetPost = $forumModel->getPost($postId);
+      if (!$targetPost || (int)$targetPost['thread_id'] !== $threadId) {
+        $error = 'Сообщение не принадлежит этой теме.';
+      } else {
+        $forumModel->toggleReaction($postId, $myId, $threadId);
+        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+        exit;
+      }
+    } elseif ($act === 'edit_post' && isset($_POST['post_id'], $_POST['edit_text'])) {
+      $postId = (int)$_POST['post_id'];
+      $targetPost = $forumModel->getPost($postId);
+      if (!$targetPost || (int)$targetPost['thread_id'] !== $threadId) {
+        $error = 'Сообщение не принадлежит этой теме.';
+      } else {
+        $res = $forumModel->editPost($postId, $myId, $_POST['edit_text'], $canModerate, $threadId);
+        if (is_string($res)) {
+          $error = $res;
+        } else {
+          header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+          exit;
+        }
+      }
+    } elseif (isset($_POST['delete_post']) || ($act === 'delete_post' && isset($_POST['post_id']))) {
+      $postId = isset($_POST['delete_post']) ? (int)$_POST['delete_post'] : (int)$_POST['post_id'];
+      $targetPost = $forumModel->getPost($postId);
+      if (!$targetPost || (int)$targetPost['thread_id'] !== $threadId) {
+        $error = 'Сообщение не принадлежит этой теме.';
+      } else {
+        $res = $forumModel->deletePost($postId, $myId, $canModerate, $threadId);
+        if (is_string($res)) {
+          $error = $res;
+        } else {
+          header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
+          exit;
+        }
+      }
     } elseif (isset($_POST['message_text'])) {
       $text = trim($_POST['message_text'] ?? '');
       if (isset($_POST['preview'])) {

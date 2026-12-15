@@ -68,7 +68,7 @@ class Show {
             'final' => $final,
             'rating' => (int)round($need_rating * 0.85),
             'user_name' => 'Призёр выставки',
-            'user_pet' => 2
+            'user_pet' => 3
           ];
         }
 

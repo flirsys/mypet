@@ -31,15 +31,19 @@
   }
 
   $all_level = $core->getHouseLevel($g_shop);
-  $stars = max(0, floor(($all_level / 120) * 10));
-
+  $houseInfo = \core\Core::getHouseInfo($all_level);
+  $stars = $houseInfo['half_stars'];
 
   $g_bio = $core->getAllG($user, 'bio');
   $bio_me = $g_bio['me'] ?? null;
 
-  $all_medal = $core->getG($user, 'shop', 'medal');
-  $all_cup = $core->getG($user, 'shop', 'cup');
-  
+  $tm = new \core\TaskManager();
+  $claimedMedalIds = $tm->getClaimedMedalIds((int)$user['id']);
+  $all_medal = count($claimedMedalIds);
+  $all_cup = (int)$core->getG($user, 'shop', 'cup');
+  $showTitle = $cup_list[$all_cup]['ru'] ?? 'Новичок';
+  $cupsExpanded = isset($_GET['cups']) && $_GET['cups'] == '1';
+
   $u_food = $core->getG($user, 'shop', 'food');
   $u_play = $core->getG($user, 'shop', 'play');
 
@@ -60,3 +64,23 @@
   $profileClubRole = $profileClub ? (\core\Club::$roleNames[(int)$profileClub['user_role']] ?? 'Участник') : null;
   $profileClubLoyalty = $profileClub ? $clubModel->getLoyalty($profileClub) : 0;
   $profileClubDays = $profileClub ? $clubModel->getDaysInClub($profileClub) : 0;
+  $clubContribution = $profileClub ? (int)($profileClub['coin_contributed'] ?? 0) : 0;
+
+  $stmtFr = $core->db->prepare("
+    SELECT u.online_time, u.settings
+    FROM user_friends uf
+    JOIN users u ON uf.friend_id = u.id
+    WHERE uf.user_id = :uid
+  ");
+  $stmtFr->execute([':uid' => (int)$user['id']]);
+  $frRows = $stmtFr->fetchAll(\PDO::FETCH_ASSOC);
+  $friendsCount = count($frRows);
+  $friendsOnlineCount = 0;
+  foreach ($frRows as $frRow) {
+    if (\core\Core::isUserOnline($frRow)) {
+      $friendsOnlineCount++;
+    }
+  }
+
+  $colEngine = new \core\Collection();
+  $all_collections = $colEngine->getArtifactLevelsSum((int)$user['id']);

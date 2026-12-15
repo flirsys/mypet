@@ -4,12 +4,18 @@
   $g_train = $core->getAllG($user, 'train') ?: [];
 
   $trainTypes = ['cloth', 'accessory', 'style', 'glade'];
+  $trainLabels = [
+    'cloth'     => 'Одежда',
+    'accessory' => 'Аксессуары',
+    'style'     => 'Стиль',
+    'glade'     => 'Ловкость',
+  ];
   $glamour = 0;
   foreach ($trainTypes as $type) {
     $lvl = (int)($g_train[$type] ?? 0);
     $price = ($lvl > 0 && $lvl % 4 === 0)
-      ? ['coin', round((5 * $lvl) ** 1.35)]
-      : ['heart', round((25 * ($lvl + 1)) ** 1.45)];
+      ? ['coin', (int)round((5 * $lvl) ** 1.35)]
+      : ['heart', (int)round((25 * ($lvl + 1)) ** 1.45)];
     ${$type} = [0 => $lvl, 1 => $lvl * 2, 2 => $price];
     $glamour += $lvl;
   }
@@ -21,15 +27,52 @@
     $error = $trainFlash;
   }
 
-  if ($_my && isset($_GET['up']) && in_array($_GET['up'], $trainTypes, true)) {
-    $what = $_GET['up'];
-    $g = ${$what};
-    $currVal = $g[2][0] === 'heart' ? (int)$core->user['heart'] : (int)$core->user['coin'];
-    if ($core->spend((int)$core->user['id'], $g[2][0], (int)$g[2][1])) {
-      $core->addG($core->user, 'train', $what, 1);
-      \core\Core::clearRuntimeCaches();
-    } else {
-      \core\Core::setFlash('train', [$g[2][0], max(1, (int)$g[2][1] - $currVal)]);
+  if ($_my && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['up_skill'])) {
+    if (!\core\Security::verifyCsrfToken()) {
+      $_SESSION['flash_err'] = 'Недействительный токен запроса.';
+      header('Location: /train');
+      exit;
+    }
+
+    $what = (string)$_POST['up_skill'];
+    if (in_array($what, $trainTypes, true)) {
+      $uid = (int)$core->user['id'];
+      $db = $core->db;
+      $db->exec('BEGIN IMMEDIATE');
+      try {
+        $stmtU = $db->prepare("SELECT coin, heart, train FROM users WHERE id = :uid LIMIT 1");
+        $stmtU->execute([':uid' => $uid]);
+        $uRow = $stmtU->fetch(\PDO::FETCH_ASSOC);
+        $trainArr = json_decode($uRow['train'] ?: '{}', true) ?: [];
+        $lvl = (int)($trainArr[$what] ?? 0);
+        $curr = ($lvl > 0 && $lvl % 4 === 0) ? 'coin' : 'heart';
+        $cost = $curr === 'coin'
+          ? (int)round((5 * $lvl) ** 1.35)
+          : (int)round((25 * ($lvl + 1)) ** 1.45);
+        $have = (int)($uRow[$curr] ?? 0);
+
+        if ($have < $cost) {
+          $db->exec('ROLLBACK');
+          \core\Core::setFlash('train', [$curr, max(1, $cost - $have)]);
+        } else {
+          $trainArr[$what] = $lvl + 1;
+          $newTrainJson = json_encode($trainArr);
+          $stmtUpd = $db->prepare("UPDATE users SET `$curr` = `$curr` - :p, train = :tr WHERE id = :uid AND `$curr` >= :p2");
+          $stmtUpd->execute([':p' => $cost, ':tr' => $newTrainJson, ':uid' => $uid, ':p2' => $cost]);
+          if ($stmtUpd->rowCount() > 0) {
+            $db->exec('COMMIT');
+            $core->user['train'] = $newTrainJson;
+            \core\Core::clearRuntimeCaches();
+            $_SESSION['flash_ok'] = 'Навык «' . ($trainLabels[$what] ?? $what) . '» улучшен до уровня ' . ($lvl + 1) . '!';
+          } else {
+            $db->exec('ROLLBACK');
+            \core\Core::setFlash('train', [$curr, max(1, $cost - $have)]);
+          }
+        }
+      } catch (\Throwable $e) {
+        try { $db->exec('ROLLBACK'); } catch (\Throwable $_) {}
+        $_SESSION['flash_err'] = 'Ошибка при улучшении навыка.';
+      }
     }
     header('Location: /train');
     exit;

@@ -14,7 +14,7 @@ class Leaderboard {
     $offset = max(0, ($page - 1) * $perPage);
     // Sort primarily by level DESC, exp DESC, id ASC
     $stmt = $this->db->prepare("
-      SELECT id, name, pet, level, exp, online_time
+      SELECT id, name, pet, level, exp, online_time, settings
       FROM users
       WHERE pet IS NOT NULL
       ORDER BY level DESC, exp DESC, id ASC

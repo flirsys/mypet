@@ -27,19 +27,13 @@ AddDefaultCharset UTF-8
 </IfModule>
 
 <IfModule mod_rewrite.c>
-	RewriteEngine on
+	RewriteEngine On
+	RewriteRule ^(core|action|pages|icl|tests|todo|cookies|d)(/|$) - [F,L]
+
 	RewriteCond %{REQUEST_FILENAME} !-d
 	RewriteCond %{REQUEST_FILENAME}\.php -f
-	RewriteRule ^(.*)$ $1.php
-</IfModule>
+	RewriteRule ^(.*)$ $1.php [L]
 
-RewriteRule ^(.*)core(.*)$ 404 [L,R=404]
-RewriteRule ^cookies$ 404 [L,R=404]
-RewriteRule ^todo(.*)$ 404 [L,R=404]
-RewriteRule ^tests(.*)$ 404 [L,R=404]
-
-<IfModule mod_rewrite.c>
-	RewriteEngine On
 	RewriteCond %{REQUEST_FILENAME} !-f
-	RewriteRule ^(.*)$ index
+	RewriteRule ^(.*)$ index.php [L]
 </IfModule>

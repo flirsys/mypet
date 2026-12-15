@@ -120,26 +120,32 @@ class Club {
     $bonuses = $this->getClubBonuses($clubId);
     $collegePct = (int)($bonuses['club_exp'] ?? 0);
     $loyaltyPct = $this->getLoyalty($userClub);
-
     $clubExpGain = (int)max(1, round($baseExp * ($loyaltyPct / 100) * (1 + $collegePct / 100)));
 
-    $newExp = (int)$userClub['exp'] + $clubExpGain;
-    $newLevel = (int)$userClub['level'];
-    while ($newExp >= $this->getExpForLevel($newLevel) && $newLevel < Core::MAX_LEVEL) {
-      $newExp -= $this->getExpForLevel($newLevel);
-      $newLevel++;
-      $this->addHistory($clubId, "Клуб повысил свой уровень до {$newLevel}!", 1);
-    }
+    DB::transaction(function (PDO $pdo) use ($clubId, $userId, $clubExpGain) {
+      $stmtClub = $pdo->prepare("SELECT exp, level FROM clubs WHERE id = :cid LIMIT 1");
+      $stmtClub->execute([':cid' => $clubId]);
+      $row = $stmtClub->fetch(PDO::FETCH_ASSOC);
+      if (!$row) return;
 
-    $this->db->prepare("UPDATE clubs SET exp = :exp, level = :lvl WHERE id = :cid")
-      ->execute([':exp' => $newExp, ':lvl' => $newLevel, ':cid' => $clubId]);
+      $newExp = (int)$row['exp'] + $clubExpGain;
+      $newLevel = (int)$row['level'];
+      while ($newExp >= $this->getExpForLevel($newLevel) && $newLevel < Core::MAX_LEVEL) {
+        $newExp -= $this->getExpForLevel($newLevel);
+        $newLevel++;
+        $this->addHistory($clubId, "Клуб повысил свой уровень до {$newLevel}!", 1);
+      }
 
-    $this->db->prepare("
-      UPDATE club_members
-      SET exp_contributed = exp_contributed + :gain,
-          cur_exp_contributed = cur_exp_contributed + :gain
-      WHERE club_id = :cid AND user_id = :uid
-    ")->execute([':gain' => $clubExpGain, ':cid' => $clubId, ':uid' => $userId]);
+      $pdo->prepare("UPDATE clubs SET exp = :exp, level = :lvl WHERE id = :cid")
+        ->execute([':exp' => $newExp, ':lvl' => $newLevel, ':cid' => $clubId]);
+
+      $pdo->prepare("
+        UPDATE club_members
+        SET exp_contributed = exp_contributed + :gain,
+            cur_exp_contributed = cur_exp_contributed + :gain
+        WHERE club_id = :cid AND user_id = :uid
+      ")->execute([':gain' => $clubExpGain, ':cid' => $clubId, ':uid' => $userId]);
+    });
   }
 
   public function postToClubChat(int $clubId, int $userId, string $text): void {
@@ -160,7 +166,7 @@ class Club {
   public function getMembers(int $clubId, int $page = 1, int $perPage = 10): array {
     $offset = max(0, ($page - 1) * $perPage);
     $stmt = $this->db->prepare("
-      SELECT cm.*, u.name, u.pet, u.online_time, u.level as user_level
+      SELECT cm.*, u.name, u.pet, u.online_time, u.settings, u.level as user_level
       FROM club_members cm
       JOIN users u ON cm.user_id = u.id
       WHERE cm.club_id = :club_id
@@ -247,7 +253,8 @@ class Club {
       return ['success' => true, 'club_id' => $clubId];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при создании клуба: ' . $e->getMessage();
+      error_log('Club::createClub failed: ' . $e->getMessage());
+      return 'Ошибка при создании клуба.';
     }
   }
 
@@ -318,71 +325,84 @@ class Club {
 
     $expGained = ($coins * 25) + (int)floor($hearts / 100);
 
-    $this->db->beginTransaction();
     try {
-      if ($coins > 0 && !$core->spend($userId, 'coin', $coins)) {
-        $this->db->rollBack();
-        return 'Недостаточно монет для пополнения.';
-      }
-      if ($hearts > 0 && !$core->spend($userId, 'heart', $hearts)) {
-        $this->db->rollBack();
-        return 'Недостаточно сердечек для пополнения.';
-      }
+      return DB::transaction(function (PDO $pdo) use ($core, $clubId, $userId, $coins, $hearts, $expGained) {
+        if ($coins > 0 && !$core->spend($userId, 'coin', $coins)) {
+          return 'Недостаточно монет для пополнения.';
+        }
+        if ($hearts > 0 && !$core->spend($userId, 'heart', $hearts)) {
+          if ($coins > 0) {
+            throw new \RuntimeException('insufficient_hearts');
+          }
+          return 'Недостаточно сердечек для пополнения.';
+        }
 
-      $newExp = (int)$club['exp'] + $expGained;
-      $newLevel = (int)$club['level'];
-      while ($newExp >= $this->getExpForLevel($newLevel) && $newLevel < Core::MAX_LEVEL) {
-        $newExp -= $this->getExpForLevel($newLevel);
-        $newLevel++;
-        $this->addHistory($clubId, "Клуб повысил свой уровень до {$newLevel}!", 1);
-      }
+        $stmtFresh = $pdo->prepare("SELECT exp, level FROM clubs WHERE id = :cid LIMIT 1");
+        $stmtFresh->execute([':cid' => $clubId]);
+        $freshClub = $stmtFresh->fetch(PDO::FETCH_ASSOC);
+        if (!$freshClub) {
+          throw new \RuntimeException('club_not_found');
+        }
 
-      $stmtUpdateClub = $this->db->prepare("
-        UPDATE clubs
-        SET coin = coin + :coins, heart = heart + :hearts, exp = :exp, level = :level
-        WHERE id = :club_id
-      ");
-      $stmtUpdateClub->execute([
-        ':coins' => $coins,
-        ':hearts' => $hearts,
-        ':exp' => $newExp,
-        ':level' => $newLevel,
-        ':club_id' => $clubId,
-      ]);
+        $newExp = (int)$freshClub['exp'] + $expGained;
+        $newLevel = (int)$freshClub['level'];
+        while ($newExp >= $this->getExpForLevel($newLevel) && $newLevel < Core::MAX_LEVEL) {
+          $newExp -= $this->getExpForLevel($newLevel);
+          $newLevel++;
+          $this->addHistory($clubId, "Клуб повысил свой уровень до {$newLevel}!", 1);
+        }
 
-      $stmtUpdateMember = $this->db->prepare("
-        UPDATE club_members
-        SET coin_contributed = coin_contributed + :coins,
-            heart_contributed = heart_contributed + :hearts,
-            exp_contributed = exp_contributed + :exp,
-            cur_coin_contributed = cur_coin_contributed + :coins,
-            cur_heart_contributed = cur_heart_contributed + :hearts,
-            cur_exp_contributed = cur_exp_contributed + :exp
-        WHERE club_id = :club_id AND user_id = :user_id
-      ");
-      $stmtUpdateMember->execute([
-        ':coins' => $coins,
-        ':hearts' => $hearts,
-        ':exp' => $expGained,
-        ':club_id' => $clubId,
-        ':user_id' => $userId,
-      ]);
+        $stmtUpdateClub = $pdo->prepare("
+          UPDATE clubs
+          SET coin = coin + :coins, heart = heart + :hearts, exp = :exp, level = :level
+          WHERE id = :club_id
+        ");
+        $stmtUpdateClub->execute([
+          ':coins' => $coins,
+          ':hearts' => $hearts,
+          ':exp' => $newExp,
+          ':level' => $newLevel,
+          ':club_id' => $clubId,
+        ]);
 
-      $time = time();
-      if ($coins > 0) {
-        $stmtLog = $this->db->prepare("INSERT INTO club_budget_history (club_id, user_id, type, amount, created_at) VALUES (?, ?, 'coin', ?, ?)");
-        $stmtLog->execute([$clubId, $userId, $coins, $time]);
-      }
-      if ($hearts > 0) {
-        $stmtLog = $this->db->prepare("INSERT INTO club_budget_history (club_id, user_id, type, amount, created_at) VALUES (?, ?, 'heart', ?, ?)");
-        $stmtLog->execute([$clubId, $userId, $hearts, $time]);
-      }
+        $stmtUpdateMember = $pdo->prepare("
+          UPDATE club_members
+          SET coin_contributed = coin_contributed + :coins,
+              heart_contributed = heart_contributed + :hearts,
+              exp_contributed = exp_contributed + :exp,
+              cur_coin_contributed = cur_coin_contributed + :coins,
+              cur_heart_contributed = cur_heart_contributed + :hearts,
+              cur_exp_contributed = cur_exp_contributed + :exp
+          WHERE club_id = :club_id AND user_id = :user_id
+        ");
+        $stmtUpdateMember->execute([
+          ':coins' => $coins,
+          ':hearts' => $hearts,
+          ':exp' => $expGained,
+          ':club_id' => $clubId,
+          ':user_id' => $userId,
+        ]);
 
-      $this->db->commit();
-      return ['success' => true];
+        $time = time();
+        if ($coins > 0) {
+          $stmtLog = $pdo->prepare("INSERT INTO club_budget_history (club_id, user_id, type, amount, created_at) VALUES (?, ?, 'coin', ?, ?)");
+          $stmtLog->execute([$clubId, $userId, $coins, $time]);
+        }
+        if ($hearts > 0) {
+          $stmtLog = $pdo->prepare("INSERT INTO club_budget_history (club_id, user_id, type, amount, created_at) VALUES (?, ?, 'heart', ?, ?)");
+          $stmtLog->execute([$clubId, $userId, $hearts, $time]);
+        }
+
+        return ['success' => true];
+      });
+    } catch (\RuntimeException $re) {
+      if ($re->getMessage() === 'insufficient_hearts') return 'Недостаточно сердечек для пополнения.';
+      if ($re->getMessage() === 'club_not_found') return 'Клуб не найден.';
+      error_log('Club::addBudget failed: ' . $re->getMessage());
+      return 'Ошибка при пополнении казны.';
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при пополнении казны: ' . $e->getMessage();
+      error_log('Club::addBudget failed: ' . $e->getMessage());
+      return 'Ошибка при пополнении казны.';
     }
   }
 
@@ -439,7 +459,8 @@ class Club {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при обнулении статистики: ' . $e->getMessage();
+      error_log('Club::resetBudgetStats failed: ' . $e->getMessage());
+      return 'Ошибка при обнулении статистики.';
     }
   }
 
@@ -469,7 +490,8 @@ class Club {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при смене герба: ' . $e->getMessage();
+      error_log('Club::setGerb failed: ' . $e->getMessage());
+      return 'Ошибка при смене герба.';
     }
   }
 
@@ -518,7 +540,8 @@ class Club {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при переименовании: ' . $e->getMessage();
+      error_log('Club::renameClub failed: ' . $e->getMessage());
+      return 'Ошибка при переименовании.';
     }
   }
 
@@ -561,7 +584,7 @@ class Club {
 
   public function getRequests(int $clubId): array {
     $stmt = $this->db->prepare("
-      SELECT cr.*, u.name, u.pet, u.level, u.online_time
+      SELECT cr.*, u.name, u.pet, u.level, u.online_time, u.settings
       FROM club_requests cr
       JOIN users u ON cr.user_id = u.id
       WHERE cr.club_id = :cid
@@ -577,45 +600,67 @@ class Club {
     $role = (int)$stmtMember->fetchColumn();
     if ($role < self::ROLE_CURATOR) return 'Принимать заявки могут Директор, Заместитель и Кураторы.';
 
-    $club = $this->getClub($clubId);
-    if (!$club) return 'Клуб не найден.';
-    if ($this->getMembersCount($clubId) >= $this->getMaxMembers((int)$club['level'])) {
-      return 'В клубе нет свободных мест.';
-    }
-
-    if ($this->getUserClub($applicantUserId)) {
-      $this->rejectRequest($clubId, $actorId, $applicantUserId);
-      return 'Игрок уже вступил в другой клуб.';
-    }
-
-    $this->db->beginTransaction();
     try {
-      $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $applicantUserId]);
-      $time = time();
-      $stmtAdd = $this->db->prepare("
-        INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
-        VALUES (:cid, :uid, 0, 0, 0, 0, 0, 0, 0, :time)
-      ");
-      $stmtAdd->execute([':cid' => $clubId, ':uid' => $applicantUserId, ':time' => $time]);
+      $res = DB::transaction(function (PDO $pdo) use ($clubId, $actorId, $applicantUserId) {
+        $club = $this->getClub($clubId);
+        if (!$club) return 'Клуб не найден.';
 
-      $stmtDel = $this->db->prepare("DELETE FROM club_requests WHERE user_id = :uid");
-      $stmtDel->execute([':uid' => $applicantUserId]);
-      $this->db->prepare("DELETE FROM club_invites WHERE user_id = :uid")->execute([':uid' => $applicantUserId]);
+        $stmtApp = $pdo->prepare("SELECT id, name, level FROM users WHERE id = :uid LIMIT 1");
+        $stmtApp->execute([':uid' => $applicantUserId]);
+        $applicant = $stmtApp->fetch(PDO::FETCH_ASSOC);
+        if (!$applicant) {
+          $pdo->prepare("DELETE FROM club_requests WHERE club_id = :cid AND user_id = :uid")
+            ->execute([':cid' => $clubId, ':uid' => $applicantUserId]);
+          return 'Игрок не найден.';
+        }
+        if ((int)$applicant['level'] < Core::getLevelGate('club')) {
+          return 'Вступать в клубы можно с ' . Core::getLevelGate('club') . ' уровня.';
+        }
 
-      $core = new Core();
-      $actor = $core->getUser($actorId, null, false);
-      $target = $core->getUser($applicantUserId, null, false);
-      $actorName = $actor ? $actor['name'] : 'Руководство';
-      $targetName = $target ? $target['name'] : 'Игрок';
-      $this->addHistory($clubId, "{$actorName} принял {$targetName}", 1, $actorId, $applicantUserId, 'accept');
+        if ($this->getUserClub($applicantUserId)) {
+          $pdo->prepare("DELETE FROM club_requests WHERE club_id = :cid AND user_id = :uid")
+            ->execute([':cid' => $clubId, ':uid' => $applicantUserId]);
+          return 'Игрок уже вступил в другой клуб.';
+        }
 
-      $this->db->commit();
-      $this->postToClubChat($clubId, $applicantUserId, 'Всем привет! Я новичок в вашем клубе!');
-      Core::clearRuntimeCaches();
-      return ['success' => true];
+        if ($this->getMembersCount($clubId) >= $this->getMaxMembers((int)$club['level'])) {
+          return 'В клубе нет свободных мест.';
+        }
+
+        $stmtConsume = $pdo->prepare("DELETE FROM club_requests WHERE club_id = :cid AND user_id = :uid");
+        $stmtConsume->execute([':cid' => $clubId, ':uid' => $applicantUserId]);
+        if ($stmtConsume->rowCount() <= 0) {
+          return 'Заявка от этого игрока не найдена.';
+        }
+
+        $pdo->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $applicantUserId]);
+        $time = time();
+        $stmtAdd = $pdo->prepare("
+          INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
+          VALUES (:cid, :uid, 0, 0, 0, 0, 0, 0, 0, :time)
+        ");
+        $stmtAdd->execute([':cid' => $clubId, ':uid' => $applicantUserId, ':time' => $time]);
+
+        $pdo->prepare("DELETE FROM club_requests WHERE user_id = :uid")->execute([':uid' => $applicantUserId]);
+        $pdo->prepare("DELETE FROM club_invites WHERE user_id = :uid")->execute([':uid' => $applicantUserId]);
+
+        $stmtActor = $pdo->prepare("SELECT name FROM users WHERE id = :id LIMIT 1");
+        $stmtActor->execute([':id' => $actorId]);
+        $actorName = $stmtActor->fetchColumn() ?: 'Руководство';
+        $targetName = $applicant['name'] ?: 'Игрок';
+        $this->addHistory($clubId, "{$actorName} принял(а) {$targetName}", 1, $actorId, $applicantUserId, 'accept');
+
+        return ['success' => true];
+      });
+
+      if (is_array($res) && !empty($res['success'])) {
+        $this->postToClubChat($clubId, $applicantUserId, 'Всем привет! Я новичок в вашем клубе!');
+        Core::clearRuntimeCaches();
+      }
+      return $res;
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при приеме игрока: ' . $e->getMessage();
+      error_log('Club::acceptRequest failed: ' . $e->getMessage());
+      return 'Ошибка при приеме игрока.';
     }
   }
 
@@ -677,6 +722,8 @@ class Club {
       self::ROLE_DEPUTY   => 2,
       self::ROLE_CURATOR  => 3,
       self::ROLE_ACTIVIST => 4,
+      self::ROLE_MEMBER   => 5,
+      self::ROLE_NOVICE   => 6,
       default             => 5
     };
     return $this->setMemberRank($clubId, $actorId, $targetUserId, $rankId);
@@ -714,7 +761,8 @@ class Club {
         return ['success' => true, 'disbanded' => true];
       } catch (\Throwable $e) {
         $this->db->rollBack();
-        return 'Ошибка при роспуске клуба: ' . $e->getMessage();
+        error_log('Club::leaveClub(disband) failed: ' . $e->getMessage());
+        return 'Ошибка при роспуске клуба.';
       }
     }
 
@@ -728,7 +776,8 @@ class Club {
       return ['success' => true, 'disbanded' => false];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при выходе из клуба: ' . $e->getMessage();
+      error_log('Club::leaveClub failed: ' . $e->getMessage());
+      return 'Ошибка при выходе из клуба.';
     }
   }
 
@@ -836,7 +885,8 @@ class Club {
       return ['success' => true, 'new_level' => $b['level'] + 1];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при улучшении: ' . $e->getMessage();
+      error_log('Club::upgradeBuild failed: ' . $e->getMessage());
+      return 'Ошибка при улучшении постройки.';
     }
   }
 
@@ -903,7 +953,8 @@ class Club {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при передаче руководства: ' . $e->getMessage();
+      error_log('Club::claimLeadership failed: ' . $e->getMessage());
+      return 'Ошибка при передаче руководства.';
     }
   }
 
@@ -930,7 +981,7 @@ class Club {
     }
     $targetRole = (int)$targetMember['role'];
 
-    if ($actorId === $targetUserId && $actorRole !== self::ROLE_DIRECTOR) {
+    if ($actorId === $targetUserId) {
       return 'Вы не можете изменить звание самому себе.';
     }
 
@@ -953,32 +1004,41 @@ class Club {
     $targetName = $target ? $target['name'] : 'Игрок';
     $newRoleName = self::$roleNames[$newRole];
 
-    $this->db->beginTransaction();
     try {
-      if ($newRole === self::ROLE_DIRECTOR) {
-        $this->db->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
-          ->execute([':role' => self::ROLE_DEPUTY, ':cid' => $clubId, ':uid' => $actorId]);
-        $this->db->prepare("UPDATE clubs SET creator_id = :uid WHERE id = :cid")
-          ->execute([':uid' => $targetUserId, ':cid' => $clubId]);
-      } elseif ($newRole === self::ROLE_DEPUTY) {
-        $stmtDep = $this->db->prepare("SELECT user_id FROM club_members WHERE club_id = :cid AND role = :role AND user_id != :uid");
-        $stmtDep->execute([':cid' => $clubId, ':role' => self::ROLE_DEPUTY, ':uid' => $targetUserId]);
-        $oldDepId = $stmtDep->fetchColumn();
-        if ($oldDepId) {
-          $this->db->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
-            ->execute([':role' => self::ROLE_CURATOR, ':cid' => $clubId, ':uid' => $oldDepId]);
+      return DB::transaction(function (PDO $pdo) use ($clubId, $actorId, $targetUserId, $newRole, $actorName, $targetName, $newRoleName) {
+        if ($newRole === self::ROLE_DIRECTOR) {
+          // Demote any existing Deputy (other than actor/target) to Curator so only 1 Deputy exists
+          $pdo->prepare("UPDATE club_members SET role = :curator WHERE club_id = :cid AND role = :deputy AND user_id != :actor AND user_id != :target")
+            ->execute([
+              ':curator' => self::ROLE_CURATOR,
+              ':cid'     => $clubId,
+              ':deputy'  => self::ROLE_DEPUTY,
+              ':actor'   => $actorId,
+              ':target'  => $targetUserId,
+            ]);
+          $pdo->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
+            ->execute([':role' => self::ROLE_DEPUTY, ':cid' => $clubId, ':uid' => $actorId]);
+          $pdo->prepare("UPDATE clubs SET creator_id = :uid WHERE id = :cid")
+            ->execute([':uid' => $targetUserId, ':cid' => $clubId]);
+        } elseif ($newRole === self::ROLE_DEPUTY) {
+          $stmtDep = $pdo->prepare("SELECT user_id FROM club_members WHERE club_id = :cid AND role = :role AND user_id != :uid");
+          $stmtDep->execute([':cid' => $clubId, ':role' => self::ROLE_DEPUTY, ':uid' => $targetUserId]);
+          $oldDepId = $stmtDep->fetchColumn();
+          if ($oldDepId) {
+            $pdo->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
+              ->execute([':role' => self::ROLE_CURATOR, ':cid' => $clubId, ':uid' => $oldDepId]);
+          }
         }
-      }
 
-      $this->db->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
-        ->execute([':role' => $newRole, ':cid' => $clubId, ':uid' => $targetUserId]);
+        $pdo->prepare("UPDATE club_members SET role = :role WHERE club_id = :cid AND user_id = :uid")
+          ->execute([':role' => $newRole, ':cid' => $clubId, ':uid' => $targetUserId]);
 
-      $this->addHistory($clubId, "{$actorName} изменил звание {$targetName} на «{$newRoleName}»", 1, $actorId, $targetUserId, 'rank');
-      $this->db->commit();
-      return ['success' => true];
+        $this->addHistory($clubId, "{$actorName} изменил(а) звание {$targetName} на «{$newRoleName}»", 1, $actorId, $targetUserId, 'rank');
+        return ['success' => true];
+      });
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при изменении звания: ' . $e->getMessage();
+      error_log('Club::setMemberRank failed: ' . $e->getMessage());
+      return 'Ошибка при изменении звания.';
     }
   }
 
@@ -1024,7 +1084,8 @@ class Club {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при исключении игрока: ' . $e->getMessage();
+      error_log('Club::kickMember failed: ' . $e->getMessage());
+      return 'Ошибка при исключении игрока.';
     }
   }
 
@@ -1066,7 +1127,7 @@ class Club {
 
     $actor = $core->getUser($actorId, null, false);
     $actorName = $actor ? $actor['name'] : 'Руководство клуба';
-    $inviteMsg = "Игрок {$actorName} приглашает вас в клуб «{$club['name']}»! Чтобы вступить, перейдите в клуб: /club?id={$clubId}&accept_invite=1";
+    $inviteMsg = "Игрок {$actorName} приглашает вас в клуб «{$club['name']}»! Откройте раздел «Клуб» в нижнем меню, чтобы принять или отклонить приглашение.";
     $mess = new Messages();
     $mess->send($actorId, $targetUserId, $inviteMsg);
 
@@ -1080,47 +1141,55 @@ class Club {
     $stmtLvl = $this->db->prepare("SELECT level FROM users WHERE id = :uid LIMIT 1");
     $stmtLvl->execute([':uid' => $userId]);
     $uLvl = (int)$stmtLvl->fetchColumn();
-    if ($uLvl < 5) {
-      return 'Вступать в клубы можно с 5 уровня.';
-    }
-    $club = $this->getClub($clubId);
-    if (!$club) return 'Клуб не найден.';
-
-    $count = $this->getMembersCount($clubId);
-    $max = $this->getMaxMembers((int)$club['level']);
-    if ($count >= $max) return 'В клубе нет свободных мест.';
-
-    $stmtCheck = $this->db->prepare("SELECT id FROM club_invites WHERE club_id = :cid AND user_id = :uid LIMIT 1");
-    $stmtCheck->execute([':cid' => $clubId, ':uid' => $userId]);
-    if (!$stmtCheck->fetchColumn()) {
-      return 'Приглашение в этот клуб не найдено.';
+    if ($uLvl < Core::getLevelGate('club')) {
+      return 'Вступать в клубы можно с ' . Core::getLevelGate('club') . ' уровня.';
     }
 
-    $this->db->beginTransaction();
     try {
-      $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $userId]);
-      $time = time();
-      $stmtAdd = $this->db->prepare("
-        INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
-        VALUES (:cid, :uid, 0, 0, 0, 0, 0, 0, 0, :time)
-      ");
-      $stmtAdd->execute([':cid' => $clubId, ':uid' => $userId, ':time' => $time]);
+      $res = DB::transaction(function (PDO $pdo) use ($clubId, $userId) {
+        if ($this->getUserClub($userId)) {
+          return 'Вы уже состоите в клубе.';
+        }
+        $club = $this->getClub($clubId);
+        if (!$club) return 'Клуб не найден.';
 
-      $this->db->prepare("DELETE FROM club_invites WHERE user_id = :uid")->execute([':uid' => $userId]);
-      $this->db->prepare("DELETE FROM club_requests WHERE user_id = :uid")->execute([':uid' => $userId]);
+        if ($this->getMembersCount($clubId) >= $this->getMaxMembers((int)$club['level'])) {
+          return 'В клубе нет свободных мест.';
+        }
 
-      $core = new Core();
-      $target = $core->getUser($userId, null, false);
-      $targetName = $target ? $target['name'] : 'Игрок';
-      $this->addHistory($clubId, "{$targetName} вступил в клуб по приглашению", 1, $userId, 0, 'join');
+        $stmtConsume = $pdo->prepare("DELETE FROM club_invites WHERE club_id = :cid AND user_id = :uid");
+        $stmtConsume->execute([':cid' => $clubId, ':uid' => $userId]);
+        if ($stmtConsume->rowCount() <= 0) {
+          return 'Приглашение в этот клуб не найдено.';
+        }
 
-      $this->db->commit();
-      $this->postToClubChat($clubId, $userId, 'Всем привет! Я новичок в вашем клубе!');
-      Core::clearRuntimeCaches();
-      return ['success' => true];
+        $pdo->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $userId]);
+        $time = time();
+        $stmtAdd = $pdo->prepare("
+          INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
+          VALUES (:cid, :uid, 0, 0, 0, 0, 0, 0, 0, :time)
+        ");
+        $stmtAdd->execute([':cid' => $clubId, ':uid' => $userId, ':time' => $time]);
+
+        $pdo->prepare("DELETE FROM club_invites WHERE user_id = :uid")->execute([':uid' => $userId]);
+        $pdo->prepare("DELETE FROM club_requests WHERE user_id = :uid")->execute([':uid' => $userId]);
+
+        $stmtTarget = $pdo->prepare("SELECT name FROM users WHERE id = :id LIMIT 1");
+        $stmtTarget->execute([':id' => $userId]);
+        $targetName = $stmtTarget->fetchColumn() ?: 'Игрок';
+        $this->addHistory($clubId, "{$targetName} вступил(а) в клуб по приглашению", 1, $userId, 0, 'join');
+
+        return ['success' => true];
+      });
+
+      if (is_array($res) && !empty($res['success'])) {
+        $this->postToClubChat($clubId, $userId, 'Всем привет! Я новичок в вашем клубе!');
+        Core::clearRuntimeCaches();
+      }
+      return $res;
     } catch (\Throwable $e) {
-      $this->db->rollBack();
-      return 'Ошибка при вступлении в клуб: ' . $e->getMessage();
+      error_log('Club::acceptInvite failed: ' . $e->getMessage());
+      return 'Ошибка при вступлении в клуб.';
     }
   }
 }

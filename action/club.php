@@ -1,4 +1,11 @@
 <?php
+$reqLevel = \core\Core::getLevelGate('club');
+if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+  $_SESSION['flash_err'] = 'Клубы доступны с ' . $reqLevel . ' уровня.';
+  header('Location: /');
+  exit;
+}
+
 $clubModel = new \core\Club();
 $myId = (int)($core->user['id'] ?? 0);
 
@@ -17,20 +24,31 @@ $perPage = 10;
 $clubNotice = $_SESSION['club_notice'] ?? null;
 unset($_SESSION['club_notice']);
 
-// Handle invite accept / decline before rendering
-if ($club && isset($_GET['accept_invite']) && !$userClub) {
-  $res = $clubModel->acceptInvite((int)$club['id'], $myId);
-  $_SESSION['club_notice'] = (is_array($res) && !empty($res['success']))
-    ? 'Вы вступили в клуб «' . $club['name'] . '»!'
-    : (is_string($res) ? $res : 'Не удалось принять приглашение.');
-  header('Location: /club?id=' . (int)$club['id']);
-  exit;
-}
+// Handle invite accept / decline ONLY via POST + CSRF
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['accept_invite']) || isset($_POST['decline_invite']))) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $_SESSION['club_notice'] = 'Недействительный токен запроса.';
+    header('Location: /club' . ($club ? '?id=' . (int)$club['id'] : ''));
+    exit;
+  }
 
-if ($club && isset($_GET['decline_invite']) && !$userClub) {
-  $stmtDec = $clubModel->db->prepare("DELETE FROM club_invites WHERE club_id = :cid AND user_id = :uid");
-  $stmtDec->execute([':cid' => (int)$club['id'], ':uid' => $myId]);
-  $_SESSION['club_notice'] = 'Приглашение в клуб отклонено.';
+  if (isset($_POST['accept_invite']) && !$userClub) {
+    $invClubId = (int)$_POST['accept_invite'];
+    $invClub = $clubModel->getClub($invClubId);
+    if ($invClub) {
+      $res = $clubModel->acceptInvite($invClubId, $myId);
+      $_SESSION['club_notice'] = (is_array($res) && !empty($res['success']))
+        ? 'Вы вступили в клуб «' . $invClub['name'] . '»!'
+        : (is_string($res) ? $res : 'Не удалось принять приглашение.');
+      header('Location: /club?id=' . $invClubId);
+      exit;
+    }
+  } elseif (isset($_POST['decline_invite']) && !$userClub) {
+    $invClubId = (int)$_POST['decline_invite'];
+    $stmtDec = $clubModel->db->prepare("DELETE FROM club_invites WHERE club_id = :cid AND user_id = :uid");
+    $stmtDec->execute([':cid' => $invClubId, ':uid' => $myId]);
+    $_SESSION['club_notice'] = 'Приглашение в клуб отклонено.';
+  }
   header('Location: /club');
   exit;
 }
@@ -39,7 +57,7 @@ $hasInviteHere = false;
 $pendingInvites = [];
 
 if ($club) {
-  $page_title = 'Клуб ' . htmlspecialchars($club['name']);
+  $page_title = 'Клуб ' . $club['name'];
   $totalMembers = $clubModel->getMembersCount((int)$club['id']);
   $maxMembers = $clubModel->getMaxMembers((int)$club['level']);
   $members = $clubModel->getMembers((int)$club['id'], $page_num, $perPage);

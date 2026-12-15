@@ -53,7 +53,7 @@ class Chat {
     $offset = max(0, ($page - 1) * $perPage);
     if ($clubId > 0) {
       $stmt = $this->db->prepare("
-        SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time
+        SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time, u.settings as user_settings
         FROM club_chat c
         LEFT JOIN users u ON c.`from` = u.id
         WHERE c.club_id = :club_id
@@ -68,7 +68,7 @@ class Chat {
     }
 
     $stmt = $this->db->prepare("
-      SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time
+      SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time, u.settings as user_settings
       FROM chat c
       LEFT JOIN users u ON c.`from` = u.id
       ORDER BY c.time DESC, c.id DESC

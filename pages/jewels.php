@@ -1,28 +1,49 @@
-<?php if ($error != false): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($error)?></span>
+<?php
+  $jewFlashOk = $_SESSION['flash_ok'] ?? null;
+  $jewFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $errText = $error != false ? $error : $jewFlashErr;
+?>
+<?php if (!empty($errText)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($errText)?>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($jewFlashOk)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($jewFlashOk)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><span class="orange_dark"><?=$_my ? 'Ларец с драгоценностями' : ('Драгоценности — ' . htmlspecialchars($user['name']))?></span></div>
+    <div class="tc"><span class="orange_dark"><?=$_my ? 'Ларец с драгоценностями' : ('Драгоценности — ' . \core\Security::escape($user['name']))?></span></div>
   </div>
 </div>
 
 <?php if ($add != false && $error == false): ?>
   <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <div class="mb3">Собрать камень «<b><?=htmlspecialchars($jewels[$add]['name'] ?? '')?></b>»?</div>
-      <a href="/jewels?add=<?=(int)$add?>&amp;confirm" class="bbtn mt5 mb5">
-        <span class="br"><span class="bc">
-          <img class="price_img" src="/view/image/icons/check_white.png" alt="">
-          Да, за <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=(int)$price?>
-        </span></span>
-      </a>
-      <div class="font_12 orange_dark2 mt3">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <div class="mb3">Собрать камень «<b><?=\core\Security::escape($jewels[$add]['name'] ?? '')?></b>»?</div>
+      <div class="confirm_actions">
+        <form method="POST" action="/jewels" class="inline_form">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="confirm_add" value="<?=(int)$add?>">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">
+              <img class="price_img" src="/view/image/icons/check_white.png" alt="">
+              Да, за <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=(int)$price?>
+            </span></span></span>
+          </button>
+        </form>
+        <a href="/jewels" class="bbtn_red"><span class="br"><span class="bc plr5">Отмена</span></span></a>
+      </div>
+      <div class="font_12 orange_dark2 mt5">
         Добавит +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><b>2</b> красоты (спишет 5 частей)
       </div>
     </div></div></div>
@@ -46,10 +67,10 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=htmlspecialchars($j['name'])?>
-            <span class="orange_dark2 font_12"> +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * $j['lvl']?></span>
+            <?=\core\Security::escape($j['name'])?>
+            <span class="orange_dark2 font_12"> +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * (int)$j['lvl']?></span>
             <?php if ($j['lvl'] > 0): ?>
-              <span class="c_gray font_12">(ур. <?=$j['lvl']?>)</span>
+              <span class="c_gray font_12">(ур. <?=(int)$j['lvl']?>)</span>
             <?php endif; ?>
           </div>
           <?php if ($j['lvl'] > 0): ?>
@@ -63,20 +84,20 @@
           <?php endif; ?>
           <div class="ui_row_sub">
             <img src="<?=$j['img']?>" class="price_img" height="14" alt="">
-            Части: <b class="<?=$j['need_parts'] ? 'c_green' : ''?>"><?=$j['parts']?> / 5</b>
+            Части: <b class="<?=$j['need_parts'] ? 'c_green' : ''?>"><?=(int)$j['parts']?> / 5</b>
           </div>
         </div>
         <?php if ($_my): ?>
           <div class="ui_row_act">
             <?php if ($j['need_parts']): ?>
-              <a href="/jewels?add=<?=$idx?>" class="bbtn">
+              <a href="/jewels?add=<?=(int)$idx?>" class="bbtn">
                 <span class="br"><span class="bc"><img class="price_img" src="/view/image/icons/plus3.png" width="14" alt=""> Собрать</span></span>
               </a>
             <?php else: ?>
-              <a class="shelf_wait" href="/jewels?add=<?=$idx?>" title="Нужно 5 частей">
+              <span class="shelf_wait" title="Нужно 5 частей">
                 <img src="/view/image/icons/plus2.png" width="22" height="22" alt="">
-                <span>ещё <?=max(1, 5 - $j['parts'])?></span>
-              </a>
+                <span>ещё <?=max(1, 5 - (int)$j['parts'])?></span>
+              </span>
             <?php endif; ?>
           </div>
         <?php endif; ?>
@@ -94,10 +115,10 @@
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <?php if ($_my): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/travel" class="mb_ttl travel">На Прогулку за камнями</a></div></div></div>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/" class="mb_ttl back">Назад</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/travel" class="mb_ttl travel"><span>На Прогулку за камнями</span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/" class="mb_ttl back"><span>Назад</span></a></div></div></div>
     <?php else: ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_profile?pet_id=<?=(int)$user['id']?>" class="mb_ttl back">Назад в профиль</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_profile?pet_id=<?=(int)$user['id']?>" class="mb_ttl back"><span>Назад в профиль</span></a></div></div></div>
     <?php endif; ?>
   </div></div></div></div></div>
 </div>

@@ -10,7 +10,7 @@ if (!$club || !$clubModel->getMember((int)$club['id'], $myId)) {
   exit;
 }
 
-$page_title = 'Копилка клуба ' . htmlspecialchars($club['name']);
+$page_title = 'Казна клуба ' . $club['name'];
 $flash = \core\Core::getFlash('club_budget');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
@@ -23,9 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $heart = max(0, (int)($_POST['heart'] ?? 0));
     $res = $clubModel->addBudget((int)$club['id'], $myId, $coin, $heart);
     if (is_array($res) && !empty($res['success'])) {
-      \core\Core::setFlash('club_budget', ['success' => 'Копилка успешно пополнена!']);
+      \core\Core::setFlash('club_budget', ['success' => 'Казна успешно пополнена!']);
     } else {
-      \core\Core::setFlash('club_budget', ['error' => is_string($res) ? $res : 'Ошибка при пополнении копилки.']);
+      \core\Core::setFlash('club_budget', ['error' => is_string($res) ? $res : 'Ошибка при пополнении казны.']);
     }
   }
   header('Location: /club_budget?id=' . (int)$club['id']);

@@ -1,29 +1,36 @@
+<?php
+  $hlFlashOk = $_SESSION['flash_ok'] ?? null;
+  $hlFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $errText = !empty($error) ? $error : $hlFlashErr;
+  $okText = !empty($success) ? $success : $hlFlashOk;
+?>
 <div class="ttl lgreen mrg_ttl mt10 mb10">
   <div class="tr">
     <div class="tc">Предметы в домике</div>
   </div>
 </div>
 
-<?php if (!empty($error)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($error)?></span>
+<?php if (!empty($errText)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($errText)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if (!empty($success)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="succes"><?=htmlspecialchars($success)?></span>
+<?php if (!empty($okText)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($okText)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 mb5 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
-    Бонус предметов: +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$beauty?></b> красоты
-    &middot; Уровень: <b><?=$all_level?> / 120</b>
+    Бонус предметов: +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$beauty?></b> красоты
+    &middot; Уровень: <b><?=(int)$all_level?> / 120</b>
   </div></div></div></div></div>
 </div>
 
@@ -38,11 +45,11 @@
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="ui_row">
         <div class="ui_row_ico">
-          <img src="/view/image/item/home<?=$i?><?=$icon?>.png" alt="">
+          <img src="/view/image/item/home<?=(int)$i?><?=$icon?>.png" alt="">
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=htmlspecialchars($item)?>
+            <?=\core\Security::escape($item)?>
             <span class="orange_dark2 font_12"> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$lvl * 10?></span>
           </div>
           <div class="ui_row_sub">
@@ -59,11 +66,15 @@
         </div>
         <div class="ui_row_act">
           <?php if ($lvl < 10 && $_my): ?>
-            <a href="/house_list?up=<?=$i?>" class="bbtn">
-              <span class="br"><span class="bc">
-                <?=$lvl < 1 ? 'Купить' : 'Ап'?> <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$price?>
-              </span></span>
-            </a>
+            <form method="POST" action="/house_list" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="up_room" value="<?=(int)$i?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn"><span class="br"><span class="bc">
+                  <?=$lvl < 1 ? 'Купить' : 'Улучшить'?> <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$price?>
+                </span></span></span>
+              </button>
+            </form>
             <span class="font_12 c_brown3">+<img src="/view/image/icons/beauty.png" class="price_img" alt="">10</span>
           <?php elseif ($lvl >= 10): ?>
             <span class="c_green font_12 bold">Макс.</span>
@@ -77,7 +88,7 @@
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/<?=$_my ? 'house' : 'house?id=' . (int)$user['id']?>" class="mb_ttl back">Назад в домик</a>
+      <a href="/<?=$_my ? 'house' : 'house?id=' . (int)$user['id']?>" class="mb_ttl back"><span>Назад в домик</span></a>
     </div></div></div>
   </div></div></div></div></div>
 </div>

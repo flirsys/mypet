@@ -1,5 +1,14 @@
 <?php
   [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+  if ($_my) {
+    $reqLevel = \core\Core::getLevelGate('jewels');
+    if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+      $_SESSION['flash_err'] = 'Драгоценности доступны с ' . $reqLevel . ' уровня.';
+      header('Location: /');
+      exit;
+    }
+  }
+
   $g_jew = $core->getAllG($user, 'shop') ?: [];
 
   $jewels_config = [
@@ -27,28 +36,73 @@
     $jewels[$n] = array_merge($jewels_config[$n], $item, ['need_parts' => $hasParts]);
   }
 
+  // POST + CSRF + atomic BEGIN IMMEDIATE jewel assembly
+  if ($_my && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_add'])) {
+    if (!\core\Security::verifyCsrfToken()) {
+      \core\Core::setFlash('jewels', 'Недействительный токен запроса.');
+      header('Location: /jewels');
+      exit;
+    }
+
+    $uid = (int)$core->user['id'];
+    $addId = max(1, min((int)$_POST['confirm_add'], 6));
+    $db = $core->db;
+    $ok = false;
+    $db->exec('BEGIN IMMEDIATE');
+    try {
+      $stmtU = $db->prepare("SELECT coin, shop FROM users WHERE id = :uid LIMIT 1");
+      $stmtU->execute([':uid' => $uid]);
+      $uRow = $stmtU->fetch(\PDO::FETCH_ASSOC);
+      $curCoin = (int)($uRow['coin'] ?? 0);
+      $shopArr = json_decode($uRow['shop'] ?: '{}', true) ?: [];
+      $curLvl = (int)($shopArr['j' . $addId] ?? 0);
+      $curParts = (int)($shopArr['j' . $addId . 'p'] ?? 0);
+      $price = (int)floor(($curLvl + 1) * (10 ** 1.75));
+
+      if ($curParts < 5) {
+        $need = 5 - $curParts;
+        $db->exec('ROLLBACK');
+        \core\Core::setFlash('jewels', 'Не хватает ещё ' . $need . ' ' . \core\Core::numWord($need, 'камня', 'камней', 'камней') . '.');
+      } elseif ($curCoin < $price) {
+        $need = max(1, $price - $curCoin);
+        $db->exec('ROLLBACK');
+        \core\Core::setFlash('jewels', 'Не хватает ещё ' . $need . ' ' . \core\Core::numWord($need, 'монеты', 'монет', 'монет') . '.');
+      } else {
+        $shopArr['j' . $addId] = $curLvl + 1;
+        $shopArr['j' . $addId . 'p'] = $curParts - 5;
+        $newShopJson = json_encode($shopArr);
+        $stmtUpd = $db->prepare("UPDATE users SET coin = coin - :p, shop = :shop WHERE id = :uid AND coin >= :p2");
+        $stmtUpd->execute([':p' => $price, ':shop' => $newShopJson, ':uid' => $uid, ':p2' => $price]);
+        if ($stmtUpd->rowCount() > 0) {
+          $db->exec('COMMIT');
+          $core->user['shop'] = $newShopJson;
+          $ok = true;
+        } else {
+          $db->exec('ROLLBACK');
+          \core\Core::setFlash('jewels', 'Недостаточно монет.');
+        }
+      }
+    } catch (\Throwable $e) {
+      try { $db->exec('ROLLBACK'); } catch (\Throwable $_) {}
+      \core\Core::setFlash('jewels', 'Ошибка при сборке самоцвета.');
+    }
+
+    if ($ok) {
+      \core\Core::clearRuntimeCaches();
+      $_SESSION['flash_ok'] = 'Самоцвет «' . $jewels_config[$addId]['name'] . '» собран (+2 красоты)!';
+    }
+    header('Location: /jewels');
+    exit;
+  }
+
   $add = $_my ? ($_GET['add'] ?? false) : false;
   $error = $_my ? \core\Core::getFlash('jewels', false) : false;
   if ($add !== false) {
     $add = max(1, min((int)$add, 6));
-    $price = (int)floor((($g_jew['j' . $add] ?? 0) + 1) * (10 ** 1.75));
-    $partsErr = (($g_jew['j' . $add . 'p'] ?? 0) < 5)
-      ? ('Не хватает ещё ' . (5 - (int)($g_jew['j' . $add . 'p'] ?? 0)) . ' камней')
-      : false;
-    if ($partsErr !== false) {
-      $error = $partsErr;
-    }
-    if (isset($_GET['confirm'])) {
-      if ($partsErr !== false) {
-        \core\Core::setFlash('jewels', $partsErr);
-      } elseif (!$core->spend((int)$core->user['id'], 'coin', $price)) {
-        \core\Core::setFlash('jewels', 'Не хватает ещё ' . max(1, $price - (int)$core->user['coin']) . ' монет');
-      } else {
-        $core->addG($core->user, 'shop', 'j' . $add, 1);
-        $core->addG($core->user, 'shop', 'j' . $add . 'p', -5);
-        \core\Core::clearRuntimeCaches();
-      }
-      header('Location: /jewels');
-      exit;
+    $price = (int)floor(((int)($g_jew['j' . $add] ?? 0) + 1) * (10 ** 1.75));
+    $curP = (int)($g_jew['j' . $add . 'p'] ?? 0);
+    if ($curP < 5) {
+      $need = 5 - $curP;
+      $error = 'Не хватает ещё ' . $need . ' ' . \core\Core::numWord($need, 'камня', 'камней', 'камней') . '.';
     }
   }

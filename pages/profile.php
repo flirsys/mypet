@@ -1,17 +1,28 @@
 <?php
-$rating = $stars / 2;
-$houseName = match(true) {
-  $all_level >= 120 => 'Королевский замок',
-  $all_level >= 90  => 'Элитный особняк',
-  $all_level >= 60  => 'Красивый коттедж',
-  $all_level >= 30  => 'Уютный дом',
-  default           => 'Простой домик'
-};
-$houseExpBonus = (int)floor($rating) * 5;
+$houseInfo = \core\Core::getHouseInfo((int)$all_level);
+$houseName = $houseInfo['name'];
+$rating = (float)$houseInfo['rating'];
+$houseExpBonus = (int)$houseInfo['stars'] * 5;
+
 $totalGearUp = 0;
 $gShopProf = $core->getAllG($user, 'shop') ?: [];
 for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($gShopProf['c' . $gu . '_up'] ?? 0);
 $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
+
+if (!isset($claimedMedalIds)) {
+  $claimedMedalIds = (new \core\TaskManager())->getClaimedMedalIds((int)$user['id']);
+}
+$claimedMedalIds = array_values(array_filter(array_map('intval', $claimedMedalIds), fn($m) => $m >= 1 && $m <= 9 && isset($medal_list[$m])));
+sort($claimedMedalIds);
+$all_medal = count($claimedMedalIds);
+
+$all_cup = (int)$all_cup;
+$cupsExpanded = isset($_GET['cups']) && $_GET['cups'] === '1';
+$profShowTitle = $showTitle ?? ($cup_list[$all_cup]['ru'] ?? 'Новичок');
+$profLvl = (int)$user['level'];
+
+$profFriendsCount = isset($friendsCount) ? (int)$friendsCount : 0;
+$profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
 ?>
 
 <!-- PET AVATAR & 6 GEAR SLOTS -->
@@ -21,7 +32,7 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
       <tbody>
         <tr>
           <td><a class="item" href="/gear"><img class="item_icon" src="/view/image/item/<?=$pet_c1 > 0 ? $sets_list[$pet_c1][1]['name'] : 'empty'?>.png" alt=""></a></td>
-          <td rowspan="3" colspan="2"><a href="/avatars"><img class="ava_prof" src="/view/image/avatar<?=(int)$user['pet']?>.png" alt="<?=htmlspecialchars($user['name'])?>"></a></td>
+          <td rowspan="3" colspan="2"><a href="/avatars"><img class="ava_prof" src="/view/image/avatar<?=(int)$user['pet']?>.png" alt="<?=\core\Security::escape($user['name'])?>"></a></td>
           <td><a class="item" href="/gear"><img class="item_icon" src="/view/image/item/<?=$pet_c2 > 0 ? $sets_list[$pet_c2][2]['name'] : 'empty'?>.png" alt=""></a></td>
         </tr>
         <tr>
@@ -41,9 +52,9 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
 <?php if ($all_medal > 0): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 omin_medals">
-      <?php for ($i = min(9, (int)$all_medal); $i >= max(1, min(9, (int)$all_medal) - 4); $i--): ?>
-        <a class="m2 ilblock" href="/cups_medals?type=medals"><img class="item_icon" src="/view/image/item/<?=$medal_list[$i]['name']?>.png" alt=""></a>
-      <?php endfor; ?>
+      <?php foreach (array_slice(array_reverse($claimedMedalIds), 0, 5) as $mId): ?>
+        <a class="m2 ilblock" href="/cups_medals?type=medals"><img class="item_icon" src="/view/image/item/<?=$medal_list[$mId]['name']?>.png" alt="<?=\core\Security::escape($medal_list[$mId]['ru'])?>"></a>
+      <?php endforeach; ?>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
@@ -52,23 +63,33 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
 <?php if ($all_cup > 0): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 omin_medals">
-      <?php for ($i = min(33, (int)$all_cup); $i >= max(1, min(33, (int)$all_cup) - 4); $i--): ?>
-        <a class="m2 ilblock" href="/cups_medals?type=cups"><img class="item_icon" src="/view/image/item/<?=$cup_list[$i]['name']?>.png" alt=""></a>
+      <?php
+        $cupMax = min(33, $all_cup);
+        $cupStart = $cupsExpanded ? 1 : max(1, $cupMax - 4);
+        for ($i = $cupMax; $i >= $cupStart; $i--):
+          $cName = $cup_list[$i]['name'] ?? 'cup1';
+      ?>
+        <a class="m2 ilblock" href="/cups_medals?type=cups"><img class="item_icon" src="/view/image/item/<?=$cName?>.png" alt=""></a>
       <?php endfor; ?>
+      <?php if (!$cupsExpanded && $all_cup > 5): ?>
+        <div class="w100 cntr mt3">
+          <a class="expand_link font_12" href="/profile?cups=1"><span>Показать все (<?=$all_cup?>)</span></a>
+        </div>
+      <?php endif; ?>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
 
 <!-- HOUSE CARD (.ui_row) -->
-<?php if ((int)$user['level'] >= 3): ?>
+<?php if ($profLvl >= \core\Core::getLevelGate('house')): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="ui_row">
         <a class="ui_row_ico" href="/house">
-          <img src="/view/image/myhome<?=min(5, (int)floor($rating))?>.png" height="48" alt="">
+          <img src="/view/image/myhome<?=min(5, (int)$houseInfo['tier'])?>.png" height="48" alt="">
         </a>
         <div class="ui_row_body">
-          <div class="ui_row_title"><a class="darkgreen_link" href="/house"><?=htmlspecialchars($houseName)?></a></div>
+          <div class="ui_row_title"><a class="darkgreen_link" href="/house"><?=\core\Security::escape($houseName)?></a></div>
           <div class="ui_row_sub">
             <span class="nowrap">
               <?php for ($i = 1; $i <= 5; $i++):
@@ -82,7 +103,7 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
           </div>
         </div>
         <div class="ui_row_act">
-          <span class="font_12 bold c_brown3"><?=$all_level?> / 120</span>
+          <span class="font_12 bold c_brown3"><?=(int)$all_level?> / 120</span>
           <?php if ($houseExpBonus > 0): ?>
             <span class="font_12 c_green bold">+<?=$houseExpBonus?>% опыта</span>
           <?php endif; ?>
@@ -102,7 +123,7 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
           <span>Питомец</span>
         </span>
         <span class="prof_stat_val">
-          <a class="darkgreen_link" href="/avatars"><?=htmlspecialchars($user['name'])?></a> &middot; <?=(int)$user['level']?> ур.
+          <a class="darkgreen_link" href="/avatars"><?=\core\Security::escape($user['name'])?></a> &middot; <?=$profLvl?> ур.
         </span>
       </div>
 
@@ -122,7 +143,7 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
           <a href="/anketa" class="darkgreen_link">О себе</a>
         </span>
         <span class="prof_stat_val c_brown3" style="font-weight: normal;">
-          <?=$bio_me != '' ? htmlspecialchars($bio_me) : '<a href="/anketa" class="darkgreen_link">заполнить</a>'?>
+          <?=$bio_me != '' ? \core\Security::escape($bio_me) : '<a href="/anketa" class="darkgreen_link">заполнить</a>'?>
         </span>
       </div>
 
@@ -133,7 +154,7 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
         </span>
         <span class="prof_stat_val">
           <?=number_format((int)$user['exp'], 0, '', ' ')?> / <?=number_format((int)$user['exp_max'], 0, '', ' ')?>
-          <span class="c_gray font_12">(<?=(int)$user['exp_p']?>%)</span>
+          <span class="c_gray font_12">(<?=min(100, (int)$user['exp_p'])?>%)</span>
         </span>
       </div>
 
@@ -146,6 +167,14 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
           <?=number_format((int)$user['beauty'], 0, '', ' ')?>
           <?php if ($totalGearUp > 0): ?><span class="c_green font_12">(+<?=$totalGearUp?>)</span><?php endif; ?>
         </span>
+      </div>
+
+      <div class="prof_stat_row">
+        <span class="prof_stat_key">
+          <img class="price_img" src="/view/image/icons/show.png" alt="">
+          <span>Звание</span>
+        </span>
+        <span class="prof_stat_val"><?=\core\Security::escape($profShowTitle)?></span>
       </div>
 
       <div class="prof_stat_row">
@@ -171,8 +200,8 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
             <span>Клуб</span>
           </span>
           <span class="prof_stat_val">
-            <a href="/club?id=<?=(int)$profileClub['id']?>" class="darkgreen_link td_un"><?=htmlspecialchars($profileClub['name'])?></a>,
-            <span class="c_brown3"><?=htmlspecialchars($profileClubRole)?></span>
+            <a href="/club?id=<?=(int)$profileClub['id']?>" class="darkgreen_link td_un"><?=\core\Security::escape($profileClub['name'])?></a>,
+            <span class="c_brown3"><?=\core\Security::escape($profileClubRole)?></span>
           </span>
         </div>
         <div class="prof_stat_row">
@@ -180,7 +209,18 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
             <img class="price_img" src="/view/image/icons/star3.png" alt="">
             <span>Верность клубу</span>
           </span>
-          <span class="prof_stat_val"><?=$profileClubLoyalty?>% <span class="c_gray font_12">(<?=$profileClubDays?> дн.)</span></span>
+          <span class="prof_stat_val"><?=(int)$profileClubLoyalty?>% <span class="c_gray font_12">(<?=(int)$profileClubDays?> дн.)</span></span>
+        </div>
+        <div class="prof_stat_row">
+          <span class="prof_stat_key">
+            <img class="price_img" src="/view/image/icons/budget.png" alt="">
+            <span>Вклад в клуб</span>
+          </span>
+          <span class="prof_stat_val">
+            <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)($profileClub['coin_contributed'] ?? ($clubContribution ?? 0)))?>
+            &middot;
+            <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)($profileClub['heart_contributed'] ?? 0))?>
+          </span>
         </div>
       <?php endif; ?>
 
@@ -205,10 +245,18 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
       </a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><?=$all_c?> / 6</span></a>
+      <a href="/friend_list" class="mb_ttl friends">
+        <span>Друзья</span>
+        <span class="mbtn_meta <?=$profFriendsOnline > 0 ? 'ready' : ''?>">
+          <?=$profFriendsCount?><?php if ($profFriendsOnline > 0): ?> (<?=$profFriendsOnline?> онлайн)<?php endif; ?>
+        </span>
+      </a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=$all_chest?> / 20</span></a>
+      <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><?=(int)$all_c?> / 6</span></a>
+    </div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=(int)$all_chest?> / 20</span></a>
     </div></div></div>
   </div></div></div></div></div>
 </div>
@@ -216,20 +264,26 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
 <!-- ACHIEVEMENTS & GIFTS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=medals" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><?=(int)$all_medal?> / 9</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=cups" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><?=(int)$all_cup?> / 33</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/gifts" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><?=$all_gifts?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=medals" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><?=$all_medal?> / 9</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=cups" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><?=$all_cup?> / 33</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/gifts" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><?=(int)$all_gifts?></span></a></div></div></div>
   </div></div></div></div></div>
 </div>
 
 <!-- PROGRESS SECTIONS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?back=profile" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta"><?=$u_food + $u_play?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/train" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta">Гламур <?=$all_train?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assistants" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta">Ур. <?=$all_assi?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/jewels" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta">Ур. <?=$all_j?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/garden" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta">Ур. <?=$all_f?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?back=profile" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta"><?=(int)$u_food + (int)$u_play?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/train" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta">Гламур <?=(int)$all_train?></span></a></div></div></div>
+    <?php if ($profLvl >= \core\Core::getLevelGate('assistants')): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assistants" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta">Ур. <?=(int)$all_assi?></span></a></div></div></div>
+    <?php endif; ?>
+    <?php if ($profLvl >= \core\Core::getLevelGate('jewels')): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/jewels" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta">Ур. <?=(int)$all_j?></span></a></div></div></div>
+    <?php endif; ?>
+    <?php if ($profLvl >= \core\Core::getLevelGate('garden')): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/garden" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta">Ур. <?=(int)$all_f?></span></a></div></div></div>
+    <?php endif; ?>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collections" class="mb_ttl collection"><span>Коллекции</span><span class="mbtn_meta">Артефакты</span></a></div></div></div>
   </div></div></div></div></div>
 </div>

@@ -1,26 +1,20 @@
 <?php
 [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
-$g_shop = $core->getAllG($user, 'shop') ?: [];
-$all_level = $core->getHouseLevel($g_shop);
-$stars = max(0, floor(($all_level / 120) * 10));
-$rating = $stars / 2;
-
-// Legacy direct ?up=N redirects cleanly into /house_list PRG handler
-if ($_my && isset($_GET['up'])) {
-  $up = min(max(1, (int)$_GET['up']), 12);
-  header('Location: /house_list?up=' . $up);
-  exit;
+if ($_my) {
+  $reqLevel = \core\Core::getLevelGate('house');
+  if ((int)($core->user['level'] ?? 1) < $reqLevel) {
+    $_SESSION['flash_err'] = 'Домик доступен с ' . $reqLevel . ' уровня.';
+    header('Location: /');
+    exit;
+  }
 }
 
-$houseTitles = [
-  0 => 'Простой домик',
-  1 => 'Простой домик',
-  2 => 'Уютный домик',
-  3 => 'Хороший домик',
-  4 => 'Богатый домик',
-  5 => 'Роскошный дом',
-];
-$houseTitle = $houseTitles[min(5, (int)floor($rating))] ?? 'Простой домик';
+$g_shop = $core->getAllG($user, 'shop') ?: [];
+$all_level = $core->getHouseLevel($g_shop);
+$houseInfo = \core\Core::getHouseInfo($all_level);
+$stars = $houseInfo['half_stars'];
+$rating = $houseInfo['rating'];
+$houseTitle = $houseInfo['name'];
 $page_title = 'Мой домик';
 
 $rooms = [];

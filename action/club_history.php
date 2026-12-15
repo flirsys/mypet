@@ -10,7 +10,7 @@ if (!$club || !$clubModel->getMember((int)$club['id'], $myId)) {
   exit;
 }
 
-$page_title = 'История клуба ' . htmlspecialchars($club['name']);
+$page_title = 'История клуба ' . $club['name'];
 $type = (int)($_GET['type'] ?? 1);
 if (!in_array($type, [1, 2])) $type = 1;
 

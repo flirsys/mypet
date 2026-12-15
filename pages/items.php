@@ -1,19 +1,31 @@
+<?php
+  $itemsFlashOk = $_SESSION['flash_ok'] ?? null;
+  $itemsFlashErr = $_SESSION['items_err'] ?? ($_SESSION['flash_err'] ?? null);
+  unset($_SESSION['flash_ok'], $_SESSION['items_err'], $_SESSION['flash_err']);
+  $errRaw = !empty($itemsFlashErr) ? $itemsFlashErr : ($error ?? null);
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><?=htmlspecialchars($name)?></div>
+    <div class="tc"><?=\core\Security::escape($name)?></div>
   </div>
 </div>
 
-<?php if (!empty($error)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning">
-        <?php if (is_numeric($error)): ?>
-          Вам не хватает <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=(int)$error?> монет
-        <?php else: ?>
-          <?=htmlspecialchars((string)$error)?>
-        <?php endif; ?>
-      </span>
+<?php if (!empty($errRaw)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?php if (is_numeric($errRaw)): ?>
+        Вам не хватает <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=(int)$errRaw?> <?=\core\Core::numWord((int)$errRaw, 'монеты', 'монет', 'монет')?>
+      <?php else: ?>
+        <?=\core\Security::escape((string)$errRaw)?>
+      <?php endif; ?>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($itemsFlashOk)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($itemsFlashOk)?>
     </div></div></div>
   </div>
 <?php endif; ?>
@@ -30,17 +42,25 @@
             <img src="/view/image/item/<?=$sets_list[$c_id][$i]['name']?>.png" alt="">
           </div>
           <div class="ui_row_body">
-            <div class="ui_row_title"><?=htmlspecialchars($sets_list[$c_id][$i]['ru'])?></div>
+            <div class="ui_row_title"><?=\core\Security::escape($sets_list[$c_id][$i]['ru'])?></div>
             <div class="ui_row_sub">
-              <?=$slotType?> &middot; +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$sets_list[$c_id]['beauty']?></b>
+              <?=$slotType?> &middot; +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$sets_list[$c_id]['beauty']?></b>
             </div>
           </div>
           <div class="ui_row_act">
             <?php if ((int)$core->user['level'] >= (int)$sets_list[$c_id]['level']): ?>
-              <?php if ($pet_c < $c_id): ?>
-                <a href="?category=cloth&amp;id=<?=$c_id?>&amp;buy=<?=$i?>" class="bbtn">
-                  <span class="br"><span class="bc">Купить <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=$sets_list[$c_id]['price']?></span></span>
-                </a>
+              <?php if ($pet_c < (int)$c_id): ?>
+                <form method="POST" action="/items?category=cloth&amp;id=<?=(int)$c_id?>" class="inline_form">
+                  <?=\core\Security::csrfField()?>
+                  <input type="hidden" name="cat" value="cloth">
+                  <input type="hidden" name="slot" value="<?=$i?>">
+                  <input type="hidden" name="buy_item" value="<?=$i?>">
+                  <button type="submit" class="bbtn_submit compact">
+                    <span class="bbtn"><span class="br"><span class="bc">Купить <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=(int)$sets_list[$c_id]['price']?></span></span></span>
+                  </button>
+                </form>
+              <?php elseif ($pet_c === (int)$c_id): ?>
+                <span class="c_green bold font_12">Надето</span>
               <?php else: ?>
                 <span class="c_gray font_12">Есть лучше</span>
               <?php endif; ?>
@@ -55,15 +75,16 @@
     </div>
   <?php endfor; ?>
 
+  <?php $sellPrice = (int)floor($sets_list[$c_id]['price'] * 0.75); ?>
   <div class="msg mrg_msg1 mt5 c_brown3">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
-      Любую вещь этого комплекта можно продать за <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=floor($sets_list[$c_id]['price'] * 0.75)?></b> монет.
+      Любую вещь этого комплекта можно продать за <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$sellPrice?></b> <?=\core\Core::numWord($sellPrice, 'монету', 'монеты', 'монет')?>.
     </div></div></div></div></div>
   </div>
 
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/sets" class="mb_ttl back">Назад к комплектам</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/sets" class="mb_ttl back"><span>Назад к комплектам</span></a></div></div></div>
     </div></div></div></div></div>
   </div>
 
@@ -83,18 +104,24 @@
             <img src="/view/image/item/<?=$nextItem['name']?>.png" alt="">
           </div>
           <div class="ui_row_body">
-            <div class="ui_row_title"><?=htmlspecialchars($nextItem['ru_name'])?></div>
+            <div class="ui_row_title"><?=\core\Security::escape($nextItem['ru_name'])?></div>
             <div class="ui_row_sub">
-              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$nextStats['beauty']?>
-              &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=$nextStats['exp']?>
-              &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$nextStats['heart']?>
+              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$nextStats['beauty']?>
+              &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$nextStats['exp']?>
+              &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$nextStats['heart']?>
             </div>
           </div>
           <div class="ui_row_act">
             <?php if ((int)$core->user['level'] >= (int)$nextStats['level']): ?>
-              <a href="/items?category=<?=$c_?>&amp;buy=<?=$nextId?>" class="bbtn">
-                <span class="br"><span class="bc">Купить <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=$nextStats['price']?></span></span>
-              </a>
+              <form method="POST" action="/items?category=<?=$c_?>" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="cat" value="<?=$c_?>">
+                <input type="hidden" name="type" value="<?=$c_?>">
+                <input type="hidden" name="buy_item" value="<?=(int)$nextId?>">
+                <button type="submit" class="bbtn_submit compact">
+                  <span class="bbtn"><span class="br"><span class="bc">Купить <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=(int)$nextStats['price']?></span></span></span>
+                </button>
+              </form>
             <?php else: ?>
               <span class="bbtn_disabled">
                 <span class="br"><span class="bc">Ур. <?=(int)$nextStats['level']?></span></span>
@@ -113,15 +140,15 @@
           <img src="/view/image/item/<?=$curItem['name']?>.png" alt="">
         </div>
         <div class="ui_row_body">
-          <div class="ui_row_title c_gray"><?=htmlspecialchars($curItem['ru_name'])?> <span class="font_12">(текущая)</span></div>
+          <div class="ui_row_title c_gray"><?=\core\Security::escape($curItem['ru_name'])?> <span class="font_12">(используется)</span></div>
           <div class="ui_row_sub">
-            +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$curStats['beauty']?>
-            &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=$curStats['exp']?>
-            &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$curStats['heart']?>
+            +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$curStats['beauty']?>
+            &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$curStats['exp']?>
+            &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$curStats['heart']?>
           </div>
         </div>
         <div class="ui_row_act">
-          <span class="c_green bold font_12"><img class="price_img" src="/view/image/icons/ok.png" alt=""> Активна</span>
+          <span class="c_green bold font_12"><img class="price_img" src="/view/image/icons/ok.png" alt=""> Куплено</span>
         </div>
       </div>
     </div></div></div></div></div>
@@ -135,7 +162,7 @@
 
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/categories" class="mb_ttl back">Назад в Магазин</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/categories" class="mb_ttl back"><span>Назад в Магазин</span></a></div></div></div>
     </div></div></div></div></div>
   </div>
 
@@ -160,9 +187,14 @@
           <?php endif; ?>
         </div>
         <div class="ui_row_act">
-          <a href="/items?category=effect&amp;buy=1" class="bbtn">
-            <span class="br"><span class="bc"><?=$isVipActive ? 'Продлить' : 'Купить'?> <img src="/view/image/icons/coin.png" class="price_img" alt="">50</span></span>
-          </a>
+          <form method="POST" action="/items?category=effect" class="inline_form">
+            <?=\core\Security::csrfField()?>
+            <input type="hidden" name="cat" value="effect">
+            <input type="hidden" name="buy_premium" value="1">
+            <button type="submit" class="bbtn_submit compact">
+              <span class="bbtn"><span class="br"><span class="bc"><?=$isVipActive ? 'Продлить' : 'Купить'?> <img src="/view/image/icons/coin.png" class="price_img" alt="">50</span></span></span>
+            </button>
+          </form>
         </div>
       </div>
     </div></div></div></div></div>
@@ -170,7 +202,7 @@
 
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/categories" class="mb_ttl back">Назад в Магазин</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/categories" class="mb_ttl back"><span>Назад в Магазин</span></a></div></div></div>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>

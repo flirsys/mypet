@@ -2,12 +2,16 @@
 $collModel = new \core\Collection();
 $myId = (int)($core->user['id'] ?? 0);
 
-$page_title = 'Мои Артефакты';
+[$targetUser, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+$targetId = (int)$targetUser['id'];
+$isOther = !$_my && $targetId !== $myId;
+
+$page_title = $isOther ? ('Артефакты — ' . $targetUser['name']) : 'Мои Артефакты';
 $flash = \core\Core::getFlash('artifacts');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
-if (isset($_GET['collect'])) {
+if (!$isOther && isset($_GET['collect'])) {
   $cid = (int)$_GET['collect'];
   $res = $collModel->assembleCollection($myId, $cid);
   if (is_array($res) && !empty($res['success'])) {
@@ -19,6 +23,6 @@ if (isset($_GET['collect'])) {
   exit;
 }
 
-$artData = $collModel->getUserArtifacts($myId);
+$artData = $collModel->getUserArtifacts($targetId);
 $artifacts = $artData['artifacts'];
 $totalBeauty = $artData['totalBeauty'];

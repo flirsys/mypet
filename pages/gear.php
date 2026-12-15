@@ -1,21 +1,28 @@
+<?php
+  $gearFlashOk = $_SESSION['flash_ok'] ?? null;
+  $gearFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $errMsg = !empty($gearError) ? $gearError : $gearFlashErr;
+  $okMsg = !empty($gearSuccess) ? $gearSuccess : $gearFlashOk;
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
     <div class="tc">Одежда</div>
   </div>
 </div>
 
-<?php if (!empty($gearError)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($gearError)?></span>
+<?php if (!empty($errMsg)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($errMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if (!empty($gearSuccess)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="succes"><?=htmlspecialchars($gearSuccess)?></span>
+<?php if (!empty($okMsg)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($okMsg)?>
     </div></div></div>
   </div>
 <?php endif; ?>
@@ -40,7 +47,7 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=($pet_c == 0 ? '<span class="c_gray">Пустой слот</span>' : htmlspecialchars($sets_list[$pet_c][$i]['ru']))?>
+            <?=($pet_c == 0 ? '<span class="c_gray">Пустой слот</span>' : \core\Security::escape($sets_list[$pet_c][$i]['ru']))?>
             <?php if ($upLvl > 0): ?><span class="c_green"> +<?=$upLvl?></span><?php endif; ?>
           </div>
           <div class="ui_row_sub">
@@ -51,17 +58,27 @@
             <?php endif; ?>
           </div>
           <?php if ($_my && $pet_c != 0): ?>
-            <div><a class="ui_row_link" href="/gear?remove=<?=$i?>">Снять в шкаф</a></div>
+            <div>
+              <form method="POST" action="/gear" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="remove_slot" value="<?=$i?>">
+                <button type="submit" class="btn_link_submit ui_row_link">Снять в шкаф</button>
+              </form>
+            </div>
           <?php endif; ?>
         </div>
         <div class="ui_row_act">
           <?php if ($_my && $pet_c != 0): ?>
             <?php if ($upLvl < $upStats['max']): ?>
-              <a href="/gear?upgrade=<?=$i?>" class="bbtn">
-                <span class="br"><span class="bc">Ап <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$upStats['coin']?> <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($upStats['heart'])?></span></span>
-              </a>
+              <form method="POST" action="/gear" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="upgrade_slot" value="<?=$i?>">
+                <button type="submit" class="bbtn_submit compact">
+                  <span class="bbtn"><span class="br"><span class="bc">Улучшить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=(int)$upStats['coin']?> <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($upStats['heart'])?></span></span></span>
+                </button>
+              </form>
             <?php else: ?>
-              <span class="c_green bold font_12">Макс. +<?=$upStats['max']?></span>
+              <span class="c_green bold font_12">Макс. +<?=(int)$upStats['max']?></span>
             <?php endif; ?>
           <?php elseif ($_my): ?>
             <a href="/sets" class="bbtn"><span class="br"><span class="bc">Купить</span></span></a>
@@ -78,7 +95,7 @@
       Вещи дают +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$beauty?></b> красоты.
       <span class="c_gray">Заточка (+1..+50) сохраняется при смене комплекта!</span>
     <?php else: ?>
-      Вещи дают <?=htmlspecialchars($user['name'])?> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$beauty?></b> красоты
+      Вещи дают <?=\core\Security::escape($user['name'])?> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$beauty?></b> красоты
     <?php endif; ?>
   </div></div></div></div></div>
 </div>
@@ -86,16 +103,19 @@
 <?php if ($_my): ?>
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=$all_chest?> / 20</span></a>
+      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=(int)$all_chest?> / 20</span></a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
       <a href="/sets" class="mb_ttl shop"><span>Магазин комплектов</span></a>
+    </div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/profile" class="mb_ttl back"><span>Назад</span></a>
     </div></div></div>
   </div></div></div></div></div></div>
 <?php else: ?>
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/profile?id=<?=(int)$user['id']?>" class="mb_ttl back">Назад</a>
+      <a href="/view_profile?pet_id=<?=(int)$user['id']?>" class="mb_ttl back"><span>Назад</span></a>
     </div></div></div>
   </div></div></div></div></div></div>
 <?php endif; ?>

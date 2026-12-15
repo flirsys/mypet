@@ -747,6 +747,168 @@ TestRunner::assert(!$forumModel->canAccessClubSection($clubId, 2, $invUid) && !$
 $dirSecs = $forumModel->getAccessibleClubSections($clubId, $userId1);
 TestRunner::assert(array_keys($dirSecs) === [1, 2, 3], "Club Director sees all 3 club forum sections (Общее, Клубное, Для директора)");
 
+// =========================================================================
+// BLOCK 15: Phase 2 Security, Core Helpers & Mechanics Regression Suite
+// =========================================================================
+TestRunner::section("BLOCK 15: Phase 2 Security, Core Helpers & Mechanics Regressions");
+
+// 1. No legacy plaintext password fallback
+TestRunner::assert(!\core\Security::verifyPassword('plainpass', 'plainpass'), "Security::verifyPassword rejects raw plaintext password (no legacy fallback)");
+
+// 2. Midnight daily gift atomic guard (no double-award on refresh / rewind)
+[$dgTok, $dgUid] = $core->register();
+$core->set($dgUid, 'name', 'midnight_tester');
+$core->set($dgUid, 'pet', 1);
+$core->set($dgUid, 'coin', 0);
+$todayStart = strtotime(date('Y-m-d') . ' 00:00:00');
+// Simulate user last active 60 seconds before midnight (23:59)
+$core->set($dgUid, 'online_time', $todayStart - 60);
+$savedCookies = $_COOKIE;
+$_COOKIE['id'] = (string)$dgUid;
+$_COOKIE['token'] = $dgTok;
+$coreMid1 = new \core\Core();
+$coinsAfterFirst = (int)$core->getUser($dgUid)['coin'];
+TestRunner::assert($coreMid1->dailyGiftInfo !== null && $coinsAfterFirst === 10, "Midnight first load awards daily gift once (10 coins)");
+$coreMid2 = new \core\Core();
+$coinsAfterSecond = (int)$core->getUser($dgUid)['coin'];
+TestRunner::assert($coreMid2->dailyGiftInfo === null && $coinsAfterSecond === 10, "Immediate reload after midnight does NOT double-award daily gift");
+// Even if online_time were rewound while daily_date === today, daily_date guard prevents double award
+$core->set($dgUid, 'online_time', $todayStart - 120);
+$coreMid3 = new \core\Core();
+TestRunner::assert($coreMid3->dailyGiftInfo === null && (int)$core->getUser($dgUid)['coin'] === 10, "daily_date guard prevents double daily gift even if online_time rewound");
+$_COOKIE = $savedCookies;
+
+// 3. Cross-thread Forum IDOR block & club_history type=2 logging
+$newsThread = $forumModel->createThread(1, $userId1, 'Официальная новость', 'Первое сообщение новости', 0, [
+  'question' => 'Нравится обновление?',
+  'options'  => ['Да', 'Очень']
+]);
+$newsTid = (int)$newsThread['thread_id'];
+$forumModel->addPost($newsTid, $userId1, 'Второе сообщение новости');
+$newsPosts = $forumModel->getPosts($newsTid, 1, 10, $userId1);
+$newsPost2Id = (int)$newsPosts[1]['id'];
+$newsPoll = $forumModel->getPoll($newsTid, $userId1);
+
+// Create a private club thread in section 2 (Клубное)
+$clubThread = $forumModel->createThread(2, $userId2, 'Закрытая тема клуба', 'Секрет клуба', $clubId, [
+  'question' => 'Клубный опрос',
+  'options'  => ['Вариант 1', 'Вариант 2']
+]);
+$clubTid = (int)$clubThread['thread_id'];
+$clubPosts = $forumModel->getPosts($clubTid, 1, 10, $userId2);
+$clubPostId = (int)$clubPosts[0]['id'];
+$clubPoll = $forumModel->getPoll($clubTid, $userId2);
+
+// Club Director (userId2, role=0 globally) passes $canModerate=true from their club thread to edit/delete News post -> BLOCKED!
+$idorEdit = $forumModel->editPost($newsPost2Id, $userId2, 'Взломанная новость', true, $clubTid);
+TestRunner::assert(is_string($idorEdit), "Forum::editPost blocks cross-thread IDOR with mismatched expectedThreadId");
+$idorEditNoHint = $forumModel->editPost($newsPost2Id, $userId2, 'Взломанная новость', true, 0);
+TestRunner::assert(is_string($idorEditNoHint), "Forum::editPost blocks privilege escalation even when caller passes canModerate=true");
+$idorDel = $forumModel->deletePost($newsPost2Id, $userId2, true, 0);
+TestRunner::assert(is_string($idorDel), "Forum::deletePost blocks cross-thread deletion escalation");
+// Outsider ($invUid, left club) tries to vote/react in private club section 2 -> BLOCKED!
+$idorVote = $forumModel->votePoll($clubPoll['id'], $invUid, 0, $clubTid);
+TestRunner::assert(is_string($idorVote), "Forum::votePoll blocks non-member from voting in private club section");
+$idorReact = $forumModel->toggleReaction($clubPostId, $invUid, $clubTid);
+TestRunner::assert($idorReact === false, "Forum::toggleReaction blocks non-member from reacting in private club section");
+// Mismatched expectedThreadId on votePoll/toggleReaction -> BLOCKED!
+$wrongThreadVote = $forumModel->votePoll($newsPoll['id'], $userId2, 0, $clubTid);
+TestRunner::assert(is_string($wrongThreadVote), "Forum::votePoll blocks mismatched expectedThreadId");
+// Deleting club thread logs into club_history with type=2
+$histBefore = $clubModel->getHistoryCount($clubId, 2);
+$delThreadOk = $forumModel->deleteThread($clubTid, $userId2);
+$histAfter = $clubModel->getHistoryCount($clubId, 2);
+TestRunner::assert($delThreadOk && $histAfter === $histBefore + 1, "Forum::deleteThread logs club thread deletion into club_history (type=2)");
+
+// 4. Club::acceptRequest without pending request & under level 5
+[$lowReqTok, $lowReqUid] = $core->register();
+$core->set($lowReqUid, 'name', 'lvl3_kid');
+$core->set($lowReqUid, 'level', 3);
+$core->set($lowReqUid, 'pet', 1);
+$abductNoReq = $clubModel->acceptRequest($clubId, $userId2, $invUid);
+TestRunner::assert(is_string($abductNoReq), "Club::acceptRequest blocks accepting user with no pending request");
+// Insert a synthetic request for level 3 user -> still blocked by level >= 5 check!
+$pdo->prepare("INSERT INTO club_requests (club_id, user_id, created_at) VALUES (:cid, :uid, :t)")
+    ->execute([':cid' => $clubId, ':uid' => $lowReqUid, ':t' => time()]);
+$abductLowLvl = $clubModel->acceptRequest($clubId, $userId2, $lowReqUid);
+TestRunner::assert(is_string($abductLowLvl) && !$clubModel->getMember($clubId, $lowReqUid), "Club::acceptRequest blocks applicant under level 5");
+// Valid requestJoin + acceptRequest for level 10 $invUid succeeds once
+$reqJoinOk = $clubModel->requestJoin($clubId, $invUid);
+TestRunner::assert(is_array($reqJoinOk) && !empty($reqJoinOk['success']), "Eligible level 10 player submits club join request");
+$accValid = $clubModel->acceptRequest($clubId, $userId2, $invUid);
+TestRunner::assert(is_array($accValid) && !empty($accValid['success']), "Club::acceptRequest accepts valid pending request");
+
+// 5. Director self-demotion forbidden & Director transfer demotes existing Deputy
+// Current club state: userId2 = Director, userId1 = Deputy, invUid = Novice
+$selfDemote = $clubModel->assignRank($clubId, $userId2, $userId2, \core\Club::ROLE_MEMBER);
+TestRunner::assert(is_string($selfDemote), "Director cannot demote themselves (prevents 0-Director club)");
+$transferRes = $clubModel->assignRank($clubId, $userId2, $invUid, \core\Club::ROLE_DIRECTOR);
+TestRunner::assert(is_array($transferRes) && !empty($transferRes['success']), "Director transfers leadership to another member");
+TestRunner::assert((int)$clubModel->getMember($clubId, $invUid)['role'] === \core\Club::ROLE_DIRECTOR, "New target is now Director");
+TestRunner::assert((int)$clubModel->getMember($clubId, $userId2)['role'] === \core\Club::ROLE_DEPUTY, "Former Director becomes Deputy");
+TestRunner::assert((int)$clubModel->getMember($clubId, $userId1)['role'] === \core\Club::ROLE_CURATOR, "Previous Deputy was demoted to Curator (no duplicate Deputies)");
+
+// 6. getExpP() clamped to 100 at MAX_LEVEL = 255
+$lvl255User = $core->getUser($spUid);
+TestRunner::assert((int)$lvl255User['level'] === 255 && $core->getExpP($lvl255User) === 100, "getExpP() clamps to 100 at MAX_LEVEL 255");
+
+// 7. Races leagues order (ascending, no inversion)
+TestRunner::assert($racesEngine->getLeague(900) === 'Лига новичков', "Races league < 1000 is Лига новичков");
+TestRunner::assert($racesEngine->getLeague(1000) === 'Бронзовая лига', "Races league 1000 is Бронзовая лига");
+TestRunner::assert($racesEngine->getLeague(1200) === 'Бронзовая лига', "Races league 1200 is Бронзовая лига");
+TestRunner::assert($racesEngine->getLeague(1500) === 'Серебряная лига', "Races league 1500 is Серебряная лига");
+TestRunner::assert($racesEngine->getLeague(2000) === 'Золотая лига', "Races league 2000 is Золотая лига");
+TestRunner::assert($racesEngine->getLeague(2500) === 'Лига чемпионов', "Races league 2500+ is Лига чемпионов");
+TestRunner::assert(\core\Races::getSmallAvatar(0) === '/view/image/avatar_s0.png?v=2', "Races::getSmallAvatar(0) handles pet 0 safely");
+TestRunner::assert(\core\Races::getSmallAvatar(999) === '/view/image/avatar_s1.png?v=2', "Races::getSmallAvatar(999) falls back safely");
+
+// 8. Core::numWord(), Core::formatDateY(), Core::getHouseInfo(), Core::getSleepAvatar(), Core::isUserOnline(), LEVEL_GATES
+TestRunner::assert(\core\Core::numWord(1, 'очко', 'очка', 'очков') === 'очко'
+  && \core\Core::numWord(2, 'очко', 'очка', 'очков') === 'очка'
+  && \core\Core::numWord(5, 'очко', 'очка', 'очков') === 'очков'
+  && \core\Core::numWord(11, 'очко', 'очка', 'очков') === 'очков'
+  && \core\Core::numWord(21, 'очко', 'очка', 'очков') === 'очко', "Core::numWord() pluralizes Russian nouns accurately");
+TestRunner::assert(\core\Core::formatDateY(strtotime('2026-12-15'), false, false) === '15 декабря 2026', "Core::formatDateY(..., showAge:false) omits age suffix");
+TestRunner::assert(\core\Core::formatDateY('15.99.2026', false) === 'Неверный формат даты', "Core::formatDateY() rejects out-of-bounds month");
+TestRunner::assert(\core\Core::getHouseInfo(0)['name'] === 'Простой домик' && \core\Core::getHouseInfo(0)['stars'] === 0, "Core::getHouseInfo(0) returns Простой домик / 0 stars");
+TestRunner::assert(\core\Core::getHouseInfo(48)['name'] === 'Уютный домик' && \core\Core::getHouseInfo(48)['stars'] === 2, "Core::getHouseInfo(48) returns Уютный домик / 2 stars");
+TestRunner::assert(\core\Core::getHouseInfo(120)['name'] === 'Королевский замок' && \core\Core::getHouseInfo(120)['stars'] === 5, "Core::getHouseInfo(120) returns Королевский замок / 5 stars");
+TestRunner::assert(\core\Core::getSleepAvatar(1) === '/view/image/avatars1.png', "Core::getSleepAvatar(1) uses avatars1.png");
+TestRunner::assert(\core\Core::getSleepAvatar(5) === '/view/image/avatar5.png', "Core::getSleepAvatar(5) falls back to avatar5.png");
+TestRunner::assert(\core\Core::getSleepAvatar(8) === '/view/image/avatar8.png', "Core::getSleepAvatar(8) falls back to avatar8.png");
+TestRunner::assert(\core\Core::getLevelGate('house') === 3 && \core\Core::getLevelGate('club') === 5, "Core::getLevelGate() exposes canonical level gates");
+
+// 9. Core::isUserOnline() & getOnlineUsers() respecting show_online + train column
+TestRunner::assert(\core\Core::isUserOnline(['online_time' => time() - 10, 'settings' => null]) === true, "Core::isUserOnline returns true for recent active user");
+TestRunner::assert(\core\Core::isUserOnline(['online_time' => time() - 10, 'settings' => '{"show_online":0}']) === false, "Core::isUserOnline hides user with show_online=0");
+TestRunner::assert(\core\Core::isUserOnline(['online_time' => time() - 600, 'settings' => '{"show_online":1}']) === false, "Core::isUserOnline returns false outside 300s window");
+$core->set($userId2, 'online_time', time());
+$u2ForOnline = $core->getUser($userId2);
+$core->setG($u2ForOnline, 'settings', 'show_online', 0);
+$onlineList = $core->getOnlineUsers(1, 50);
+$foundHidden = false;
+$hasTrainCol = true;
+foreach ($onlineList as $ou) {
+  if ((int)$ou['id'] === (int)$userId2) $foundHidden = true;
+  if (!array_key_exists('train', $ou)) $hasTrainCol = false;
+}
+TestRunner::assert(!$foundHidden && $hasTrainCol, "getOnlineUsers() filters show_online=0 users and includes train column");
+
+// 10. Charm XSS escaping & zero href="#" anchors
+$xssBattle = $charm->createBattle($core->getUser($spUid));
+$xssBattle['participants'][1]['id'] = -1;
+$xssBattle['participants'][1]['name'] = '<script>alert(1)</script>';
+$xssBattle['status'] = 'battle';
+$xssBattle['target_index'] = 1;
+$charm->doRound($xssBattle, 'attack');
+$allLogHtml = implode("\n", array_column($xssBattle['log'], 'text'));
+TestRunner::assert(!str_contains($allLogHtml, '<script>') && !str_contains($allLogHtml, 'href="#"'), "Charm battle log escapes XSS pet names and contains zero href=\"#\" anchors");
+
+// 11. TaskManager::getClaimableCount() & synced medal bonus_text
+TestRunner::assert(is_int($tm->getClaimableCount($userId1)) && $tm->getClaimableCount($userId1) >= 0, "TaskManager::getClaimableCount() returns integer count");
+$medal9Task = $tm->getTask(109);
+TestRunner::assert($medal9Task !== null && $medal9Task['bonus_text'] === '+7% к сердечкам, +6% к опыту', "Medal 9 bonus_text in DB matches icl/medals.php mechanics");
+
 // Summary
 TestRunner::summary();
 

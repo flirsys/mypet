@@ -1,3 +1,8 @@
+<?php
+  $trFlashOk = $_SESSION['flash_ok'] ?? null;
+  $trFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
     <div class="tc">Тренировка навыков</div>
@@ -6,15 +11,29 @@
 
 <div class="msg mrg_msg1 mt10 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 p5">
-    <span class="train_glamour">Гламур: <b><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=$glamour?></b></span>
+    <span class="train_glamour">Гламур: <b><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=(int)$glamour?></b></span>
   </div></div></div></div></div>
 </div>
 
 <?php if (!empty($error)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning">Вам не хватает <img src="/view/image/icons/<?=$error[0]?>.png" class="price_img" alt=""><?=$error[1]?></span>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?php if (is_array($error)): ?>
+        Вам не хватает <img src="/view/image/icons/<?=$error[0]?>.png" class="price_img" alt=""><?=(int)$error[1]?>
+      <?php else: ?>
+        <?=\core\Security::escape((string)$error)?>
+      <?php endif; ?>
     </div></div></div>
+  </div>
+<?php elseif (!empty($trFlashErr)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4"><?=\core\Security::escape($trFlashErr)?></div></div></div>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($trFlashOk)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4"><?=\core\Security::escape($trFlashOk)?></div></div></div>
   </div>
 <?php endif; ?>
 
@@ -46,7 +65,7 @@
       'title' => 'Ловкость',
       'img'   => '/view/image/item/present12.png',
       'data'  => $glade,
-      'desc'  => 'Поляна <b>+' . (int)$glade[3][0] . '%</b> &middot; Снежки уворот <b>+' . (int)$glade[3][1] . '%</b> &middot; Скачки буст',
+      'desc'  => 'Поляна <b>+' . (int)$glade[3][0] . '%</b> &middot; Снежки уворот <b>+' . (int)$glade[3][1] . '%</b> &middot; Скачки ускорение',
     ],
   ];
 ?>
@@ -68,11 +87,15 @@
         </div>
         <?php if ($_my): ?>
           <div class="ui_row_act">
-            <a href="/train?up=<?=$sc['key']?>" class="bbtn">
-              <span class="br"><span class="bc">
-                Ап <img src="/view/image/icons/<?=$d[2][0]?>.png" class="price_img" alt=""><?=$core->formatNumber((int)$d[2][1])?>
-              </span></span>
-            </a>
+            <form method="POST" action="/train" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="up_skill" value="<?=$sc['key']?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn"><span class="br"><span class="bc">
+                  Улучшить <img src="/view/image/icons/<?=$d[2][0]?>.png" class="price_img" alt=""><?=$core->formatNumber((int)$d[2][1])?>
+                </span></span></span>
+              </button>
+            </form>
           </div>
         <?php endif; ?>
       </div>
@@ -83,14 +106,21 @@
 <?php if ($_my): ?>
   <div class="msg mrg_msg1 mt5 c_brown3">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
-      Каждая тренировка даёт +2 к красоте и +1 к гламуру (ловкость дополнительно усиливает Поляну, Снежки и Скачки).
+      Каждая тренировка даёт +1 к гламуру; навыки одежды, аксессуаров и украшений дают +2 к красоте за каждый надетый слот (Ловкость усиливает Поляну, Снежки и Скачки).
+    </div></div></div></div></div>
+  </div>
+  <div class="marea mt10">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/" class="mb_ttl back"><span>Назад</span></a>
+      </div></div></div>
     </div></div></div></div></div>
   </div>
 <?php else: ?>
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/profile?id=<?=(int)$user['id']?>" class="mb_ttl back">Назад</a>
+        <a href="/view_profile?pet_id=<?=(int)$user['id']?>" class="mb_ttl back"><span>Назад</span></a>
       </div></div></div>
     </div></div></div></div></div>
   </div>

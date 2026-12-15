@@ -1,34 +1,71 @@
 <?php
-  $quickSmiles = [
-    ':)' => 1, ':(' => 2, ';)' => 3, ':d' => 4, ':-)' => 9, ':p' => 10,
-    ':-*' => 12, ':mad:' => 14, ':good:' => 15, '8)' => 16, ':shy:' => 18,
-    ':cry:' => 20, 'xd' => 21, ':rofl:' => 24, ':angel:' => 25, ':ok:' => 27,
-    ':idea:' => 30, ':h:' => 32, ':hb:' => 36, ':clap:' => 41, ':star:' => 79, ':cup:' => 57
-  ];
+  $tId = (int)$thread['id'];
+  $confirmDelThread = $canModerate && isset($_GET['confirm_delete_thread']);
+  $confirmDelPostId = isset($_GET['confirm_delete_post']) ? (int)$_GET['confirm_delete_post'] : 0;
 ?>
-<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=htmlspecialchars($page_title)?></div></div></div>
+<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=\core\Security::escape($page_title)?></div></div></div>
 
 <?php if ($canModerate): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr small">
-      <form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" class="ib">
+      <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
         <?=\core\Security::csrfField()?>
-        <input type="hidden" name="forum_action" value="moderate">
-        <button type="submit" name="mod_cmd" value="pin" class="forum_inline_btn c_brown3"><?=!empty($thread['is_pinned']) ? 'Открепить' : 'Закрепить'?></button>
-        <span class="plr5">|</span>
-        <button type="submit" name="mod_cmd" value="close" class="forum_inline_btn c_brown3"><?=!empty($thread['is_closed']) ? 'Открыть' : 'Закрыть'?></button>
-        <span class="plr5">|</span>
-        <button type="submit" name="mod_cmd" value="delete" class="forum_inline_btn c_red">Удалить</button>
+        <input type="hidden" name="toggle_pin" value="1">
+        <button type="submit" class="forum_inline_btn c_brown3"><?=!empty($thread['is_pinned']) ? 'Открепить' : 'Закрепить'?></button>
       </form>
+      <span class="plr5">|</span>
+      <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
+        <?=\core\Security::csrfField()?>
+        <input type="hidden" name="toggle_lock" value="1">
+        <button type="submit" class="forum_inline_btn c_brown3"><?=!empty($thread['is_closed']) ? 'Открыть' : 'Закрыть'?></button>
+      </form>
+      <span class="plr5">|</span>
+      <a href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;confirm_delete_thread=1" class="c_red">Удалить</a>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
 
+<?php if ($confirmDelThread): ?>
+  <div class="lplate mt5">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <div class="orange_dark2 bold mb5">Удалить тему «<?=\core\Security::escape($page_title)?>» вместе со всеми сообщениями?</div>
+      <div class="confirm_actions">
+        <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="delete_thread" value="1">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn_red"><span class="br"><span class="bc plr5">Да, удалить тему</span></span></span>
+          </button>
+        </form>
+        <a href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="bbtn"><span class="br"><span class="bc plr5">Отмена</span></span></a>
+      </div>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
+<?php if ($confirmDelPostId > 0): ?>
+  <div class="lplate mt5">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <div class="orange_dark2 bold mb5">Удалить выбранное сообщение?</div>
+      <div class="confirm_actions">
+        <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="delete_post" value="<?=$confirmDelPostId?>">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn_red"><span class="br"><span class="bc plr5">Да, удалить</span></span></span>
+          </button>
+        </form>
+        <a href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="bbtn"><span class="br"><span class="bc plr5">Отмена</span></span></a>
+      </div>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
 <?php if ($error): ?>
-  <div class="msg mrg_msg1 mt5 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr warning font_14">
-      <?=htmlspecialchars($error)?>
-    </div></div></div></div></div>
+  <div class="lplate warning mt5">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+      <?=\core\Security::escape($error)?>
+    </div></div></div>
   </div>
 <?php endif; ?>
 
@@ -38,12 +75,11 @@
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left p5 font_14">
       <div class="bold green_dark mb5">
         <img class="price_img" src="/view/image/icons/vote2.png" alt="">
-        <?=htmlspecialchars($poll['question'])?>
+        <?=\core\Security::escape($poll['question'])?>
       </div>
-      <form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>">
+      <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>">
         <?=\core\Security::csrfField()?>
-        <input type="hidden" name="forum_action" value="vote">
-        <input type="hidden" name="poll_id" value="<?=$poll['id']?>">
+        <input type="hidden" name="vote_poll" value="<?=(int)$poll['id']?>">
         <?php foreach ($poll['options'] as $optIdx => $optLabel):
           $cnt = (int)($poll['counts'][$optIdx] ?? 0);
           $pct = $poll['total_votes'] > 0 ? (int)round(($cnt / $poll['total_votes']) * 100) : 0;
@@ -51,8 +87,8 @@
         ?>
           <div class="mb5">
             <label class="font_13">
-              <input type="radio" name="option_index" value="<?=$optIdx?>" <?=$isPicked ? 'checked' : ''?>>
-              <span class="<?=$isPicked ? 'bold c_green' : ''?>"><?=htmlspecialchars($optLabel)?></span>
+              <input type="radio" name="option_id" value="<?=(int)$optIdx?>" <?=$isPicked ? 'checked' : ''?>>
+              <span class="<?=$isPicked ? 'bold c_green' : ''?>"><?=\core\Security::escape($optLabel)?></span>
             </label>
             <span class="fr small c_gray"><?=$cnt?> (<?=$pct?>%)</span>
             <div class="prg pdark blue mt2">
@@ -61,8 +97,10 @@
           </div>
         <?php endforeach; ?>
         <div class="cntr mt5">
-          <div class="bbtn_sm ib"><div class="br"><input type="submit" value="<?=$poll['user_vote'] !== null ? 'Переголосовать' : 'Голосовать'?>"></div></div>
-          <div class="small c_gray mt3">Всего голосов: <?=$poll['total_votes']?></div>
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5"><?=$poll['user_vote'] !== null ? 'Переголосовать' : 'Голосовать'?></span></span></span>
+          </button>
+          <div class="small c_gray mt3">Всего голосов: <?=(int)$poll['total_votes']?></div>
         </div>
       </form>
     </div></div></div></div></div>
@@ -74,35 +112,42 @@
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <span class="thread_name">Редактирование сообщения</span><br>
-      <form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>">
+      <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="forum_action" value="edit_post">
-        <input type="hidden" name="post_id" value="<?=$editPost['id']?>">
-        <textarea name="edit_text" rows="4" class="thread_text" required><?=htmlspecialchars(html_entity_decode($editPost['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8'))?></textarea>
-        <div class="bbtn_sm mt5 ib"><div class="br"><input type="submit" value="Сохранить"></div></div>
-        <a href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" class="small c_gray ml5">Отмена</a>
+        <input type="hidden" name="post_id" value="<?=(int)$editPost['id']?>">
+        <textarea name="edit_text" rows="4" class="thread_text" required><?=\core\Security::escape(html_entity_decode($editPost['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8'))?></textarea>
+        <div class="form_actions_row">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Сохранить</span></span></span>
+          </button>
+          <a href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="small c_gray">Отмена</a>
+        </div>
       </form>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
 
-<!-- POSTS (1-TO-1 MPETS.MOBI LAYOUT) -->
+<!-- POSTS -->
 <div class="posts">
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <?php foreach ($posts as $idx => $p):
-        $petAva = !empty($p['author_pet']) ? (int)$p['author_pet'] : 1;
-        $isOnline = (time() - (int)($p['author_online_time'] ?? 0)) < 300;
+        $petAva = \core\Races::getSmallAvatar(isset($p['author_pet']) ? (int)$p['author_pet'] : 1);
+        $isOnline = \core\Core::isUserOnline([
+          'online_time' => $p['author_online_time'] ?? 0,
+          'settings'    => $p['author_settings'] ?? null,
+        ]);
         $formattedContent = $core->bbcode($p['text']);
         $canEditThis = ((int)$p['author_id'] === $myId) || $canModerate;
         $canDelThis = $canEditThis && ((int)$p['id'] !== $firstPostId);
       ?>
-        <div class="thread_msg" id="post-<?=$p['id']?>">
+        <div class="thread_msg" id="post-<?=(int)$p['id']?>">
           <div class="thread_title">
-            <img src="/view/image/avatar_s<?=$petAva?>.png?v=2" class="pet_icon mb3" alt="">
-            <a href="/profile?id=<?=$p['author_id']?>" class="orange_dark2"><?=htmlspecialchars($p['author_name'])?></a><?php if ($isOnline): ?><img class="price_img" src="/view/image/icons/online.png" alt=""><?php endif; ?>
+            <img src="<?=$petAva?>" class="pet_icon mb3" alt="">
+            <a href="/view_profile?pet_id=<?=(int)$p['author_id']?>" class="orange_dark2"><?=\core\Security::escape($p['author_name'])?></a><?php if ($isOnline): ?><img class="price_img" src="/view/image/icons/online.png" alt=""><?php endif; ?>
             <?php if (empty($thread['is_closed']) && $canPost): ?>
-              <a class="c_blue3" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;reply_to=<?=$p['author_id']?>">(»)</a>
+              <a class="c_blue3" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;reply_to=<?=(int)$p['author_id']?>">(»)</a>
             <?php endif; ?>
             <span class="post_date nowrap"><?=$core->formatDate((int)$p['created_at'])?></span>
           </div>
@@ -110,23 +155,18 @@
             <span><?=$formattedContent?></span>
             <div class="small mt3 c_gray ovh">
               <?php if (empty($thread['is_closed']) && $canPost): ?>
-                <a class="c_gray" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;quote_post=<?=$p['id']?>">цит.</a>
+                <a class="c_gray" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;quote_post=<?=(int)$p['id']?>">цит.</a>
               <?php endif; ?>
               <?php if ($canEditThis): ?>
-                &nbsp;<a class="c_gray" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;edit_post=<?=$p['id']?>">ред.</a>
+                &nbsp;<a class="c_gray" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;edit_post=<?=(int)$p['id']?>">ред.</a>
               <?php endif; ?>
               <?php if ($canDelThis): ?>
-                &nbsp;<form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" class="ib">
-                  <?=\core\Security::csrfField()?>
-                  <input type="hidden" name="forum_action" value="delete_post">
-                  <input type="hidden" name="post_id" value="<?=$p['id']?>">
-                  <button type="submit" class="forum_inline_btn c_gray">уд.</button>
-                </form>
+                &nbsp;<a class="c_gray" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;confirm_delete_post=<?=(int)$p['id']?>">уд.</a>
               <?php endif; ?>
-              <form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" class="fr">
+              <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="fr inline_form">
                 <?=\core\Security::csrfField()?>
-                <input type="hidden" name="forum_action" value="react">
-                <input type="hidden" name="post_id" value="<?=$p['id']?>">
+                <input type="hidden" name="react_post" value="<?=(int)$p['id']?>">
+                <input type="hidden" name="emoji" value="heart">
                 <button type="submit" class="forum_inline_btn <?=!empty($p['user_liked']) ? 'c_red bold' : 'c_gray'?> tdn" title="Нравится">
                   <img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$p['likes_count'] > 0 ? (int)$p['likes_count'] : ''?>
                 </button>
@@ -145,7 +185,7 @@
 <?php if ($maxPage > 1): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <?= \core\Core::renderPagination($page_num, $maxPage, '/thread?id=' . $thread['id']) ?>
+      <?=\core\Core::renderPagination($page_num, $maxPage, '/thread?id=' . $tId)?>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
@@ -163,7 +203,7 @@
   </div>
 <?php endif; ?>
 
-<!-- REPLY FORM (1-TO-1 MPETS.MOBI) -->
+<!-- REPLY FORM -->
 <?php if (empty($thread['is_closed'])): ?>
   <?php if (!$canPost): ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
@@ -174,24 +214,22 @@
   <?php else: ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 small c_brown3">
-        BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы</a>
+        BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы и BB-коды</a>
       </div></div></div></div></div>
     </div>
 
     <div class="msg mrg_msg1 mt5 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-        <form action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" id="thread_message" method="POST">
+        <form action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" id="thread_message" method="POST">
           <?=\core\Security::csrfField()?>
-          <textarea class="thread_text" name="message_text" rows="5" required><?=htmlspecialchars($prefill)?></textarea>
-          <div class="ovh">
-            <div class="ib center" style="margin-left: 41px;">
-              <div class="bbtn_sm mt5 fl"><div class="br">
-                <input type="submit" value="Отправить">
-              </div></div>
-            </div>
-            <div class="mt5 mr10 fr">
-              <input type="submit" class="btn_preview" value="&nbsp;" name="preview" title="Предпросмотр">
-            </div>
+          <textarea class="thread_text" name="message_text" rows="5" required><?=\core\Security::escape($prefill)?></textarea>
+          <div class="form_actions_row">
+            <button type="submit" class="bbtn_submit compact">
+              <span class="bbtn"><span class="br"><span class="bc plr5">Отправить</span></span></span>
+            </button>
+            <button type="submit" name="preview" value="1" class="btn_link_submit c_brown3 font_13">
+              Предпросмотр
+            </button>
           </div>
         </form>
       </div></div></div></div></div>
@@ -207,8 +245,8 @@
 
 <div class="marea mt10" id="bottom"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
-    <a href="<?=$threadClubId > 0 ? ('/forum?club_id=' . $threadClubId . '&amp;section=' . $threadClubSection) : '/forum?parent_id=' . (int)$thread['category_id']?>" class="mb_ttl back">
-      <?=$threadClubId > 0 ? 'В форум клуба' : 'Назад к топикам'?>
+    <a href="<?=$threadClubId > 0 ? ('/forum?club_id=' . (int)$threadClubId . '&amp;section=' . (int)$threadClubSection) : '/forum?parent_id=' . (int)$thread['category_id']?>" class="mb_ttl back">
+      <span><?=$threadClubId > 0 ? 'В форум клуба' : 'Назад к темам'?></span>
     </a>
   </div></div></div>
 </div></div></div></div></div></div>

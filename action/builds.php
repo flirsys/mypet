@@ -10,7 +10,7 @@ if (!$club) {
   exit;
 }
 
-$page_title = 'Постройки клуба ' . htmlspecialchars($club['name']);
+$page_title = 'Постройки клуба ' . $club['name'];
 $flash = \core\Core::getFlash('builds');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
@@ -19,12 +19,13 @@ $userClub = $clubModel->getUserClub($myId);
 $isClubMember = ($userClub && (int)$userClub['id'] === (int)$club['id']);
 $canUpgrade = ($isClubMember && (int)$userClub['user_role'] >= \core\Club::ROLE_DEPUTY);
 
-if (isset($_GET['upgrade'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['upgrade_build']) || isset($_POST['upgrade']))) {
   if ($canUpgrade) {
-    $buildType = (int)$_GET['upgrade'];
-    if (\core\Security::verifyCsrfToken($_GET['csrf'] ?? null)) {
+    $buildType = (int)($_POST['upgrade_build'] ?? $_POST['upgrade'] ?? 0);
+    if (\core\Security::verifyCsrfToken()) {
       $res = $clubModel->upgradeBuild((int)$club['id'], $myId, $buildType);
       if (is_array($res) && !empty($res['success'])) {
+        \core\Core::clearRuntimeCaches();
         \core\Core::setFlash('builds', ['success' => 'Постройка успешно улучшена!']);
       } else {
         \core\Core::setFlash('builds', ['error' => is_string($res) ? $res : 'Ошибка при улучшении постройки.']);

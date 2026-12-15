@@ -34,20 +34,12 @@ class Security {
     return password_hash($password, PASSWORD_DEFAULT);
   }
 
-  public static function verifyPassword(string $password, string $storedHashOrPlain): bool {
-    if (password_verify($password, $storedHashOrPlain)) {
-      return true;
-    }
-    // Backward compatibility for existing plaintext passwords
-    return hash_equals($storedHashOrPlain, $password);
+  public static function verifyPassword(string $password, string $storedHash): bool {
+    return password_verify($password, $storedHash);
   }
 
-  public static function needsRehash(string $storedHashOrPlain): bool {
-    // If it's not a password_hash or uses old cost
-    if (!str_starts_with($storedHashOrPlain, '$2y$') && !str_starts_with($storedHashOrPlain, '$2a$')) {
-      return true;
-    }
-    return password_needs_rehash($storedHashOrPlain, PASSWORD_DEFAULT);
+  public static function needsRehash(string $storedHash): bool {
+    return password_needs_rehash($storedHash, PASSWORD_DEFAULT);
   }
 
   public static function setAuthCookie(string $name, string $value, int $expire = 0, string $path = '/'): void {

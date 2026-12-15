@@ -16,7 +16,7 @@ if ($clubId > 0) {
     exit;
   }
   $isClubChat = true;
-  $page_title = 'Чат клуба "' . htmlspecialchars($club['name']) . '"';
+  $page_title = 'Чат клуба «' . $club['name'] . '»';
   $core->setG($core->user, 'settings', 'club_chat_read', time());
 } else {
   $page_title = 'Игровой чат';
@@ -50,6 +50,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message_text']) && $c
       $core->set($id, 'ban_time', $time);
       $mess->send(0, $id, 'Вы были заблокированы за флуд в чате до ' . $core->formatDate($time));
       $chat->send(0, 'Игрок @id' . $id . ' был заблокирован за флуд до ' . $core->formatDate($time), -1, 0);
+      header('Location: ' . $chatBaseUrl);
+      exit;
     } else {
       $for = $to_user ? (int)$to_user['id'] : null;
       $res = $chat->send($id, $text, $for, $clubId);

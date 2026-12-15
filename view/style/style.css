@@ -295,7 +295,9 @@ img{vertical-align:bottom;}
 .mbtn.orange{background-position:0 -60px}
 .mbtn.orange .mb_r{background-position:100% -90px;}
 .mbtn.orange .mb_c{background-position:0 -30px;}
-.mbtn .main{background-image:url(/view/img/ico20-home2.png?v=2);}
+.mbtn .main,
+.mbtn .home{background-image:url(/view/img/ico20-home2.png?v=2);}
+.mbtn .pet{background-image:url(/view/image/avatar_icon.png?v=2);background-size:20px 20px;}
 .mbtn .club{background-image:url(/view/img/ico20-club-min.png?v=2);}
 .mbtn .post{background-image:url(/view/img/icons/mail.png?v=2);}
 .mbtn .slots{background-image:url(/view/img/ico20-slots.png?v=2);}
@@ -1027,10 +1029,14 @@ textarea.send_message{width: 95%; margin-top: 2px; font-size: small;}
 div.send_message{width: 95%; margin: 0px 5px; font-size: small;}
 
 span.empty_change{min-height: 20px;height: 20px;display: block;}
-span.warning{color: #ff0000;}
+.warning,
+.lplate.warning,
+.lplate.warning .wr_c3{color: #ff0000 !important;}
 span.green_dark{color: #017801;}
 div.green_dark{color: #017801;}
-span.succes{color: #017801;}
+.succes,
+.lplate.succes,
+.lplate.succes .wr_c3{color: #017801 !important;}
 a.payment{font-size: 16px;font-weight: bold;color: #017801;}
 a.sms{font-weight: bold;color: #017801;}
 a.sms_info{color: #017801;}
@@ -1043,7 +1049,6 @@ ul, li{list-style: square;margin: 0 0 0 10px;padding: 1px;}
 
 span.light_blue{color: #9D4F10;}
 span.light_blue_b{color: #19a2a2; font-weight: bold;}
-div.succes{color: #017801;}
 
 span.nowrap{white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 2px;}
 span.nowrap.center{display: flex; justify-content: center; width: 100%;}
@@ -1269,30 +1274,34 @@ a.va2{text-decoration: underline !important;}
 .bb_medium{font-size: small;}
 .bb_large{font-size: 15px;}
 
-.post_lint2{overflow: hidden;}
+.post_lint2{
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	overflow: hidden;
+}
 .post_lint2 .pl_cont{
+	flex: 1;
+	min-width: 0;
 	text-align: left;
 	white-space: nowrap;
 	overflow: hidden;
-	margin-right: 80px;
+	text-overflow: ellipsis;
 }
 .post_lint2 a.mw{
-	min-width: 300px;
-	display: inline-block;
+	display: inline;
+	max-width: 100%;
 }
 .post_lint2 .pl_date{
-  text-align: right;
-  color: #999999;
-  font-size: 12px;
-  text-decoration: none;
-  position: absolute;
-  right: 0px;
-  top: 5px;
+	flex-shrink: 0;
+	text-align: right;
+	color: #999999;
+	font-size: 12px;
+	text-decoration: none;
 }
 .post_lint2 .pl_hide{
-	text-align: right;
-	margin-top: -18px;
-	margin-right: 80px;
+	display: none;
 }
 
 .c-block{
@@ -1390,24 +1399,6 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
 	margin-bottom: 5px;
 }
 .charm_log .log_item{margin-bottom: 4px;}
-.charm_battle_item{overflow: hidden;}
-.charm_battle_item .c_ava{
-	float: left;
-	padding: 0px 0px 0px 5px;
-}
-.charm_battle_item .c_ava img{height: 70px;}
-.charm_battle_item .c_content{
-	margin-left: 70px;
-	margin-right: 10px;
-	text-align: left;
-}
-
-.charm_battle_item .charm_btn_cont{
-	width: 45%; float: left; text-align: center;
-}
-.charm_battle_item .fl{
-	float: left !important;
-}
 .prg .rate.charm .rr{background-position: 0 -12px;}
 .prg .rate.charm_blue {background-position: 0 -30px;}
 .prg .rate.charm_blue .rl {background-position: 0 -30px;}
@@ -1560,14 +1551,19 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
   height: auto;
 }
 .charm_battle_item .c_content {
-  flex-grow: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
 }
 .omin_charm_btns {
   display: flex;
   gap: 8px;
 }
 .charm_btn_cont {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  float: none;
+  width: auto;
 }
 .charm_btn_cont .bbtn,
 .charm_btn_cont .bbtn_red {
@@ -1575,11 +1571,19 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
   width: 100%;
   text-align: center;
 }
-.rate.charm {
-  background: #39a6e0;
+.rate.charm,
+.rate.charm .rr,
+.rate.charm .rl {
+  background-image: none;
+  background-color: #39a6e0;
+  border-radius: 3px;
 }
-.rate.charm_orange {
-  background: #f77a1e;
+.rate.charm_orange,
+.rate.charm_orange .rr,
+.rate.charm_orange .rl {
+  background-image: none;
+  background-color: #f77a1e;
+  border-radius: 3px;
 }
 .charm_list {
   width: 100%;
@@ -1604,8 +1608,9 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
   font-weight: bold;
   color: #2b7a0b;
 }
-.w40 {
+.charm_list .w40 {
   display: inline-block;
+  width: auto;
   min-width: 40px;
   text-align: right;
 }
@@ -1949,6 +1954,12 @@ select:focus {
   height: 29px;
   padding: 0 10px 0 33px;
   line-height: 29px;
+}
+.mbtn .mb_ttl > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mbtn .mb_ttl img.price_img {
   top: 0;
@@ -2542,4 +2553,198 @@ button.bbtn_submit:active .bbtn {
 .prof_online_dot {
   color: #017801;
   font-weight: bold;
+}
+
+/* Pure-HTML POST + CSRF form & button helpers (zero JS, native aesthetic) */
+.inline_form {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+.block_form {
+  display: block;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+button.btn_link_submit {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  display: inline;
+  line-height: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button.btn_link_submit.tdn {
+  text-decoration: none;
+}
+button.mbtn_submit {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button.mbtn_submit .mb_ttl {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 -6px;
+  width: calc(100% + 12px);
+}
+button.bbtn_submit .bbtn_red {
+  display: inline-block;
+  min-width: 140px;
+}
+button.bbtn_submit.compact .bbtn,
+button.bbtn_submit.compact .bbtn_red {
+  min-width: 0;
+}
+button.bbtn_submit.full_w,
+button.bbtn_submit.full_w .bbtn,
+button.bbtn_submit.full_w .bbtn_red {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.ui_row_act button.bbtn_submit .bbtn_red {
+  min-width: 0;
+  margin: 0;
+}
+.confirm_actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.form_actions_row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.food_play_grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.food_play_card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: 2px solid #E99D53;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.food_play_card img {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+.tlist td.best_name {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bbcode_table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+  margin-top: 6px;
+}
+.bbcode_table th,
+.bbcode_table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.15);
+  vertical-align: top;
+}
+.bbcode_table th {
+  color: #b14700;
+  font-weight: bold;
+}
+.bbcode_table code {
+  background: rgba(249, 223, 165, 0.55);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: #550000;
+}
+.marea_empty {
+  padding: 10px;
+  text-align: center;
+  color: #7c4a16;
+  font-size: 13px;
+}
+.marathon_banner_title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #D57120;
+}
+.marathon_banner_sub {
+  font-weight: bold;
+}
+.race_track_row {
+  position: relative;
+}
+.traces .hprg .pback {
+  position: relative;
+}
+.collection_parts_grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.collection_part_slot {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 48px;
+}
+.collection_part_slot .collection_item {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+.collection_part_slot .collection_count {
+  color: #eeeeee;
+  display: block;
+  width: 18px;
+  height: 18px;
+  position: absolute;
+  left: 28px;
+  top: 30px;
+  padding: 1px 2px 0 0;
+  background: url('/view/image/icons/circle.png?v=2') 0 0 no-repeat;
+  font-size: 13px;
+  text-align: center;
+}
+.post_btn_top.muted {
+  opacity: 0.45;
 }

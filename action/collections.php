@@ -2,12 +2,16 @@
 $collModel = new \core\Collection();
 $myId = (int)($core->user['id'] ?? 0);
 
-$page_title = 'Мои Коллекции';
+[$targetUser, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+$targetId = (int)$targetUser['id'];
+$isOther = !$_my && $targetId !== $myId;
+
+$page_title = $isOther ? ('Коллекции — ' . $targetUser['name']) : 'Мои Коллекции';
 $flash = \core\Core::getFlash('collections');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
-if (isset($_GET['collect'])) {
+if (!$isOther && isset($_GET['collect'])) {
   $cid = (int)$_GET['collect'];
   $res = $collModel->assembleCollection($myId, $cid);
   if (is_array($res) && !empty($res['success'])) {
@@ -19,4 +23,4 @@ if (isset($_GET['collect'])) {
   exit;
 }
 
-$collections = $collModel->getUserCollections($myId);
+$collections = $collModel->getUserCollections($targetId);

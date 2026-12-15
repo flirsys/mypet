@@ -1,113 +1,133 @@
-<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Обменник Коллекций</div></div></div>
+<?php
+  $ccFlashOk = $_SESSION['flash_ok'] ?? null;
+  $ccFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $okMsg = !empty($success) ? $success : $ccFlashOk;
+  $errMsg = !empty($error) ? $error : $ccFlashErr;
+  $fromClub = (($_GET['back'] ?? '') === 'club');
+  $backHref = $fromClub ? '/club' : '/collections';
+  $backLabel = $fromClub ? 'Назад в клуб' : 'Назад в коллекции';
+?>
+<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Обменник коллекций</div></div></div>
 
-<?php if (!empty($success)): ?>
-  <div class="msg mrg_msg1 mt10 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr succes font_14 p5">
-      <?=htmlspecialchars($success)?>
-    </div></div></div></div></div>
+<?php if (!empty($okMsg)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+      <?=\core\Security::escape($okMsg)?>
+    </div></div></div>
   </div>
 <?php endif; ?>
 
-<?php if (!empty($error)): ?>
-  <div class="msg mrg_msg1 mt10 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr warning font_14 p5">
-      <?=htmlspecialchars($error)?>
-    </div></div></div></div></div>
+<?php if (!empty($errMsg)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+      <?=\core\Security::escape($errMsg)?>
+    </div></div></div>
   </div>
 <?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
-	<div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="text_jewel">
-      <span class="span1">
-        <div class="cntr mt3 mb7 bold">Мое предложение</div>
-        <span class="c_brown3 font_14">
-          <div class="center">
-            <?php if ($myOffer): ?>
-              <?php
-                $wDef = \core\Collection::$definitions[$myOffer['want_coll']];
-                $gDef = \core\Collection::$definitions[$myOffer['give_coll']];
-              ?>
-              <div class="mb3">Хочу получить: <span class="bold green_dark"><?=$wDef['parts'][$myOffer['want_part']]?></span> (<?=$wDef['name']?>)</div>
-              <div class="mb3 mt5">Отдам взамен: <span class="bold orange_dark2"><?=$gDef['parts'][$myOffer['give_part']]?></span> (<?=$gDef['name']?>)</div>
-              <div class="mt10">
-                <a href="/collection_changer?cancel=<?=$myOffer['id']?>" class="bbtn_red"><span class="br"><span class="bc">Отменить предложение</span></span></a>
-              </div>
-            <?php else: ?>
-              <div class="mb3">Хочу получить (<a class="ib changer_link" href="/collection_changer_select?type=0">Выбрать</a>)</div>
-              <?php if (!empty($wantCol) && !empty($wantPart)): ?>
-                <span class="green_dark bold"><?=\core\Collection::$definitions[$wantCol]['parts'][$wantPart]?> (<?=\core\Collection::$definitions[$wantCol]['name']?>)</span>
-              <?php else: ?>
-                <span class="c_gray4"><span class="gray_color">Ничего не выбрано</span></span>
-              <?php endif; ?><br>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_14">
+    <div class="mt3 mb7 bold font_15">Моё предложение</div>
+    <?php if ($myOffer): ?>
+      <?php
+        $wDef = \core\Collection::$definitions[$myOffer['want_coll']];
+        $gDef = \core\Collection::$definitions[$myOffer['give_coll']];
+      ?>
+      <div class="mb3">Хочу получить: <span class="bold green_dark"><?=\core\Security::escape($wDef['parts'][$myOffer['want_part']])?></span> (<?=\core\Security::escape($wDef['name'])?>)</div>
+      <div class="mb3 mt5">Отдам взамен: <span class="bold orange_dark2"><?=\core\Security::escape($gDef['parts'][$myOffer['give_part']])?></span> (<?=\core\Security::escape($gDef['name'])?>)</div>
+      <div class="mt10">
+        <form method="POST" action="/collection_changer<?=$fromClub ? '?back=club' : ''?>" class="inline_form">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="cancel_trade" value="<?=(int)$myOffer['id']?>">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn_red"><span class="br"><span class="bc plr5">Отменить предложение</span></span></span>
+          </button>
+        </form>
+      </div>
+    <?php else: ?>
+      <div class="mb3">Хочу получить (<a class="ib darkgreen_link" href="/collection_changer_select?type=0">Выбрать</a>)</div>
+      <?php if (!empty($wantCol) && !empty($wantPart)): ?>
+        <div class="green_dark bold"><?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['parts'][$wantPart])?> (<?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['name'])?>)</div>
+      <?php else: ?>
+        <div class="c_gray">Ничего не выбрано</div>
+      <?php endif; ?>
 
-              <div class="mb3 mt5">Отдам взамен (<a class="ib changer_link" href="/collection_changer_select?type=1">Выбрать</a>)</div>
-              <?php if (!empty($giveCol) && !empty($givePart)): ?>
-                <span class="orange_dark2 bold"><?=\core\Collection::$definitions[$giveCol]['parts'][$givePart]?> (<?=\core\Collection::$definitions[$giveCol]['name']?>)</span>
-              <?php else: ?>
-                <span class="c_gray4"><span class="gray_color">Ничего не выбрано</span></span>
-              <?php endif; ?>
+      <div class="mb3 mt5">Отдам взамен (<a class="ib darkgreen_link" href="/collection_changer_select?type=1">Выбрать</a>)</div>
+      <?php if (!empty($giveCol) && !empty($givePart)): ?>
+        <div class="orange_dark2 bold"><?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['parts'][$givePart])?> (<?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['name'])?>)</div>
+      <?php else: ?>
+        <div class="c_gray">Ничего не выбрано</div>
+      <?php endif; ?>
 
-              <?php if (!empty($wantCol) && !empty($wantPart) && !empty($giveCol) && !empty($givePart)): ?>
-                <form action="/collection_changer" method="POST" class="mt10">
-                  <input type="hidden" name="create_offer" value="1">
-                  <div class="bbtn_sm ib"><div class="br"><input type="submit" value="Разместить предложение"></div></div>
-                </form>
-              <?php endif; ?>
-            <?php endif; ?>
-          </div>
-        </span>
-      </span>
-    </div>
-	</div></div></div></div></div>
+      <?php if (!empty($wantCol) && !empty($wantPart) && !empty($giveCol) && !empty($givePart)): ?>
+        <form action="/collection_changer<?=$fromClub ? '?back=club' : ''?>" method="POST" class="mt10">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="create_trade" value="1">
+          <input type="hidden" name="create_offer" value="1">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Разместить предложение</span></span></span>
+          </button>
+        </form>
+      <?php endif; ?>
+    <?php endif; ?>
+  </div></div></div></div></div>
 </div>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
-	<div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="text_jewel">
-      <span class="span1">
-        <span class="font_14">
-          <div class="cntr mt3 mb7 font_17 bold">Доступные предложения</div>
-          <?php if (empty($otherOffers)): ?>
-            <div class="c_gray cntr"><span class="gray_color">В клубе пока нет активных предложений обмена</span></div>
-          <?php else: ?>
-            <?php foreach ($otherOffers as $off): ?>
-              <?php
-                $wDef = \core\Collection::$definitions[$off['want_coll']];
-                $gDef = \core\Collection::$definitions[$off['give_coll']];
-                // Check if viewer has the wanted part
-                $viewerHasPart = ($collModel->getCollection($myId, $off['want_coll'])['parts'][$off['want_part']]['count'] ?? 0) > 0;
-              ?>
-              <div class="pb5 pt5 mb5 font_14" style="border-bottom: 1px dotted #8b5a2b;">
-                <a href="/view_profile?pet_id=<?=$off['user_id']?>" class="bold orange_dark2"><?=htmlspecialchars($off['user_name'])?></a>:<br>
-                Хочет: <span class="green_dark bold"><?=$wDef['parts'][$off['want_part']]?></span><br>
-                Отдает: <span class="orange_dark2 bold"><?=$gDef['parts'][$off['give_part']]?></span><br>
-                <?php if ($viewerHasPart): ?>
-                  <div class="mt5">
-                    <a href="/collection_changer?accept=<?=$off['id']?>" class="bbtn"><span class="br"><span class="bc">Обменять (пошлина 10 <img src="/view/image/icons/coin.png" class="price_img" alt="">)</span></span></a>
-                  </div>
-                <?php else: ?>
-                  <span class="c_gray font_12">У вас нет нужной части</span>
-                <?php endif; ?>
-              </div>
-            <?php endforeach; ?>
-          <?php endif; ?>
-        </span>
-      </span>
-    </div>
-	</div></div></div></div></div>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
+    <div class="cntr mt3 mb7 font_15 bold">Доступные предложения</div>
+    <?php if (empty($otherOffers)): ?>
+      <div class="marea_empty">В клубе пока нет активных предложений обмена</div>
+    <?php else: ?>
+      <?php foreach ($otherOffers as $idx => $off): ?>
+        <?php
+          $wDef = \core\Collection::$definitions[$off['want_coll']];
+          $gDef = \core\Collection::$definitions[$off['give_coll']];
+          $viewerHasPart = ($collModel->getCollection($myId, $off['want_coll'])['parts'][$off['want_part']]['count'] ?? 0) > 0;
+        ?>
+        <?php if ($idx > 0): ?><div class="hr mar4tb"></div><?php endif; ?>
+        <div class="ui_row">
+          <div class="ui_row_body">
+            <div class="ui_row_title">
+              <a href="/view_profile?pet_id=<?=(int)$off['user_id']?>" class="orange_dark2"><?=\core\Security::escape($off['user_name'])?></a>
+            </div>
+            <div class="ui_row_sub">
+              Хочет: <span class="green_dark bold"><?=\core\Security::escape($wDef['parts'][$off['want_part']])?></span><br>
+              Отдаёт: <span class="orange_dark2 bold"><?=\core\Security::escape($gDef['parts'][$off['give_part']])?></span>
+            </div>
+          </div>
+          <div class="ui_row_act">
+            <?php if ($viewerHasPart): ?>
+              <form method="POST" action="/collection_changer<?=$fromClub ? '?back=club' : ''?>" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="accept_trade" value="<?=(int)$off['id']?>">
+                <button type="submit" class="bbtn_submit compact">
+                  <span class="bbtn"><span class="br"><span class="bc">Обменять <img src="/view/image/icons/coin.png" class="price_img" alt="">10</span></span></span>
+                </button>
+              </form>
+            <?php else: ?>
+              <span class="c_gray font_12">Нет нужной части</span>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endforeach; ?>
+    <?php endif; ?>
+  </div></div></div></div></div>
 </div>
 
 <div class="msg mrg_msg1 mt10 c_brown3">
-	<div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left">
-		<ul>
-      <li>Можно обмениваться частями коллекций с другими игроками вашего клуба</li>
-      <li>Обмен идет один к одному</li>
-      <li>При обмене с каждого игрока взимается пошлина <img src="/view/image/icons/coin.png" class="price_img">10 монет</li>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left font_12">
+    <ul>
+      <li>Можно обмениваться частями коллекций с другими игроками вашего клуба.</li>
+      <li>Обмен идёт один к одному.</li>
+      <li>При обмене с каждого игрока взимается пошлина <img src="/view/image/icons/coin.png" class="price_img" alt="">10 монет.</li>
     </ul>
   </div></div></div></div></div>
 </div>
 
-<div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-  <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club" class="mb_ttl back">Назад в клуб</a></div></div></div>
-</div></div></div></div></div>
+<div class="marea mt10">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="<?=$backHref?>" class="mb_ttl back"><span><?=$backLabel?></span></a></div></div></div>
+  </div></div></div></div></div>
+</div>

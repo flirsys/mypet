@@ -1,13 +1,27 @@
+<?php
+  $payFlashOk = $_SESSION['flash_ok'] ?? null;
+  $payFlashErr = $_SESSION['flash_err'] ?? null;
+  unset($_SESSION['flash_ok'], $_SESSION['flash_err']);
+  $payErrText = isset($error) && $error ? $error : $payFlashErr;
+?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><?=htmlspecialchars($name)?></div>
+    <div class="tc"><?=\core\Security::escape($name)?></div>
   </div>
 </div>
 
-<?php if (isset($error)): ?>
-  <div class="lplate mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
-      <span class="warning"><?=htmlspecialchars($error)?></span>
+<?php if (!empty($payErrText)): ?>
+  <div class="lplate warning mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($payErrText)?>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
+<?php if (!empty($payFlashOk)): ?>
+  <div class="lplate succes mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
+      <?=\core\Security::escape($payFlashOk)?>
     </div></div></div>
   </div>
 <?php endif; ?>
@@ -31,9 +45,13 @@
             </div>
           </div>
           <div class="ui_row_act">
-            <a href="/paylist?type=heart&amp;buy=<?=$packId?>" class="bbtn">
-              <span class="br"><span class="bc">Купить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$pack['coins']?></span></span>
-            </a>
+            <form method="POST" action="/paylist?type=heart" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="buy_hearts" value="<?=$packId?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn"><span class="br"><span class="bc">Купить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$pack['coins']?></span></span></span>
+              </button>
+            </form>
           </div>
         </div>
       </div></div></div></div></div>
@@ -54,14 +72,18 @@
         <?php if ($rem_coins <= 0): ?>
           На выставке сегодня больше нет <img src="/view/image/icons/coin.png" class="price_img" alt=""> монет
         <?php else: ?>
-          Сегодня на Выставке осталось ещё <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$rem_coins?></b> монет
+          Сегодня на Выставке осталось ещё <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=(int)$rem_coins?></b> <?=\core\Core::numWord((int)$rem_coins, 'монета', 'монеты', 'монет')?>
         <?php endif; ?>
       </div>
       <?php if ($rem_coins > 0): ?>
         <div class="cntr">
-          <a href="/paylist?type=coin&amp;get" class="bbtn mt5 mb5">
-            <span class="br"><span class="bc">Получить за <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$price?></span></span>
-          </a>
+          <form method="POST" action="/paylist?type=coin" class="inline_form">
+            <?=\core\Security::csrfField()?>
+            <input type="hidden" name="buy_coins" value="1">
+            <button type="submit" class="bbtn_submit compact">
+              <span class="bbtn mt5 mb5"><span class="br"><span class="bc">Получить за <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$price?></span></span></span>
+            </button>
+          </form>
         </div>
       <?php endif; ?>
     </div></div></div></div></div>
@@ -89,7 +111,7 @@
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/<?=$back?>" class="mb_ttl back">Назад</a>
+      <a href="/<?=\core\Security::escape($back)?>" class="mb_ttl back"><span>Назад</span></a>
     </div></div></div>
   </div></div></div></div></div>
 </div>

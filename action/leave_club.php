@@ -19,12 +19,17 @@ if (!$member) {
 $page_title = 'Покинуть клуб';
 $error = false;
 
-if (isset($_POST['confirm']) || (isset($_GET['confirm']) && $_GET['confirm'] == '1')) {
-  $res = $clubModel->leaveClub((int)$club['id'], $myId);
-  if (is_array($res) && !empty($res['success'])) {
-    header('Location: /club');
-    exit;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm'])) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $error = 'Недействительный токен запроса.';
   } else {
-    $error = is_string($res) ? $res : 'Ошибка при выходе из клуба.';
+    $res = $clubModel->leaveClub((int)$club['id'], $myId);
+    if (is_array($res) && !empty($res['success'])) {
+      $_SESSION['club_notice'] = 'Вы покинули клуб.';
+      header('Location: /club');
+      exit;
+    } else {
+      $error = is_string($res) ? $res : 'Ошибка при выходе из клуба.';
+    }
   }
 }

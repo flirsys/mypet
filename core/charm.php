@@ -63,12 +63,30 @@ class Charm {
       return 'Награда уже получена сегодня.';
     }
 
-    $this->db->prepare("UPDATE user_charm SET reward_claimed = 1 WHERE user_id = :uid")
-      ->execute([':uid' => $userId]);
+    $claimed = DB::transaction(function (PDO $pdo) use ($userId) {
+      $stmt = $pdo->prepare("
+        UPDATE user_charm
+        SET reward_claimed = 1
+        WHERE user_id = :uid AND games_today >= 2 AND reward_claimed = 0
+      ");
+      $stmt->execute([':uid' => $userId]);
+      if ($stmt->rowCount() <= 0) {
+        return false;
+      }
 
-    $core = new Core();
-    $core->add($userId, 'coin', 5);
-    $core->add($userId, 'exp', 100);
+      $core = new Core();
+      $core->add($userId, 'coin', 5);
+      $core->add($userId, 'exp', 100);
+      return true;
+    });
+
+    if (!$claimed) {
+      $fresh = $this->getUserCharm($userId);
+      if ((int)$fresh['games_today'] < 2) {
+        return 'Задание еще не выполнено. Проведите 2 игры в снежки.';
+      }
+      return 'Награда уже получена сегодня.';
+    }
 
     return ['success' => true, 'coin' => 5, 'exp' => 100];
   }
@@ -182,12 +200,12 @@ class Charm {
     // Supplement with balanced bots around player's beauty & rating
     if (count($opponents) < $needed) {
       $fallbackPool = [
-        ['name' => 'Nastya_boots', 'pet' => 14],
+        ['name' => 'Nastya_boots', 'pet' => 13],
         ['name' => 'tutturu', 'pet' => 9],
         ['name' => 'звезда лорд', 'pet' => 7],
         ['name' => 'муся813', 'pet' => 1],
         ['name' => 'SnowTiger', 'pet' => 3],
-        ['name' => 'Blizzard', 'pet' => 2],
+        ['name' => 'Blizzard', 'pet' => 6],
         ['name' => 'Пломбир', 'pet' => 1],
         ['name' => 'Буран', 'pet' => 12],
       ];
@@ -210,6 +228,16 @@ class Charm {
     }
 
     return $opponents;
+  }
+
+  private function renderParticipantLabel(array $participant, string $colorStyle = ''): string {
+    $safeName = Security::escape((string)($participant['name'] ?? 'Питомец'));
+    $styleAttr = $colorStyle !== '' ? ' style="color: ' . $colorStyle . '"' : '';
+    if ((int)($participant['id'] ?? 0) > 0) {
+      $uid = (int)$participant['id'];
+      return '<a href="/view_profile?pet_id=' . $uid . '" class="td_no"' . $styleAttr . '>' . $safeName . '</a>';
+    }
+    return '<span' . $styleAttr . '>' . $safeName . '</span>';
   }
 
   public function doRound(array &$battle, string $playerAction): void {
@@ -242,21 +270,22 @@ class Charm {
         $target['shield'] -= $dmg;
         $target['last_damage'] = $dmg;
 
-        $targetUrl = $target['id'] > 0 ? "/view_profile?pet_id={$target['id']}" : "#";
+        $targetLabel = $this->renderParticipantLabel($target);
         $battle['log'][] = [
           'type' => 'hit',
           'color' => '#2b7a0b',
-          'text' => "Вы бросили в <a href=\"{$targetUrl}\" class=\"td_no\">{$target['name']}</a> снежком на {$dmg}"
+          'text' => "Вы бросили в {$targetLabel} снежком на {$dmg}"
         ];
 
         if ($target['shield'] <= 0) {
           $target['shield'] = 0;
           $target['alive'] = false;
           $player['kills']++;
+          $targetKoLabel = $this->renderParticipantLabel($target, '#0F64C3');
           $battle['log'][] = [
             'type' => 'knockout',
             'color' => '#0F64C3',
-            'text' => "Вы выбили <a href=\"{$targetUrl}\" class=\"td_no\" style=\"color: #0F64C3\">{$target['name']}</a>"
+            'text' => "Вы выбили {$targetKoLabel}"
           ];
           $this->cycleTarget($battle);
         }
@@ -297,14 +326,15 @@ class Charm {
       $baseDmg = 35 + (int)round(($bot['beauty'] / 7) * 3 * 0.11);
       $dmg = max(10, (int)round($baseDmg * mt_rand(85, 115) / 100));
 
-      $botUrl = $bot['id'] > 0 ? "/view_profile?pet_id={$bot['id']}" : "#";
-      $botTargetUrl = $botTarget['id'] > 0 ? "/view_profile?pet_id={$botTarget['id']}" : "#";
+      $botLabel = $this->renderParticipantLabel($bot);
+      $safeBotName = Security::escape((string)($bot['name'] ?? 'Питомец'));
+      $safeBotTargetName = Security::escape((string)($botTarget['name'] ?? 'Питомец'));
 
       if ($botTargetIdx === 0 && $effectiveDodge && mt_rand(1, 100) <= $dodgeChance) {
         $battle['log'][] = [
           'type' => 'miss',
           'color' => '#2b7a0b',
-          'text' => "<a href=\"{$botUrl}\" class=\"td_no\">{$bot['name']}</a> бросила в Вас снежком, но Вы увернулись!"
+          'text' => "{$botLabel} бросил(а) в Вас снежком, но Вы увернулись!"
         ];
         continue;
       }
@@ -313,16 +343,17 @@ class Charm {
       $botTarget['last_damage'] = $dmg;
 
       if ($botTargetIdx === 0) {
+        $botRedLabel = $this->renderParticipantLabel($bot, '#F00');
         $battle['log'][] = [
           'type' => 'incoming',
           'color' => '#F00',
-          'text' => "<a href=\"{$botUrl}\" class=\"td_no\" style=\"color: #F00\">{$bot['name']}</a> бросила в <a href=\"/profile\" class=\"td_no\" style=\"color: #F00\">Вас</a> снежком на {$dmg}"
+          'text' => "{$botRedLabel} бросил(а) в <a href=\"/profile\" class=\"td_no\" style=\"color: #F00\">Вас</a> снежком на {$dmg}"
         ];
       } else {
         $battle['log'][] = [
           'type' => 'hit',
           'color' => '#666',
-          'text' => "{$bot['name']} попала в {$botTarget['name']} на {$dmg}"
+          'text' => "{$safeBotName} попал(а) в {$safeBotTargetName} на {$dmg}"
         ];
       }
 
@@ -330,10 +361,12 @@ class Charm {
         $botTarget['shield'] = 0;
         $botTarget['alive'] = false;
         $bot['kills']++;
+        $botKoLabel = $this->renderParticipantLabel($bot, '#0F64C3');
+        $targetKoLabel = $this->renderParticipantLabel($botTarget, '#0F64C3');
         $battle['log'][] = [
           'type' => 'knockout',
           'color' => '#0F64C3',
-          'text' => "<a href=\"{$botUrl}\" class=\"td_no\" style=\"color: #0F64C3\">{$bot['name']}</a> выбила <a href=\"{$botTargetUrl}\" class=\"td_no\" style=\"color: #0F64C3\">{$botTarget['name']}</a>"
+          'text' => "{$botKoLabel} выбил(а) {$targetKoLabel}"
         ];
         if ($botTargetIdx === $battle['target_index']) {
           $this->cycleTarget($battle);
@@ -444,15 +477,17 @@ class Charm {
 
     $newPlayerRating = $results[0]['new_rating'];
 
-    $this->db->prepare("
-      UPDATE user_charm
-      SET rating = :rating, games_today = games_today + 1, games_total = games_total + 1
-      WHERE user_id = :uid
-    ")->execute([':rating' => $newPlayerRating, ':uid' => $userId]);
+    DB::transaction(function (PDO $pdo) use ($newPlayerRating, $userId, $totalHearts) {
+      $pdo->prepare("
+        UPDATE user_charm
+        SET rating = :rating, games_today = games_today + 1, games_total = games_total + 1
+        WHERE user_id = :uid
+      ")->execute([':rating' => $newPlayerRating, ':uid' => $userId]);
 
-    if ($totalHearts > 0) {
-      $core = new Core();
-      $core->add($userId, 'heart', $totalHearts);
-    }
+      if ($totalHearts > 0) {
+        $core = new Core();
+        $core->add($userId, 'heart', $totalHearts);
+      }
+    });
   }
 }

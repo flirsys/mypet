@@ -10,7 +10,7 @@ if (!$task) {
   exit;
 }
 
-$page_title = htmlspecialchars($task['title']);
+$page_title = $task['title'];
 
 // Handle reward claiming with CSRF + PRG
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['claim'])) {

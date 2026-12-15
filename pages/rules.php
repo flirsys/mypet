@@ -5,7 +5,7 @@
 </div>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left font_13 inform_text" style="padding: 8px 10px;">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left font_13 inform_text">
     <div>
       На форуме и в чате действуют обычные правила вежливости. Форум и чат — публичное пространство, официальный язык общения — русский.
     </div>

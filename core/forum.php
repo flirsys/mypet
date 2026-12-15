@@ -301,7 +301,8 @@ class Forum {
       return ['success' => true, 'thread_id' => $threadId];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при создании темы: ' . $e->getMessage();
+      error_log('Forum::createThread failed: ' . $e->getMessage());
+      return 'Ошибка при создании темы.';
     }
   }
 
@@ -344,11 +345,30 @@ class Forum {
     ];
   }
 
-  public function votePoll(int $pollId, int $userId, int $optionIndex): array|string {
+  private function canUserAccessThread(array $thread, int $userId): bool {
+    $clubId = (int)($thread['club_id'] ?? 0);
+    if ($clubId <= 0) {
+      return true;
+    }
+    $section = max(1, min(3, (int)($thread['category_id'] ?: self::CLUB_SEC_PUBLIC)));
+    return $this->canAccessClubSection($clubId, $section, $userId);
+  }
+
+  public function votePoll(int $pollId, int $userId, int $optionIndex, int $expectedThreadId = 0): array|string {
     $stmt = $this->db->prepare("SELECT * FROM forum_polls WHERE id = :pid LIMIT 1");
     $stmt->execute([':pid' => $pollId]);
     $poll = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$poll) return 'Опрос не найден.';
+
+    if ($expectedThreadId > 0 && (int)$poll['thread_id'] !== $expectedThreadId) {
+      return 'Опрос не относится к этой теме.';
+    }
+
+    $thread = $this->getThread((int)$poll['thread_id']);
+    if (!$thread) return 'Тема не найдена.';
+    if (!$this->canUserAccessThread($thread, $userId)) {
+      return 'Нет доступа к этому разделу форума.';
+    }
 
     $options = json_decode($poll['options'], true) ?: [];
     if (!isset($options[$optionIndex])) return 'Неверный вариант ответа.';
@@ -365,7 +385,7 @@ class Forum {
   public function getPosts(int $threadId, int $page = 1, int $perPage = 10, int $currentUserId = 0): array {
     $offset = max(0, ($page - 1) * $perPage);
     $stmt = $this->db->prepare("
-      SELECT fp.*, u.name as author_name, u.pet as author_pet, u.online_time as author_online_time, u.level as author_level,
+      SELECT fp.*, u.name as author_name, u.pet as author_pet, u.online_time as author_online_time, u.settings as author_settings, u.level as author_level,
         (SELECT COUNT(*) FROM forum_post_reactions WHERE post_id = fp.id) as likes_count,
         (SELECT COUNT(*) FROM forum_post_reactions WHERE post_id = fp.id AND user_id = :cur_uid) as user_liked
       FROM forum_posts fp
@@ -408,6 +428,7 @@ class Forum {
 
     $thread = $this->getThread($threadId);
     if (!$thread) return 'Тема не найдена.';
+    if (!$this->canUserAccessThread($thread, $authorId)) return 'Нет доступа к этому разделу форума.';
     if (!empty($thread['is_closed'])) return 'Эта тема закрыта для ответов.';
 
     $time = time();
@@ -433,12 +454,22 @@ class Forum {
       return ['success' => true];
     } catch (\Throwable $e) {
       $this->db->rollBack();
-      return 'Ошибка при отправке сообщения: ' . $e->getMessage();
+      error_log('Forum::addPost failed: ' . $e->getMessage());
+      return 'Ошибка при отправке сообщения.';
     }
   }
 
-  public function toggleReaction(int $postId, int $userId): bool {
+  public function toggleReaction(int $postId, int $userId, int $expectedThreadId = 0): bool {
     if ($postId <= 0 || $userId <= 0) return false;
+    $post = $this->getPost($postId);
+    if (!$post) return false;
+    if ($expectedThreadId > 0 && (int)$post['thread_id'] !== $expectedThreadId) {
+      return false;
+    }
+    $thread = $this->getThread((int)$post['thread_id']);
+    if (!$thread || !$this->canUserAccessThread($thread, $userId)) {
+      return false;
+    }
     $stmt = $this->db->prepare("SELECT 1 FROM forum_post_reactions WHERE post_id = :pid AND user_id = :uid LIMIT 1");
     $stmt->execute([':pid' => $postId, ':uid' => $userId]);
     if ($stmt->fetchColumn()) {
@@ -451,14 +482,33 @@ class Forum {
     return true;
   }
 
-  public function editPost(int $postId, int $actorId, string $newText, bool $canModerate = false): array|string {
+  private function canActorModerateThreadById(int $actorId, array $thread): bool {
+    if ($actorId <= 0) return false;
+    $stmt = $this->db->prepare("SELECT id, role FROM users WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $actorId]);
+    $actor = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$actor) return false;
+    return $this->canModerateThread($actor, $thread);
+  }
+
+  public function editPost(int $postId, int $actorId, string $newText, bool $canModerate = false, int $expectedThreadId = 0): array|string {
     $newText = trim($newText);
     if (mb_strlen($newText) < 2 || mb_strlen($newText) > 2500) {
       return 'Длина сообщения должна быть от 2 до 2500 символов.';
     }
     $post = $this->getPost($postId);
     if (!$post) return 'Сообщение не найдено.';
-    if ((int)$post['author_id'] !== $actorId && !$canModerate) {
+    if ($expectedThreadId > 0 && (int)$post['thread_id'] !== $expectedThreadId) {
+      return 'Сообщение не относится к этой теме.';
+    }
+    $thread = $this->getThread((int)$post['thread_id']);
+    if (!$thread) return 'Тема не найдена.';
+    if (!$this->canUserAccessThread($thread, $actorId)) {
+      return 'Нет доступа к этому разделу форума.';
+    }
+    $isAuthor = ((int)$post['author_id'] === $actorId);
+    $hasModRights = $isAuthor ? true : $this->canActorModerateThreadById($actorId, $thread);
+    if (!$isAuthor && !$hasModRights) {
       return 'Нет прав на редактирование этого сообщения.';
     }
     $this->db->prepare("UPDATE forum_posts SET text = :text WHERE id = :id")
@@ -466,10 +516,20 @@ class Forum {
     return ['success' => true];
   }
 
-  public function deletePost(int $postId, int $actorId, bool $canModerate = false): array|string {
+  public function deletePost(int $postId, int $actorId, bool $canModerate = false, int $expectedThreadId = 0): array|string {
     $post = $this->getPost($postId);
     if (!$post) return 'Сообщение не найдено.';
-    if ((int)$post['author_id'] !== $actorId && !$canModerate) {
+    if ($expectedThreadId > 0 && (int)$post['thread_id'] !== $expectedThreadId) {
+      return 'Сообщение не относится к этой теме.';
+    }
+    $thread = $this->getThread((int)$post['thread_id']);
+    if (!$thread) return 'Тема не найдена.';
+    if (!$this->canUserAccessThread($thread, $actorId)) {
+      return 'Нет доступа к этому разделу форума.';
+    }
+    $isAuthor = ((int)$post['author_id'] === $actorId);
+    $hasModRights = $isAuthor ? true : $this->canActorModerateThreadById($actorId, $thread);
+    if (!$isAuthor && !$hasModRights) {
       return 'Нет прав на удаление этого сообщения.';
     }
     // Don't delete the very first post of a thread via deletePost
@@ -511,7 +571,9 @@ class Forum {
     return $newVal === 1;
   }
 
-  public function deleteThread(int $threadId): bool {
+  public function deleteThread(int $threadId, int $actorId = 0): bool {
+    $thread = $this->getThread($threadId);
+    if (!$thread) return false;
     $this->db->beginTransaction();
     try {
       $this->db->prepare("DELETE FROM forum_post_reactions WHERE post_id IN (SELECT id FROM forum_posts WHERE thread_id = :tid)")->execute([':tid' => $threadId]);
@@ -520,10 +582,25 @@ class Forum {
       $this->db->prepare("DELETE FROM forum_reads WHERE thread_id = :tid")->execute([':tid' => $threadId]);
       $this->db->prepare("DELETE FROM forum_posts WHERE thread_id = :tid")->execute([':tid' => $threadId]);
       $this->db->prepare("DELETE FROM forum_threads WHERE id = :tid")->execute([':tid' => $threadId]);
+
+      $clubId = (int)($thread['club_id'] ?? 0);
+      if ($clubId > 0) {
+        $actorName = 'Руководство';
+        if ($actorId > 0) {
+          $stmtActor = $this->db->prepare("SELECT name FROM users WHERE id = :id LIMIT 1");
+          $stmtActor->execute([':id' => $actorId]);
+          $foundName = $stmtActor->fetchColumn();
+          if ($foundName) $actorName = (string)$foundName;
+        }
+        $clubModel = new Club();
+        $clubModel->addHistory($clubId, "{$actorName} удалил(а) тему «{$thread['title']}»", 2, $actorId, 0, 'delete_thread');
+      }
+
       $this->db->commit();
       return true;
     } catch (\Throwable $e) {
       $this->db->rollBack();
+      error_log('Forum::deleteThread failed: ' . $e->getMessage());
       return false;
     }
   }

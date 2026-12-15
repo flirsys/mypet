@@ -10,10 +10,15 @@ $defaults = [
 
 $curSettings = array_merge($defaults, $core->getAllG($core->user, 'settings') ?: []);
 
-if (isset($_GET['toggle']) && in_array($_GET['toggle'], $allowedKeys, true)) {
-  $key = $_GET['toggle'];
-  $newVal = empty($curSettings[$key]) ? 1 : 0;
-  $core->setG($core->user, 'settings', $key, $newVal);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle']) && in_array($_POST['toggle'], $allowedKeys, true)) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $_SESSION['flash_err'] = 'Недействительный токен запроса.';
+  } else {
+    $key = (string)$_POST['toggle'];
+    $newVal = empty($curSettings[$key]) ? 1 : 0;
+    $core->setG($core->user, 'settings', $key, $newVal);
+    $_SESSION['flash_ok'] = 'Настройки игры обновлены.';
+  }
   header('Location: /settings_game');
   exit;
 }
