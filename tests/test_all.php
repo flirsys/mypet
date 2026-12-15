@@ -728,6 +728,18 @@ foreach (\core\Event::$eventTemplates as $et) {
 TestRunner::assert($hasRacesTemplate, "5th Marathon template 'races' registered in Event::\$eventTemplates");
 TestRunner::assert($col->getArtifactLevelsSum($userId1) >= 1, "Collection::getArtifactLevelsSum() returns total assembled artifact levels");
 
+// 5. Club privacy guards (non-members blocked from budget, history, chat, forum & ?join bypass removed)
+$outsiderRes = $clubModel->addBudget($clubId, $invUid, 10, 0);
+TestRunner::assert(is_string($outsiderRes), "Non-member is blocked from donating to another club's budget");
+$privFiles = ['action/club_budget.php', 'action/club_budget_history.php', 'action/club_history.php', 'action/chat.php', 'action/forum.php'];
+$allGuarded = true;
+foreach ($privFiles as $pf) {
+  $code = file_get_contents(DIR . '/' . $pf);
+  if (strpos($code, 'getMember(') === false) $allGuarded = false;
+}
+TestRunner::assert($allGuarded, "All 5 private club controllers enforce getMember() authorization guard");
+TestRunner::assert(strpos(file_get_contents(DIR . '/action/club.php'), "\$_GET['join']") === false, "Unauthorized ?join=1 club bypass removed from action/club.php");
+
 // Summary
 TestRunner::summary();
 

@@ -20,15 +20,17 @@
   </div>
 <?php endif; ?>
 
-<div class="msg mrg_msg1 mt10 c_brown3">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
-    Казна клуба:
-    <img class="price_img" src="/view/image/icons/coin.png" alt=""><b><?=$core->formatNumber((int)$club['coin'])?></b>
-    &nbsp;&bull;&nbsp;
-    <img class="price_img" src="/view/image/icons/heart.png" alt=""><b><?=$core->formatNumber((int)$club['heart'])?></b>
-    (<a href="/club_budget?id=<?=(int)$club['id']?>" class="darkgreen_link">пополнить</a>)
-  </div></div></div></div></div>
-</div>
+<?php if (!empty($isClubMember)): ?>
+  <div class="msg mrg_msg1 mt10 c_brown3">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
+      Казна клуба:
+      <img class="price_img" src="/view/image/icons/coin.png" alt=""><b><?=$core->formatNumber((int)$club['coin'])?></b>
+      &nbsp;&bull;&nbsp;
+      <img class="price_img" src="/view/image/icons/heart.png" alt=""><b><?=$core->formatNumber((int)$club['heart'])?></b>
+      (<a href="/club_budget?id=<?=(int)$club['id']?>" class="darkgreen_link">пополнить</a>)
+    </div></div></div></div></div>
+  </div>
+<?php endif; ?>
 
 <?php foreach ($builds as $type => $b):
   $bPct = (int)round(($b['level'] / max(1, $b['max'])) * 100);

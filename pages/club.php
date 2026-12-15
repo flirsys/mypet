@@ -42,8 +42,8 @@
     </div>
   </div>
 
-  <!-- CLUB ANNOUNCEMENT (IF SET) -->
-  <?php if (!empty($club['hint'])): ?>
+  <!-- CLUB ANNOUNCEMENT (MEMBERS ONLY) -->
+  <?php if ($isMember && !empty($club['hint'])): ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg">
         <div class="wr_c1">
@@ -116,97 +116,97 @@
     </div>
   </div>
 
-  <!-- CLUB MENU (MATCHING TODO/CLUB.HTML) -->
-  <div class="marea mt10">
-    <div class="wr_bg">
-      <div class="wr_c1">
-        <div class="wr_c2">
-          <div class="wr_c3">
-            <div class="wr_c4">
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/club_budget?id=<?=$club['id']?>" class="mb_ttl budget">
-                      Копилка:
-                      <img class="price_img" src="/view/image/icons/coin.png"><?=$core->formatNumber($club['coin'])?>
-                      <img class="price_img" src="/view/image/icons/heart.png"><?=$core->formatNumber($club['heart'])?>
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/forum?club_id=<?=$club['id']?>" class="mb_ttl chat_read">Форум клуба</a>
-                  </div>
-                </div>
-              </div>
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/chat?id=<?=$club['id']?>" class="mb_ttl chat_link">
-                      <?php if (!empty($hasUnreadClubChat)): ?>
-                        <img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">
-                      <?php endif; ?>
-                      Чат клуба
-                    </a>
-                  </div>
-                </div>
-              </div>
-              <?php if ($isMember): ?>
+  <!-- CLUB PRIVATE MENU (MEMBERS ONLY!) -->
+  <?php if ($isMember): ?>
+    <div class="marea mt10">
+      <div class="wr_bg">
+        <div class="wr_c1">
+          <div class="wr_c2">
+            <div class="wr_c3">
+              <div class="wr_c4">
                 <div class="mbtn">
                   <div class="mb_r">
                     <div class="mb_c">
-                      <a href="/collection_changer?back=club" class="mb_ttl exchange">Обмен Коллекциями</a>
-                    </div>
-                  </div>
-                </div>
-              <?php endif; ?>
-              <?php if ($isMember && $myRole >= \core\Club::ROLE_CURATOR): ?>
-                <div class="mbtn">
-                  <div class="mb_r">
-                    <div class="mb_c">
-                      <a href="/reception?id=<?=$club['id']?>" class="mb_ttl reception">
-                        <?php if (!empty($pendingRequestsCount)): ?>
-                          <img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">
-                        <?php endif; ?>
-                        Набор в клуб<?=$pendingRequestsCount > 0 ? ' (' . $pendingRequestsCount . ')' : ''?>
+                      <a href="/club_budget?id=<?=(int)$club['id']?>" class="mb_ttl budget">
+                        <span>Копилка</span>
+                        <span class="mbtn_meta">
+                          <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber($club['coin'])?>
+                          <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($club['heart'])?>
+                        </span>
                       </a>
                     </div>
                   </div>
                 </div>
-              <?php endif; ?>
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/club_history?id=<?=$club['id']?>" class="mb_ttl history">История клуба</a>
+                <div class="mbtn">
+                  <div class="mb_r">
+                    <div class="mb_c">
+                      <a href="/forum?club_id=<?=(int)$club['id']?>" class="mb_ttl chat_read"><span>Форум клуба</span></a>
+                    </div>
+                  </div>
+                </div>
+                <div class="mbtn">
+                  <div class="mb_r">
+                    <div class="mb_c">
+                      <a href="/chat?id=<?=(int)$club['id']?>" class="mb_ttl chat_link">
+                        <span>Чат клуба</span>
+                        <?php if (!empty($hasUnreadClubChat)): ?>
+                          <span class="mbtn_meta ready">Новые <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
+                        <?php endif; ?>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+                <div class="mbtn">
+                  <div class="mb_r">
+                    <div class="mb_c">
+                      <a href="/collection_changer?back=club" class="mb_ttl exchange"><span>Обмен Коллекциями</span></a>
+                    </div>
+                  </div>
+                </div>
+                <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+                  <div class="mbtn">
+                    <div class="mb_r">
+                      <div class="mb_c">
+                        <a href="/reception?id=<?=(int)$club['id']?>" class="mb_ttl reception">
+                          <span>Набор в клуб</span>
+                          <?php if (!empty($pendingRequestsCount)): ?>
+                            <span class="mbtn_meta ready"><?=$pendingRequestsCount?> <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
+                          <?php endif; ?>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                <?php endif; ?>
+                <div class="mbtn">
+                  <div class="mb_r">
+                    <div class="mb_c">
+                      <a href="/club_history?id=<?=(int)$club['id']?>" class="mb_ttl history"><span>История клуба</span></a>
+                    </div>
+                  </div>
+                </div>
+                <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+                  <div class="mbtn">
+                    <div class="mb_r">
+                      <div class="mb_c">
+                        <a href="/club_hint?id=<?=(int)$club['id']?>" class="mb_ttl hint"><span>Объявления</span></a>
+                      </div>
+                    </div>
+                  </div>
+                <?php endif; ?>
+                <div class="mbtn">
+                  <div class="mb_r">
+                    <div class="mb_c">
+                      <a href="/club_settings?id=<?=(int)$club['id']?>" class="mb_ttl settings"><span>Настройки клуба</span></a>
+                    </div>
                   </div>
                 </div>
               </div>
-              <?php if ($isMember && $myRole >= \core\Club::ROLE_CURATOR): ?>
-                <div class="mbtn">
-                  <div class="mb_r">
-                    <div class="mb_c">
-                      <a href="/club_hint?id=<?=$club['id']?>" class="mb_ttl hint">Объявления</a>
-                    </div>
-                  </div>
-                </div>
-              <?php endif; ?>
-              <?php if ($isMember): ?>
-                <div class="mbtn">
-                  <div class="mb_r">
-                    <div class="mb_c">
-                      <a href="/club_settings?id=<?=$club['id']?>" class="mb_ttl settings">Настройки клуба</a>
-                    </div>
-                  </div>
-                </div>
-              <?php endif; ?>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  <?php endif; ?>
 
   <!-- MEMBERS LIST -->
   <div class="msg mrg_msg1 mt5 c_brown4">
@@ -252,9 +252,18 @@
     </div>
   </div>
 
-  <?php if (!$isMember && !$userClub && $core->user['level'] >= 5 && $totalMembers < $maxMembers): ?>
+  <?php if (!$isMember && !$userClub && $hasInviteHere && $core->user['level'] >= 5): ?>
     <div class="cntr mt10">
-      <a href="/reception?id=<?=$club['id']?>&apply=1" class="bbtn mt7 mb5">
+      <a href="/club?id=<?=(int)$club['id']?>&amp;accept_invite=1" class="bbtn mt5 mb5">
+        <span class="br"><span class="bc">Принять приглашение в клуб</span></span>
+      </a>
+      <a href="/club?id=<?=(int)$club['id']?>&amp;decline_invite=1" class="bbtn_red mt5 mb5 ml5">
+        <span class="br"><span class="bc">Отклонить</span></span>
+      </a>
+    </div>
+  <?php elseif (!$isMember && !$userClub && $core->user['level'] >= 5 && $totalMembers < $maxMembers): ?>
+    <div class="cntr mt10">
+      <a href="/reception?id=<?=(int)$club['id']?>&amp;apply=1" class="bbtn mt7 mb5">
         <span class="br"><span class="bc">Подать заявку в клуб</span></span>
       </a>
     </div>
@@ -274,6 +283,38 @@
       <div class="tc">О клубах</div>
     </div>
   </div>
+
+  <?php if (!empty($clubNotice)): ?>
+    <div class="lplate mt10">
+      <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+        <span class="succes"><?=htmlspecialchars($clubNotice)?></span>
+      </div></div></div>
+    </div>
+  <?php endif; ?>
+
+  <?php if (!empty($pendingInvites)): ?>
+    <div class="msg mrg_msg1 mt10 c_brown4">
+      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 p5">
+        <div class="font_14 bold green_dark mb5 cntr">Вас пригласили в клуб!</div>
+        <?php foreach ($pendingInvites as $idx => $inv): ?>
+          <div class="ui_row pt3 pb3">
+            <div class="ui_row_body">
+              <div class="ui_row_title">
+                <a href="/club?id=<?=(int)$inv['club_id']?>" class="orange_dark2"><?=htmlspecialchars($inv['club_name'])?></a>
+                <span class="c_gray font_12">(ур. <?=(int)$inv['club_level']?>)</span>
+              </div>
+              <div class="ui_row_sub">Пригласил: <b><?=htmlspecialchars($inv['inviter_name'] ?: 'Руководство')?></b></div>
+            </div>
+            <div class="ui_row_act" style="flex-direction: row; gap: 5px;">
+              <a href="/club?id=<?=(int)$inv['club_id']?>&amp;accept_invite=1" class="bbtn"><span class="br"><span class="bc">Принять</span></span></a>
+              <a href="/club?id=<?=(int)$inv['club_id']?>&amp;decline_invite=1" class="bbtn_red"><span class="br"><span class="bc">Нет</span></span></a>
+            </div>
+          </div>
+          <?php if ($idx < count($pendingInvites) - 1): ?><div class="hr4"></div><?php endif; ?>
+        <?php endforeach; ?>
+      </div></div></div></div></div>
+    </div>
+  <?php endif; ?>
 
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg">

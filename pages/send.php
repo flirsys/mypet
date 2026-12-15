@@ -194,18 +194,17 @@ if($user['id'] != 0) {?>
                   <span class="post_date nowrap"><?=$core->formatDate($m['time'])?></span>
                 </div>
                 <div class="post_content">
-                  <?php if($gift === false){ ?>
+                  <?php if ($gift === false): ?>
                     <div class="center m-gift">
                       Подарок удалён
                     </div>
-                  <?php } ?>
-                  <?php if($gift !== null){ ?>
-                    <div class="center m-gift " style="background-color: <?=$gifts->getGradientColor($gift['rare'] * 100)?>;">
-                      <img src="/view/image/item/present<?=$gift['giftid']?>.png" style="width: 60px;">
+                  <?php elseif (is_array($gift)): ?>
+                    <div class="center m-gift" style="background-color: <?=$gifts->getGradientColor($gift['rare'] * 100)?>;">
+                      <img src="/view/image/item/present<?=$gift['giftid']?>.png" style="width: 60px;" alt="">
                       <br><span>Редкость: <?=$gift['rare']?></span>
                       <?=$gift['text'] != '' ? '<div>'.$core->lowBB($gift['text']).'</div>' : ''?>
                     </div>
-                  <?php } ?>
+                  <?php endif; ?>
                   <span <?=$_me ? 'class="c_blue4"' : '' ?>><?=$core->BB($m['text'])?></span>
                 </div>
               </div>
@@ -227,7 +226,7 @@ if($user['id'] != 0) {?>
         </div>
       </div>
     </div>
-  <?php }else{ ?>
+  <?php } elseif ($maxpage > 1) { ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg">
         <div class="wr_c1">

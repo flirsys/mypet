@@ -5,8 +5,8 @@ $myId = (int)($core->user['id'] ?? 0);
 $clubId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $club = $clubId ? $clubModel->getClub($clubId) : $clubModel->getUserClub($myId);
 
-if (!$club) {
-  header('Location: /club');
+if (!$club || !$clubModel->getMember((int)$club['id'], $myId)) {
+  header('Location: /club' . ($club ? '?id=' . (int)$club['id'] : ''));
   exit;
 }
 

@@ -50,14 +50,16 @@
 </div>
 
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-  <div class="mbtn"><div class="mb_r"><div class="mb_c">
-    <a href="/club_budget?id=<?=(int)$club['id']?>" class="mb_ttl budget">
-      <span>Копилка клуба</span>
-      <span class="mbtn_meta">
-        <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)$club['coin'])?>
-        <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?>
-      </span>
-    </a>
-  </div></div></div>
+  <?php if (!empty($isClubMember)): ?>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/club_budget?id=<?=(int)$club['id']?>" class="mb_ttl budget">
+        <span>Копилка клуба</span>
+        <span class="mbtn_meta">
+          <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)$club['coin'])?>
+          <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?>
+        </span>
+      </a>
+    </div></div></div>
+  <?php endif; ?>
   <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/builds?id=<?=(int)$club['id']?>" class="mb_ttl back">Назад к постройкам</a></div></div></div>
 </div></div></div></div></div></div>

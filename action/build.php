@@ -18,6 +18,7 @@ $builds = $clubModel->getBuilds($club);
 $b = $builds[$type];
 
 $member = $clubModel->getMember((int)$club['id'], $myId);
+$isClubMember = (bool)$member;
 $canUpgrade = $member && ((int)$member['role'] >= \core\Club::ROLE_DEPUTY);
 
 $error = $_SESSION['build_error'] ?? null;

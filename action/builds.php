@@ -16,7 +16,8 @@ $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
 $userClub = $clubModel->getUserClub($myId);
-$canUpgrade = ($userClub && (int)$userClub['id'] === (int)$club['id'] && (int)$userClub['user_role'] >= \core\Club::ROLE_DEPUTY);
+$isClubMember = ($userClub && (int)$userClub['id'] === (int)$club['id']);
+$canUpgrade = ($isClubMember && (int)$userClub['user_role'] >= \core\Club::ROLE_DEPUTY);
 
 if (isset($_GET['upgrade'])) {
   if ($canUpgrade) {

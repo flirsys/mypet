@@ -11,7 +11,11 @@ if (!$club) {
 }
 
 $member = $clubModel->getMember((int)$club['id'], $myId);
-$isDirector = $member && ((int)$member['role'] >= \core\Club::ROLE_DIRECTOR);
+if (!$member) {
+  header('Location: /club?id=' . (int)$club['id']);
+  exit;
+}
+$isDirector = ((int)$member['role'] >= \core\Club::ROLE_DIRECTOR);
 
 if (isset($_GET['confirm']) && $_GET['confirm'] == '1' && $isDirector) {
   $clubModel->resetBudgetStats((int)$club['id'], $myId);
