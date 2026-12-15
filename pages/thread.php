@@ -231,7 +231,7 @@
 
 <div class="marea mt10" id="bottom"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
-    <a href="<?=$threadClubId > 0 ? '/forum?club_id=' . $threadClubId : '/forum?parent_id=' . (int)$thread['category_id']?>" class="mb_ttl back">
+    <a href="<?=$threadClubId > 0 ? ('/forum?club_id=' . $threadClubId . '&amp;section=' . $threadClubSection) : '/forum?parent_id=' . (int)$thread['category_id']?>" class="mb_ttl back">
       <?=$threadClubId > 0 ? 'В форум клуба' : 'Назад к топикам'?>
     </a>
   </div></div></div>

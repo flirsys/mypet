@@ -230,6 +230,7 @@ class Club {
       ]);
       $clubId = (int)$this->db->lastInsertId();
 
+      $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $userId]);
       $stmtMember = $this->db->prepare("
         INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
         VALUES (:club_id, :user_id, :role, 0, 0, 0, 0, 0, 0, :time)
@@ -589,6 +590,7 @@ class Club {
 
     $this->db->beginTransaction();
     try {
+      $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $applicantUserId]);
       $time = time();
       $stmtAdd = $this->db->prepare("
         INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)
@@ -653,6 +655,8 @@ class Club {
   }
 
   public function joinClub(int $clubId, int $userId, int $role = self::ROLE_MEMBER): array|string {
+    if (!$this->getClub($clubId)) return 'Клуб не найден.';
+    $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $userId]);
     if ($this->getUserClub($userId)) return 'Пользователь уже состоит в клубе.';
     $time = time();
     $stmt = $this->db->prepare("
@@ -1094,6 +1098,7 @@ class Club {
 
     $this->db->beginTransaction();
     try {
+      $this->db->prepare("DELETE FROM club_members WHERE user_id = :uid AND club_id NOT IN (SELECT id FROM clubs)")->execute([':uid' => $userId]);
       $time = time();
       $stmtAdd = $this->db->prepare("
         INSERT INTO club_members (club_id, user_id, role, exp_contributed, coin_contributed, heart_contributed, cur_exp_contributed, cur_coin_contributed, cur_heart_contributed, joined_at)

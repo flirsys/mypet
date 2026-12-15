@@ -116,6 +116,15 @@
     </div>
   </div>
 
+  <!-- PUBLIC CLUB FORUM LINK (Guests see "Общее", Members see all accessible sections) -->
+  <?php if (!$isMember): ?>
+    <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/forum?club_id=<?=(int)$club['id']?>" class="mb_ttl chat_read"><span>Форум клуба</span><span class="mbtn_meta">Общее</span></a>
+      </div></div></div>
+    </div></div></div></div></div></div>
+  <?php endif; ?>
+
   <!-- CLUB PRIVATE MENU (MEMBERS ONLY!) -->
   <?php if ($isMember): ?>
     <div class="marea mt10">

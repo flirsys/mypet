@@ -11,18 +11,21 @@ if (!$thread) {
   exit;
 }
 
-// Enforce club privacy for club threads
+// Enforce club section privacy (1 = Общее [everyone], 2 = Клубное [members], 3 = Для директора [deputy/director])
 $threadClubId = (int)($thread['club_id'] ?? 0);
+$threadClubSection = $threadClubId > 0 ? max(1, min(3, (int)($thread['category_id'] ?: 1))) : 0;
+$isClubMemberForThread = false;
 if ($threadClubId > 0) {
-  $clubModel = new \core\Club();
-  if (!$clubModel->getMember($threadClubId, $myId)) {
-    header('Location: /club?id=' . $threadClubId);
+  if (!$forumModel->canAccessClubSection($threadClubId, $threadClubSection, $myId)) {
+    header('Location: /forum?club_id=' . $threadClubId);
     exit;
   }
+  $clubModel = new \core\Club();
+  $isClubMemberForThread = (bool)$clubModel->getMember($threadClubId, $myId);
 }
 
 $canModerate = $forumModel->canModerateThread($core->user, $thread);
-$canPost = ($threadClubId > 0) || ((int)($core->user['level'] ?? 1) >= 10);
+$canPost = ($threadClubId > 0 && $isClubMemberForThread) || ((int)($core->user['level'] ?? 1) >= 10);
 
 $page_title = html_entity_decode($thread['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $page_num = max(1, (int)($_GET['page'] ?? 1));

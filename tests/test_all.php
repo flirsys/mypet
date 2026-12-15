@@ -740,6 +740,13 @@ foreach ($privFiles as $pf) {
 TestRunner::assert($allGuarded, "All 5 private club controllers enforce getMember() authorization guard");
 TestRunner::assert(strpos(file_get_contents(DIR . '/action/club.php'), "\$_GET['join']") === false, "Unauthorized ?join=1 club bypass removed from action/club.php");
 
+// 6. 3-section Club Forum access control (Общее / Клубное / Для директора)
+$guestSecs = $forumModel->getAccessibleClubSections($clubId, $invUid);
+TestRunner::assert(array_keys($guestSecs) === [1], "Outsider sees ONLY section 1 (Общее) in club forum");
+TestRunner::assert(!$forumModel->canAccessClubSection($clubId, 2, $invUid) && !$forumModel->canAccessClubSection($clubId, 3, $invUid), "Outsider blocked from Клубное and Для директора sections");
+$dirSecs = $forumModel->getAccessibleClubSections($clubId, $userId1);
+TestRunner::assert(array_keys($dirSecs) === [1, 2, 3], "Club Director sees all 3 club forum sections (Общее, Клубное, Для директора)");
+
 // Summary
 TestRunner::summary();
 

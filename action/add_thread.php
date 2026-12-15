@@ -2,21 +2,30 @@
 $forumModel = new \core\Forum();
 $myId = (int)($core->user['id'] ?? 0);
 
-$forum_id = isset($_REQUEST['forum_id']) ? (int)$_REQUEST['forum_id'] : (isset($_REQUEST['category_id']) ? (int)$_REQUEST['category_id'] : 1);
+$forum_id = isset($_REQUEST['section']) ? (int)$_REQUEST['section'] : (isset($_REQUEST['forum_id']) ? (int)$_REQUEST['forum_id'] : (isset($_REQUEST['category_id']) ? (int)$_REQUEST['category_id'] : 1));
 $clubId = isset($_REQUEST['club_id']) ? (int)$_REQUEST['club_id'] : 0;
 $withPoll = !empty($_REQUEST['vote']) || !empty($_REQUEST['poll']);
 
+$isClubMember = false;
 if ($clubId > 0) {
   $clubModel = new \core\Club();
-  if (!$clubModel->getMember($clubId, $myId)) {
-    header('Location: /club?id=' . $clubId);
+  if (!$clubModel->getClub($clubId)) {
+    header('Location: /club');
     exit;
   }
+  $forum_id = max(1, min(3, $forum_id ?: 1));
+  if (!$forumModel->canAccessClubSection($clubId, $forum_id, $myId)) {
+    header('Location: /forum?club_id=' . $clubId);
+    exit;
+  }
+  $isClubMember = (bool)$clubModel->getMember($clubId, $myId);
 }
 
-$catInfo = $forum_id > 0 ? $forumModel->getCategory($forum_id) : null;
-$sectionTitle = $clubId > 0 ? 'Форум клуба' : ($catInfo['title'] ?? 'Создать топик');
-$canCreate = ($clubId > 0) || ((int)($core->user['level'] ?? 1) >= 10);
+$catInfo = ($clubId === 0 && $forum_id > 0) ? $forumModel->getCategory($forum_id) : null;
+$sectionTitle = $clubId > 0
+  ? ('Форум клуба — ' . (\core\Forum::$clubSections[$forum_id] ?? 'Общее'))
+  : ($catInfo['title'] ?? 'Создать топик');
+$canCreate = ($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10);
 $page_title = $withPoll ? 'Создать опрос' : 'Создать топик';
 $error = false;
 $isPreview = false;

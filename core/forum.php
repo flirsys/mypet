@@ -4,10 +4,40 @@ namespace core;
 use PDO;
 
 class Forum {
+  public const CLUB_SEC_PUBLIC   = 1;
+  public const CLUB_SEC_MEMBERS  = 2;
+  public const CLUB_SEC_DIRECTOR = 3;
+
+  public static array $clubSections = [
+    self::CLUB_SEC_PUBLIC   => 'Общее',
+    self::CLUB_SEC_MEMBERS  => 'Клубное',
+    self::CLUB_SEC_DIRECTOR => 'Для директора',
+  ];
+
   public PDO $db;
 
   public function __construct() {
     $this->db = DB::get();
+  }
+
+  public function getAccessibleClubSections(int $clubId, int $userId): array {
+    $sections = [self::CLUB_SEC_PUBLIC => self::$clubSections[self::CLUB_SEC_PUBLIC]];
+    if ($clubId > 0 && $userId > 0) {
+      $clubModel = new Club();
+      $member = $clubModel->getMember($clubId, $userId);
+      if ($member) {
+        $sections[self::CLUB_SEC_MEMBERS] = self::$clubSections[self::CLUB_SEC_MEMBERS];
+        if ((int)$member['role'] >= Club::ROLE_DEPUTY) {
+          $sections[self::CLUB_SEC_DIRECTOR] = self::$clubSections[self::CLUB_SEC_DIRECTOR];
+        }
+      }
+    }
+    return $sections;
+  }
+
+  public function canAccessClubSection(int $clubId, int $section, int $userId): bool {
+    $allowed = $this->getAccessibleClubSections($clubId, $userId);
+    return isset($allowed[$section]);
   }
 
   public function getCategories(int $parentId = 0): array {

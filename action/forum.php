@@ -4,33 +4,54 @@ $currentUserId = (int)($core->user['id'] ?? 0);
 
 $parentId = isset($_GET['parent_id']) ? (int)$_GET['parent_id'] : (isset($_GET['id']) ? (int)$_GET['id'] : 0);
 $clubId = isset($_GET['club_id']) ? (int)$_GET['club_id'] : 0;
+$clubSection = isset($_GET['section']) ? (int)$_GET['section'] : 0;
 $page_num = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 15;
 
-// Verify club membership for private club forum
+// Club Forum: 3 sections (1 = Общее [everyone], 2 = Клубное [members], 3 = Для директора [deputy/director])
 $club = null;
+$clubSectionsList = [];
+$isClubMember = false;
 if ($clubId > 0) {
   $clubModel = new \core\Club();
   $club = $clubModel->getClub($clubId);
-  if (!$club || !$clubModel->getMember($clubId, $currentUserId)) {
-    header('Location: /club' . ($clubId > 0 ? '?id=' . $clubId : ''));
+  if (!$club) {
+    header('Location: /club');
     exit;
+  }
+  $clubMember = $clubModel->getMember($clubId, $currentUserId);
+  $isClubMember = (bool)$clubMember;
+  $accessible = $forumModel->getAccessibleClubSections($clubId, $currentUserId);
+
+  if ($clubSection > 0 && !isset($accessible[$clubSection])) {
+    header('Location: /forum?club_id=' . $clubId);
+    exit;
+  }
+
+  foreach ($accessible as $secId => $secTitle) {
+    $clubSectionsList[] = [
+      'id'            => $secId,
+      'title'         => $secTitle,
+      'threads_count' => $forumModel->getThreadsCount($secId, $clubId),
+    ];
   }
 }
 
 // Mark all threads read action
 if (isset($_GET['read_all']) && $currentUserId > 0) {
-  $forumModel->markAllRead($currentUserId, $parentId, $clubId);
-  $redir = '/forum';
-  if ($clubId > 0) $redir .= '?club_id=' . $clubId;
-  elseif ($parentId > 0) $redir .= '?parent_id=' . $parentId;
-  header('Location: ' . $redir);
+  if ($clubId > 0 && $clubSection > 0) {
+    $forumModel->markAllRead($currentUserId, $clubSection, $clubId);
+    header('Location: /forum?club_id=' . $clubId . '&section=' . $clubSection);
+  } else {
+    $forumModel->markAllRead($currentUserId, $parentId, 0);
+    header('Location: /forum' . ($parentId > 0 ? '?parent_id=' . $parentId : ''));
+  }
   exit;
 }
 
 $currentCategory = null;
 $parentCategory = null;
-if ($parentId > 0) {
+if ($clubId === 0 && $parentId > 0) {
   $currentCategory = $forumModel->getCategory($parentId);
   if ($currentCategory && (int)$currentCategory['parent_id'] > 0) {
     $parentCategory = $forumModel->getCategory((int)$currentCategory['parent_id']);
@@ -40,19 +61,27 @@ if ($parentId > 0) {
 $allowedFilters = ['all', 'unread', 'pinned', 'active', 'my', 'popular'];
 $filter = in_array($_GET['filter'] ?? '', $allowedFilters, true) ? $_GET['filter'] : 'all';
 $searchQuery = trim($_GET['q'] ?? $_GET['search'] ?? '');
-$canCreateThread = ($clubId > 0) || ((int)($core->user['level'] ?? 1) >= 10);
+$canCreateThread = ($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10);
 
-if ($searchQuery !== '' && $clubId === 0 && $parentId === 0) {
+if ($clubId > 0 && $clubSection === 0) {
+  // Root of Club Forum: show accessible sections (guests see only "Общее"!)
+  $page_title = 'Форум клуба «' . ($club['name'] ?? '') . '»';
+  $categories = [];
+  $threads = [];
+  $totalThreads = 0;
+  $maxPage = 1;
+} elseif ($clubId > 0 && $clubSection > 0) {
+  $secName = \core\Forum::$clubSections[$clubSection] ?? 'Общее';
+  $page_title = $secName . ' — ' . ($club['name'] ?? 'Клуб');
+  $categories = [];
+  $totalThreads = $forumModel->getThreadsCount($clubSection, $clubId, $filter, $currentUserId, $searchQuery ?: null);
+  $threads = $forumModel->getThreads($clubSection, $page_num, $perPage, $clubId, $filter, $currentUserId, $searchQuery ?: null);
+  $maxPage = max(1, (int)ceil($totalThreads / $perPage));
+} elseif ($searchQuery !== '' && $parentId === 0) {
   $page_title = 'Поиск по форуму';
   $categories = [];
   $totalThreads = $forumModel->getThreadsCount(0, 0, $filter, $currentUserId, $searchQuery);
   $threads = $forumModel->getThreads(0, $page_num, $perPage, 0, $filter, $currentUserId, $searchQuery);
-  $maxPage = max(1, (int)ceil($totalThreads / $perPage));
-} elseif ($clubId > 0) {
-  $page_title = 'Форум клуба ' . ($club['name'] ?? '');
-  $categories = [];
-  $totalThreads = $forumModel->getThreadsCount(0, $clubId, $filter, $currentUserId, $searchQuery ?: null);
-  $threads = $forumModel->getThreads(0, $page_num, $perPage, $clubId, $filter, $currentUserId, $searchQuery ?: null);
   $maxPage = max(1, (int)ceil($totalThreads / $perPage));
 } elseif ($parentId > 0) {
   $page_title = $currentCategory['title'] ?? 'Форум';
