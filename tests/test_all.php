@@ -726,6 +726,7 @@ foreach (\core\Event::$eventTemplates as $et) {
   if (($et['target_type'] ?? '') === 'races') $hasRacesTemplate = true;
 }
 TestRunner::assert($hasRacesTemplate, "5th Marathon template 'races' registered in Event::\$eventTemplates");
+TestRunner::assert($col->getArtifactLevelsSum($userId1) >= 1, "Collection::getArtifactLevelsSum() returns total assembled artifact levels");
 
 // Summary
 TestRunner::summary();

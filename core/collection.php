@@ -189,6 +189,12 @@ class Collection {
     return (int)$stmt->fetchColumn();
   }
 
+  public function getArtifactLevelsSum(int $userId): int {
+    $stmt = $this->db->prepare("SELECT COALESCE(SUM(level), 0) FROM user_artifacts WHERE user_id = :uid");
+    $stmt->execute([':uid' => $userId]);
+    return (int)$stmt->fetchColumn();
+  }
+
   public function getUserArtifacts(int $userId): array {
     $stmt = $this->db->prepare("SELECT collection_id, level FROM user_artifacts WHERE user_id = :uid");
     $stmt->execute([':uid' => $userId]);
