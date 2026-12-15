@@ -23,7 +23,15 @@ $page_title = 'Питомец — ' . $user['name'];
 $g_shop = $core->getAllG($user, 'shop') ?: [];
 $g_train = $core->getAllG($user, 'train') ?: [];
 $g_bio = $core->getAllG($user, 'bio') ?: [];
-$bio_me = trim($g_bio['me'] ?? '');
+$bio_me = trim((string)($g_bio['me'] ?? ''));
+$hasAnketa = (
+  $bio_me !== '' ||
+  trim((string)($g_bio['name'] ?? '')) !== '' ||
+  trim((string)($g_bio['gender'] ?? '')) !== '' ||
+  trim((string)($g_bio['city'] ?? '')) !== '' ||
+  trim((string)($g_bio['date'] ?? '')) !== '' ||
+  trim((string)($g_bio['bio'] ?? '')) !== ''
+);
 
 // Gear items 1..6
 $gearIcons = [];

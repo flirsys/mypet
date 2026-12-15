@@ -194,7 +194,7 @@ if($user['id'] != 0) {?>
                   <span class="post_date nowrap"><?=$core->formatDate($m['time'])?></span>
                 </div>
                 <div class="post_content">
-                  <?php if ($gift === false): ?>
+                  <?php if ($m['gift'] !== null && !is_array($gift)): ?>
                     <div class="center m-gift">
                       Подарок удалён
                     </div>

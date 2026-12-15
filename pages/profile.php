@@ -118,6 +118,16 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
 
       <div class="prof_stat_row">
         <span class="prof_stat_key">
+          <img class="price_img" src="/view/image/icons/about.png" alt="">
+          <a href="/anketa" class="darkgreen_link">О себе</a>
+        </span>
+        <span class="prof_stat_val c_brown3" style="font-weight: normal;">
+          <?=$bio_me != '' ? htmlspecialchars($bio_me) : '<a href="/anketa" class="darkgreen_link">заполнить</a>'?>
+        </span>
+      </div>
+
+      <div class="prof_stat_row">
+        <span class="prof_stat_key">
           <img class="price_img" src="/view/image/icons/expirience.png" alt="">
           <span>Опыт</span>
         </span>
@@ -180,16 +190,6 @@ $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
           <span>Дней в игре</span>
         </span>
         <span class="prof_stat_val"><?=max(1, (int)$user['days'])?></span>
-      </div>
-
-      <div class="prof_stat_row">
-        <span class="prof_stat_key">
-          <img class="price_img" src="/view/image/icons/about.png" alt="">
-          <a href="/anketa" class="darkgreen_link">О себе</a>
-        </span>
-        <span class="prof_stat_val c_brown3" style="font-weight: normal;">
-          <?=$bio_me != '' ? htmlspecialchars($bio_me) : '<a href="/anketa" class="darkgreen_link">заполнить</a>'?>
-        </span>
       </div>
     </div>
   </div></div></div></div></div>

@@ -78,6 +78,12 @@ class Gifts {
     return $result ?: null;
   }
 
+  public function deleteGift(int $giftId, int $ownerId): bool {
+    $stmt = $this->db->prepare("DELETE FROM gifts WHERE id = :id AND `for` = :owner");
+    $stmt->execute([':id' => $giftId, ':owner' => $ownerId]);
+    return $stmt->rowCount() > 0;
+  }
+
   public function getTotalGiftPages(int $userId, int $perPage = 15): int {
     if ($perPage <= 0) return 0;
     $stmt = $this->db->prepare("

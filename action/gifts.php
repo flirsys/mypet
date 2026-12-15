@@ -1,12 +1,32 @@
 <?php
-  $gifts = new core\Gifts();
+$gifts = new core\Gifts();
 
-  [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
-  $dop_href = $_my ? '' : '?id='.$user['id'];
+[$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+$dop_href = $_my ? '' : ('?id=' . (int)$user['id']);
+$controlMode = $_my && isset($_GET['control']);
 
-  $all_gifts = $gifts->getTotalGift($user['id']);
-  $maxpage = $gifts->getTotalGiftPages($user['id']);
-  $page_num = isSet($_GET['page']) ? (int) $_GET['page'] : 1;
-  $page_num = $page_num > 0 ? min($maxpage, $page_num) : 1;
-  
-  $list = $gifts->getGifts($user['id'], $page_num);
+// Handle gift deletion in edit mode (CSRF + PRG)
+if ($_my && isset($_GET['del'])) {
+  $delId = (int)$_GET['del'];
+  if (!\core\Security::verifyCsrfToken($_GET['csrf'] ?? null)) {
+    \core\Core::setFlash('gifts', ['error' => 'Недействительный токен запроса.']);
+  } elseif ($gifts->deleteGift($delId, (int)$core->user['id'])) {
+    \core\Core::setFlash('gifts', ['success' => 'Подарок удалён.']);
+  } else {
+    \core\Core::setFlash('gifts', ['error' => 'Подарок не найден.']);
+  }
+  $remCount = $gifts->getTotalGift((int)$core->user['id']);
+  header('Location: /gifts' . ($remCount > 0 ? '?control=1' : ''));
+  exit;
+}
+
+$flash = \core\Core::getFlash('gifts');
+$giftSuccess = is_array($flash) ? ($flash['success'] ?? false) : false;
+$giftError = is_array($flash) ? ($flash['error'] ?? false) : false;
+
+$all_gifts = $gifts->getTotalGift((int)$user['id']);
+$maxpage = max(1, $gifts->getTotalGiftPages((int)$user['id']));
+$page_num = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+$page_num = max(1, min($maxpage, $page_num));
+
+$list = $gifts->getGifts((int)$user['id'], $page_num);

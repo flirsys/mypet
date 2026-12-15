@@ -117,6 +117,22 @@ $houseExpBonus = (int)floor($houseRating) * 5;
         </span>
       </div>
 
+      <?php if (!empty($hasAnketa)): ?>
+        <div class="prof_stat_row">
+          <span class="prof_stat_key">
+            <img class="price_img" src="/view/image/icons/about.png" alt="">
+            <a href="/view_anketa?pet_id=<?=$userId?>" class="darkgreen_link">О себе</a>
+          </span>
+          <span class="prof_stat_val c_brown3" style="font-weight: normal;">
+            <?php if ($bio_me !== ''): ?>
+              <?=htmlspecialchars($bio_me)?>
+            <?php else: ?>
+              <a href="/view_anketa?pet_id=<?=$userId?>" class="darkgreen_link">открыть анкету</a>
+            <?php endif; ?>
+          </span>
+        </div>
+      <?php endif; ?>
+
       <div class="prof_stat_row">
         <span class="prof_stat_key">
           <img class="price_img" src="/view/image/icons/beauty.png" alt="">
@@ -177,14 +193,6 @@ $houseExpBonus = (int)floor($houseRating) * 5;
           <span>Дней в игре</span>
         </span>
         <span class="prof_stat_val"><?=$daysInGame?></span>
-      </div>
-
-      <div class="prof_stat_row">
-        <span class="prof_stat_key">
-          <img class="price_img" src="/view/image/icons/about.png" alt="">
-          <a href="/view_anketa?pet_id=<?=$userId?>" class="darkgreen_link">О себе</a>
-        </span>
-        <span class="prof_stat_val c_brown3" style="font-weight: normal;"><?=htmlspecialchars($bio_me !== '' ? $bio_me : 'Не указано')?></span>
       </div>
     </div>
   </div></div></div></div></div>
