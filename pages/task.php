@@ -63,8 +63,9 @@ $formAction = ($type === 'all') ? '/task' : ('/task?type=' . htmlspecialchars($t
       <div class="msg mrg_msg2 mt10">
         <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 c_brown4">
           <div class="ui_row">
+            <?php $medalIco = is_file(DIR . '/view/image/item/' . $t['icon'] . '.png') ? $t['icon'] : 'medal1'; ?>
             <a class="ui_row_ico" href="/task_detail?id=<?=$tid?>">
-              <img class="task_img" src="/view/image/item/<?=htmlspecialchars($t['icon'])?>.png" onerror="this.src='/view/image/item/medal1.png'" alt="">
+              <img class="task_img" src="/view/image/item/<?=htmlspecialchars($medalIco)?>.png" alt="">
             </a>
             <div class="ui_row_body">
               <div class="ui_row_title">

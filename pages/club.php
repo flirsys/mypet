@@ -18,8 +18,10 @@
               <div class="club_title cntr">
                 <div class="font_15">
                   <span class="green_dark">
-                    <?php if (!empty($club['gerb'])): ?>
-                      <img class="price_img" src="/view/image/item/herb<?=$club['gerb']?>_mini.png" onerror="this.src='/view/image/item/herb1_mini.png'">
+                    <?php if (!empty($club['gerb'])):
+                      $gerbSafe = max(1, min(10, (int)$club['gerb']));
+                    ?>
+                      <img class="price_img" src="/view/image/item/herb<?=$gerbSafe?>_mini.png" alt="">
                     <?php endif; ?>
                     Клуб <?=htmlspecialchars($club['name'])?><br>
                     <span class="nowrap">

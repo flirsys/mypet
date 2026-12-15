@@ -79,7 +79,7 @@
             <div class="mbtn">
               <div class="mb_r">
                 <div class="mb_c">
-                  <a href="/messages?del_read" class="mb_ttl error" onclick="return confirm('Удалить все прочитанные сообщения?');">Удалить все прочитанные</a>
+                  <a href="/messages?del_read" class="mb_ttl error">Удалить все прочитанные</a>
                 </div>
               </div>
             </div>

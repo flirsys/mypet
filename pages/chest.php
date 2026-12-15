@@ -1,5 +1,15 @@
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Шкаф (<?=$all_chest?> из 20)</div></div></div>
 
+<?php if ($all_chest > 0 && $totalSellAll > 0 && isset($_GET['sell_all_ask'])): ?>
+  <div class="lplate mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+      <div class="mb5">Продать все вещи в шкафу за <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$totalSellAll?></b> монет?</div>
+      <a href="/chest?sell_all=1" class="bbtn"><span class="br"><span class="bc">Да, продать</span></span></a>
+      <a href="/chest" class="bbtn_red ml5"><span class="br"><span class="bc">Отмена</span></span></a>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
 <?php if ($all_chest > 0): ?>
   <?php foreach ($chestItems as $item):
     $i = $chest->getItem($item['type'], $item['item']);
@@ -42,7 +52,7 @@
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
   <?php if ($all_chest > 0 && $totalSellAll > 0): ?>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/chest?sell_all=1" class="mb_ttl coins" onclick="return confirm('Продать все вещи в шкафу за <?=$totalSellAll?> монет?');">
+      <a href="/chest?sell_all_ask=1" class="mb_ttl coins">
         <span>Продать всё</span>
         <span class="mbtn_meta ready">+<img src="/view/image/icons/coin.png" class="price_img" alt=""><?=$totalSellAll?></span>
       </a>

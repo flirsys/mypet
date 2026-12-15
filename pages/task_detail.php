@@ -32,8 +32,9 @@ $detailPct = $progress['total'] > 0 ? min(100, (int)round(($progress['completed'
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
     <div class="ui_row">
+      <?php $detailIco = is_file(DIR . '/view/image/item/' . $task['icon'] . '.png') ? $task['icon'] : 'medal1'; ?>
       <div class="ui_row_ico">
-        <img class="task_img" src="/view/image/item/<?=htmlspecialchars($task['icon'])?>.png" onerror="this.src='/view/image/item/medal1.png'" alt="">
+        <img class="task_img" src="/view/image/item/<?=htmlspecialchars($detailIco)?>.png" alt="">
       </div>
       <div class="ui_row_body">
         <div class="ui_row_title green_dark"><?=htmlspecialchars($task['title'])?></div>

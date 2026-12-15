@@ -59,20 +59,10 @@
 
         <span class="thread_name">Содержание</span><br>
         <div class="small mb3 c_brown3">
-          <a href="javascript:void(0)" class="c_brown3" onclick="insertBB('[b]','[/b]')"><b>Ж</b></a> |
-          <a href="javascript:void(0)" class="c_brown3" onclick="insertBB('[i]','[/i]')"><i>К</i></a> |
-          <a href="javascript:void(0)" class="c_brown3" onclick="insertBB('[u]','[/u]')"><u>Ч</u></a> |
-          <a href="javascript:void(0)" class="c_brown3" onclick="insertBB('[quote]','[/quote]')">Цитата</a> |
-          <a href="javascript:void(0)" class="c_brown3" onclick="insertBB('[url=https://]','[/url]')">Ссылка</a> |
-          <a href="javascript:void(0)" class="darkgreen_link" onclick="toggleBox('add_smiles')">Смайлики</a>
-        </div>
-        <div id="add_smiles" class="smile_tray" style="display:none;">
-          <?php foreach ($quickSmiles as $code => $sid): ?>
-            <a href="javascript:void(0)" onclick="insertBB(' <?=$code?> ','')" title="<?=$code?>"><img src="/view/image/smiles/<?=$sid?>.gif" alt="<?=$code?>"></a>
-          <?php endforeach; ?>
+          BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы</a>
         </div>
 
-        <textarea id="thread_text_area" class="thread_text" name="thread_text" rows="5" required><?=htmlspecialchars($thread_text)?></textarea>
+        <textarea class="thread_text" name="thread_text" rows="5" required><?=htmlspecialchars($thread_text)?></textarea>
 
         <?php if ($withPoll): ?>
           <span class="thread_name">Варианты опроса</span><br>
@@ -96,21 +86,6 @@
       </form>
     </div></div></div></div></div>
   </div>
-
-  <script>
-  function insertBB(open, close) {
-    var t = document.getElementById('thread_text_area');
-    if (!t) return;
-    var s = t.selectionStart, e = t.selectionEnd, val = t.value;
-    t.value = val.substring(0, s) + open + val.substring(s, e) + close + val.substring(e);
-    t.focus();
-    t.setSelectionRange(s + open.length, e + open.length);
-  }
-  function toggleBox(id) {
-    var el = document.getElementById(id);
-    if (el) el.style.display = (el.style.display === 'none') ? '' : 'none';
-  }
-  </script>
 <?php endif; ?>
 
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">

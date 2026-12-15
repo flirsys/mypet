@@ -42,7 +42,7 @@
     <?php endfor; ?>
 
     <div class="mt10">
-      <a href="/kick?pet_id=<?=$petId?>" class="bbtn" onclick="return confirm('Вы уверены, что хотите исключить игрока из клуба?');">
+      <a href="/kick?pet_id=<?=$petId?>" class="bbtn_red">
         <span class="br"><span class="bc plr5">
           <img class="price_img" src="/view/image/icons/error.png" alt=""> Выгнать
         </span></span>

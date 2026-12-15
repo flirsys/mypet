@@ -18,7 +18,7 @@
         <span class="plr5">|</span>
         <button type="submit" name="mod_cmd" value="close" class="forum_inline_btn c_brown3"><?=!empty($thread['is_closed']) ? 'Открыть' : 'Закрыть'?></button>
         <span class="plr5">|</span>
-        <button type="submit" name="mod_cmd" value="delete" class="forum_inline_btn c_red" onclick="return confirm('Удалить тему целиком?');">Удалить</button>
+        <button type="submit" name="mod_cmd" value="delete" class="forum_inline_btn c_red">Удалить</button>
       </form>
     </div></div></div></div></div>
   </div>
@@ -120,7 +120,7 @@
                   <?=\core\Security::csrfField()?>
                   <input type="hidden" name="forum_action" value="delete_post">
                   <input type="hidden" name="post_id" value="<?=$p['id']?>">
-                  <button type="submit" class="forum_inline_btn c_gray" onclick="return confirm('Удалить сообщение?');">уд.</button>
+                  <button type="submit" class="forum_inline_btn c_gray">уд.</button>
                 </form>
               <?php endif; ?>
               <form method="POST" action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" class="fr">
@@ -173,17 +173,8 @@
     </div>
   <?php else: ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
-      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 small">
-        <a href="javascript:void(0)" class="c_brown3" onclick="insertReplyBB('[b]','[/b]')"><b>Ж</b></a> |
-        <a href="javascript:void(0)" class="c_brown3" onclick="insertReplyBB('[i]','[/i]')"><i>К</i></a> |
-        <a href="javascript:void(0)" class="c_brown3" onclick="insertReplyBB('[u]','[/u]')"><u>Ч</u></a> |
-        <a href="javascript:void(0)" class="c_brown3" onclick="insertReplyBB('[quote]','[/quote]')">Цитата</a> |
-        <a href="javascript:void(0)" class="darkgreen_link" onclick="toggleBox('reply_smiles')">Смайлики</a>
-        <div id="reply_smiles" class="smile_tray" style="display:none;">
-          <?php foreach ($quickSmiles as $code => $sid): ?>
-            <a href="javascript:void(0)" onclick="insertReplyBB(' <?=$code?> ','')" title="<?=$code?>"><img src="/view/image/smiles/<?=$sid?>.gif" alt="<?=$code?>"></a>
-          <?php endforeach; ?>
-        </div>
+      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 small c_brown3">
+        BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы</a>
       </div></div></div></div></div>
     </div>
 
@@ -191,7 +182,7 @@
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
         <form action="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>" id="thread_message" method="POST">
           <?=\core\Security::csrfField()?>
-          <textarea id="reply_textarea" class="thread_text" name="message_text" rows="5" required><?=htmlspecialchars($prefill)?></textarea>
+          <textarea class="thread_text" name="message_text" rows="5" required><?=htmlspecialchars($prefill)?></textarea>
           <div class="ovh">
             <div class="ib center" style="margin-left: 41px;">
               <div class="bbtn_sm mt5 fl"><div class="br">
@@ -205,21 +196,6 @@
         </form>
       </div></div></div></div></div>
     </div>
-
-    <script>
-    function insertReplyBB(open, close) {
-      var t = document.getElementById('reply_textarea');
-      if (!t) return;
-      var s = t.selectionStart, e = t.selectionEnd, val = t.value;
-      t.value = val.substring(0, s) + open + val.substring(s, e) + close + val.substring(e);
-      t.focus();
-      t.setSelectionRange(s + open.length, e + open.length);
-    }
-    function toggleBox(id) {
-      var el = document.getElementById(id);
-      if (el) el.style.display = (el.style.display === 'none') ? '' : 'none';
-    }
-    </script>
   <?php endif; ?>
 <?php else: ?>
   <div class="msg mrg_msg1 mt10 c_brown4">

@@ -155,8 +155,19 @@
   </div>
 </div>
 
+<?php
+  $backHref = '/forum';
+  $ref = $_SERVER['HTTP_REFERER'] ?? '';
+  if ($ref !== '') {
+    $refPath = parse_url($ref, PHP_URL_PATH) ?: '';
+    $refQuery = parse_url($ref, PHP_URL_QUERY);
+    if ($refPath !== '' && $refPath[0] === '/' && $refPath !== '/smiles') {
+      $backHref = $refPath . ($refQuery ? '?' . $refQuery : '');
+    }
+  }
+?>
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="javascript:history.back()" class="mb_ttl back">Назад</a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="<?=htmlspecialchars($backHref)?>" class="mb_ttl back">Назад</a></div></div></div>
   </div></div></div></div></div>
 </div>

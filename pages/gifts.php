@@ -48,7 +48,7 @@
       </div>
       <?php if ($controlMode): ?>
         <div class="cntr mt5">
-          <a href="/gifts?del=<?=(int)$gift['id']?>&amp;csrf=<?=\core\Security::getCsrfToken()?>" class="bbtn_red" onclick="return confirm('Удалить этот подарок навсегда?');">
+          <a href="/gifts?del=<?=(int)$gift['id']?>&amp;csrf=<?=\core\Security::getCsrfToken()?>" class="bbtn_red">
             <span class="br"><span class="bc">Удалить подарок</span></span>
           </a>
         </div>

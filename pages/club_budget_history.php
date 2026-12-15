@@ -71,11 +71,21 @@
   </div>
 
   <?php if ($isDirector): ?>
-    <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/club_budget_history?id=<?=$club['id']?>&amp;confirm=1" class="mb_ttl error" onclick="return confirm('Вы уверены, что хотите обнулить текущую статистику вкладов?')">Обнулить статистику за период</a>
-      </div></div></div>
-    </div></div></div></div></div></div>
+    <?php if (isset($_GET['ask_reset'])): ?>
+      <div class="lplate mt10">
+        <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+          <div class="mb5">Обнулить текущую статистику вкладов за период?</div>
+          <a href="/club_budget_history?id=<?=(int)$club['id']?>&amp;confirm=1" class="bbtn_red"><span class="br"><span class="bc">Да, обнулить</span></span></a>
+          <a href="/club_budget_history?id=<?=(int)$club['id']?>" class="bbtn ml5"><span class="br"><span class="bc">Отмена</span></span></a>
+        </div></div></div>
+      </div>
+    <?php else: ?>
+      <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+        <div class="mbtn"><div class="mb_r"><div class="mb_c">
+          <a href="/club_budget_history?id=<?=(int)$club['id']?>&amp;ask_reset=1" class="mb_ttl error">Обнулить статистику за период</a>
+        </div></div></div>
+      </div></div></div></div></div></div>
+    <?php endif; ?>
   <?php endif; ?>
 <?php endif; ?>
 

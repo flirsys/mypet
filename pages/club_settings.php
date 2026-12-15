@@ -64,7 +64,7 @@
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assign?id=<?=$club['id']?>" class="mb_ttl edit">Управление участниками</a></div></div></div>
     <?php endif; ?>
     <?php if (!empty($canClaimLead)): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$club['id']?>&amp;claim_leader=1" class="mb_ttl best" onclick="return confirm('Принять руководство клубом?');">Принять руководство клубом</a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$club['id']?>&amp;claim_leader=1" class="mb_ttl best">Принять руководство клубом</a></div></div></div>
     <?php endif; ?>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/leave_club?id=<?=$club['id']?>" class="mb_ttl error">Покинуть клуб</a></div></div></div>
   </div></div></div></div></div></div>
