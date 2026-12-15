@@ -1,5 +1,6 @@
 <?php
-  $g_jew = $core->getAllG($core->user, 'shop') ?: [];
+  [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+  $g_jew = $core->getAllG($user, 'shop') ?: [];
 
   $jewels_config = [
     1 => ['name' => 'Сапфир', 'img' => '/view/image/item/jewel1.png'],
@@ -26,8 +27,8 @@
     $jewels[$n] = array_merge($jewels_config[$n], $item, ['need_parts' => $hasParts]);
   }
 
-  $add = $_GET['add'] ?? false;
-  $error = \core\Core::getFlash('jewels', false);
+  $add = $_my ? ($_GET['add'] ?? false) : false;
+  $error = $_my ? \core\Core::getFlash('jewels', false) : false;
   if ($add !== false) {
     $add = max(1, min((int)$add, 6));
     $price = (int)floor((($g_jew['j' . $add] ?? 0) + 1) * (10 ** 1.75));

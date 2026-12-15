@@ -2498,3 +2498,48 @@ button.bbtn_submit:active .bbtn {
   font-size: 14px;
   color: #b14700;
 }
+
+/* Crisp 2-column Profile Stats Card (0% right-side void) */
+.prof_stats_list {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 4px;
+}
+.prof_stat_row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 2px;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.12);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.prof_stat_row:last-child {
+  border-bottom: 0;
+}
+.prof_stat_key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #7c4a16;
+  flex-shrink: 0;
+}
+.prof_stat_key img {
+  margin: 0;
+  top: 0;
+}
+.prof_stat_val {
+  text-align: right;
+  color: #b14700;
+  font-weight: bold;
+  min-width: 0;
+  word-break: break-word;
+}
+.prof_stat_val a {
+  font-weight: bold;
+}
+.prof_online_dot {
+  color: #017801;
+  font-weight: bold;
+}

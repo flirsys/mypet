@@ -12,7 +12,13 @@ $colEngine = new \core\Collection();
 $myId = (int)($core->user['id'] ?? 0);
 $userId = (int)$user['id'];
 
-$page_title = 'Просмотр питомца - ' . $user['name'];
+// Viewing own ID via /view_profile?pet_id=ME always opens native /profile
+if ($_my || ($myId > 0 && $userId === $myId)) {
+  header('Location: /profile');
+  exit;
+}
+
+$page_title = 'Питомец — ' . $user['name'];
 
 $g_shop = $core->getAllG($user, 'shop') ?: [];
 $g_train = $core->getAllG($user, 'train') ?: [];
@@ -93,3 +99,8 @@ if (isset($_GET['toggle_ignore']) && $userId > 0 && $myId > 0 && $myId !== $user
   exit;
 }
 $isIgnored = ($myId > 0 && $myId !== $userId) ? \core\Ignore::isIgnored($myId, $userId) : false;
+$myFriends = $core->getAllG($core->user, 'friends') ?: [];
+$isFriend = isset($myFriends[$userId]) || in_array($userId, array_map('intval', array_keys($myFriends)), true);
+$totalGearUp = 0;
+for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($g_shop['c' . $gu . '_up'] ?? 0);
+$isOnline = (time() - (int)($user['online_time'] ?? 0)) < 300;

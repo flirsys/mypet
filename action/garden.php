@@ -1,5 +1,6 @@
 <?php
-  $g_jew = $core->getAllG($core->user, 'shop') ?: [];
+  [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+  $g_jew = $core->getAllG($user, 'shop') ?: [];
 
   $garden_config = [
     1 => ['name' => 'Роза', 'seed' => '/view/image/glade/seed1.png'],
@@ -26,8 +27,8 @@
     $flowers[$n] = array_merge($garden_config[$n], $item, ['need_parts' => $hasParts]);
   }
 
-  $add = $_GET['add'] ?? false;
-  $error = \core\Core::getFlash('garden', false);
+  $add = $_my ? ($_GET['add'] ?? false) : false;
+  $error = $_my ? \core\Core::getFlash('garden', false) : false;
   if ($add !== false) {
     $add = min(max(1, (int)$add), 6);
     $price = (int)floor((($g_jew['f' . $add] ?? 0) + 1) * (10 ** 1.75));

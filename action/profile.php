@@ -7,7 +7,11 @@
 
   [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
   if (!$_my) {
-    header('Location: /view_profile?pet_id=' . $user['id']);
+    header('Location: /view_profile?pet_id=' . (int)$user['id']);
+    exit;
+  }
+  if (isset($_GET['id'])) {
+    header('Location: /profile');
     exit;
   }
   $g_shop = $core->getAllG($user, 'shop') ?: [];

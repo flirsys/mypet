@@ -4,7 +4,7 @@
   $my_id = (int)$core->user['id'];
   $targetId = isset($_GET['id']) ? (int)$_GET['id'] : $my_id;
   if ($targetId === $my_id) {
-    header('Location: /');
+    header('Location: /messages');
     exit;
   }
   $user = $core->getUser($targetId, null, false);
