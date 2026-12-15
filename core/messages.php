@@ -10,12 +10,7 @@ class Messages {
   private const TEXT_MAX_LENGTH = 2555;
 
   public function __construct() {
-    $this->db = new PDO('sqlite:' . __DIR__ . '/db/messages.db', null, null, [PDO::ATTR_PERSISTENT => true]);
-    $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $this->db->exec('PRAGMA journal_mode = WAL;');
-    $this->db->exec('PRAGMA synchronous = NORMAL;');
-    $this->db->exec('PRAGMA foreign_keys = ON;');
-    $this->setSql();
+    $this->db = DB::get();
   }
 
   private function setSql(): void {
@@ -106,22 +101,28 @@ class Messages {
             m.`from`,
             m.`for`,
             m.`read`,
+            u.name as user_name,
+            u.pet as user_pet,
+            u.online_time as user_online_time,
             -- Определяем ID собеседника
             CASE WHEN m.`from` = :userId THEN m.`for` ELSE m.`from` END AS partner_id,
             -- Считаем непрочитанные сообщения в каждом чате
             (SELECT COUNT(*) FROM messages sub 
              WHERE ((sub.`from` = m.`from` AND sub.`for` = m.`for`) OR (sub.`from` = m.`for` AND sub.`for` = m.`from`))
              AND sub.`for` = :userId AND sub.`read` = 0
+             AND (sub.`del` IS NULL OR sub.`del` != :userId)
             ) as unread_count
         FROM messages m
-        -- Соединяем с подзапросом, который находит ID последнего сообщения в каждом чате
+        -- Соединяем с подзапросом, который находит ID последнего НЕудаленного сообщения в каждом чате
         INNER JOIN (
             SELECT MAX(id) as last_id
             FROM messages
             WHERE (`from` = :userId OR `for` = :userId)
+              AND (`del` IS NULL OR `del` != :userId)
             GROUP BY CASE WHEN `from` = :userId THEN `for` ELSE `from` END
         ) AS last_messages ON m.id = last_messages.last_id
-        WHERE (`del` IS NULL OR `del` != :userId)
+        LEFT JOIN users u ON u.id = CASE WHEN m.`from` = :userId THEN m.`for` ELSE m.`from` END
+        WHERE (m.`del` IS NULL OR m.`del` != :userId)
         ORDER BY m.time DESC
         LIMIT :limit OFFSET :offset
     ");
@@ -191,6 +192,26 @@ class Messages {
   }
 
   /**
+   * Пакетное удаление диалога между двумя пользователями
+   */
+  public function deleteDialog(int $userId, int $partnerId): bool {
+    $stmtHard = $this->db->prepare("
+      DELETE FROM messages 
+      WHERE ((`from` = :userId AND `for` = :partnerId) OR (`from` = :partnerId AND `for` = :userId))
+        AND `del` IS NOT NULL AND `del` != :userId
+    ");
+    $stmtHard->execute([':userId' => $userId, ':partnerId' => $partnerId]);
+
+    $stmtSoft = $this->db->prepare("
+      UPDATE messages 
+      SET `del` = :userId 
+      WHERE ((`from` = :userId AND `for` = :partnerId) OR (`from` = :partnerId AND `for` = :userId))
+        AND (`del` IS NULL OR `del` = '')
+    ");
+    return $stmtSoft->execute([':userId' => $userId, ':partnerId' => $partnerId]);
+  }
+
+  /**
    * Вспомогательная функция для получения одного сообщения по ID.
    */
   public function getMessageById(int $messageId): ?array {
@@ -204,7 +225,7 @@ class Messages {
    * Получает общее количество непрочитанных сообщений для пользователя.
    */
   public function getUnreadCount(int $userId): int {
-    $stmt = $this->db->prepare("SELECT COUNT(id) FROM messages WHERE `for` = :userId AND `read` = 0");
+    $stmt = $this->db->prepare("SELECT COUNT(id) FROM messages WHERE `for` = :userId AND `read` = 0 AND (`del` IS NULL OR `del` != :userId)");
     $stmt->execute([':userId' => $userId]);
     return (int) $stmt->fetchColumn();
   }
@@ -256,9 +277,10 @@ class Messages {
             SELECT MAX(id) as last_id
             FROM messages
             WHERE (`from` = :userId OR `for` = :userId)
+              AND (`del` IS NULL OR `del` != :userId)
             GROUP BY CASE WHEN `from` = :userId THEN `for` ELSE `from` END
         ) AS last_messages ON m.id = last_messages.last_id
-        WHERE (`del` IS NULL OR `del` != :userId)
+        WHERE (m.`del` IS NULL OR m.`del` != :userId)
     ");
 
     $stmt->execute([':userId' => $userId]);

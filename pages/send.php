@@ -4,7 +4,8 @@
       <div class="wr_c2">
         <div class="wr_c3">
           <span class="orange_dark2">Удалить переписку с игроком?</span>
-          <form action="/send?id=<?=$user['id']?>&delete" method="POST">
+          <form action="/send?id=<?=$user['id']?>&amp;delete" method="POST">
+            <?=\core\Security::csrfField()?>
             <input id="yes" type="submit" name="yes" value="1" style="display: none;">
             <label for="yes">
               <div class="buy_link_last">
@@ -141,6 +142,7 @@ if($user['id'] != 0) {?>
                 </div>
               <?php } else{ ?>
                 <form method="POST">
+                  <?=\core\Security::csrfField()?>
                   <?php if($gift != false){ ?>
                     <img src="/view/image/item/present<?=$gift['id']?>.png">
                     <br>(Сообщение, не обязательно)
@@ -182,8 +184,8 @@ if($user['id'] != 0) {?>
             <div class="wr_c3">
               <div class="wr_c4 post_msg">
                 <div class="post_title">
-                  <a href="profile?id=<?=$from['id']?>" class="">
-                    <img src="/view/image/avatar_s<?=$from['pet']?>.png" class="pet_icon mb3">
+                  <a href="/profile?id=<?=$from['id']?>" class="">
+                    <img src="<?=\core\Races::getSmallAvatar((int)$from['pet'])?>" class="pet_icon mb3">
                     <?=$_me ? 'Я' : $from['name']?>
                     <?php if (!$_me && (time() - $from['online_time']) < 2.5*60) {?>
                       <img class="price_img" src="/view/image/icons/online.png">
@@ -231,20 +233,8 @@ if($user['id'] != 0) {?>
         <div class="wr_c1">
           <div class="wr_c2">
             <div class="wr_c3">
-              <div class="wr_c4 pgn">
-                <?php if($page_num > 1): ?>
-                  <a class="page_link" href="?id=<?=$user['id']?>&page=1">&lt;&lt;</a>
-                <?php endif; ?>
-                <?php if($page_num >= 2): ?>
-                  <a class="page_link <?=$page_num?>" href="?id=<?=$user['id']?>&page=<?=$page_num-1?>"><?=$page_num-1?></a>
-                <?php endif; ?>
-                <a class="page_link_current cur" href="?id=<?=$user['id']?>&page=<?=$page_num?>"><?=$page_num?></a>
-                <?php if($maxpage > $page_num): ?>
-                  <a class="page_link" href="?id=<?=$user['id']?>&page=<?=$page_num+1?>"><?=$page_num+1?></a>
-                <?php endif; ?>
-                <?php if($page_num < $maxpage): ?>
-                  <a class="page_link" href="?id=<?=$user['id']?>&page=<?=$maxpage?>">&gt;&gt;</a>
-                <?php endif; ?>
+              <div class="wr_c4">
+                <?=$core::renderPagination($page_num, $maxpage, '?id='.$user['id'])?>
               </div>
             </div>
           </div>

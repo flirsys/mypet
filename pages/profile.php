@@ -98,26 +98,25 @@
         <div class="wr_c3">
           <div class="wr_c4">
             <div class="item">
-					    <a class="fl mt2" href="/<?=$dop_href != '?' ? 'house_list?id='.$user['id'] : 'house'?>">
-                <?php
-                  $rating = $stars / 2;
-                ?>
-                <img class="mlr5" src="/view/image/myhome<?=floor($rating)?>.png" height="48">
+              <a href="/<?=$dop_href != '?' ? 'house?id='.$user['id'] : 'house'?>">
+                <?php $rating = $stars / 2; ?>
+                <img src="/view/image/myhome<?=min(5, (int)floor($rating))?>.png" height="48" alt="">
               </a>
-					    <a class="home_link mb5 ml2 ib td_no omin_home_link" href="/<?=$dop_href != '?' ? 'house_list?id='.$user['id'] : 'house'?>">Домик</a>
-              <br>
-              <span class="ib omin_home_star">
-                <span class="nowrap">
-                  <?php
-                    for ($i = 1; $i <= 5; $i++) {
-                      $s = 1;
-                      if ($rating >= $i) $s = 3;
-                      elseif ($rating > $i - 1 && $rating < $i) $s = 2;
-                  ?>
-                    <img class="price_img" src="/view/image/icons/star<?=$s?>.png">
-                  <?php } ?>
+              <div class="text_item">
+                <a class="home_link td_no omin_home_link" href="/<?=$dop_href != '?' ? 'house?id='.$user['id'] : 'house'?>">Домик</a>
+                <span class="omin_home_star">
+                  <span class="nowrap">
+                    <?php
+                      for ($i = 1; $i <= 5; $i++) {
+                        $s = 1;
+                        if ($rating >= $i) $s = 3;
+                        elseif ($rating > $i - 1 && $rating < $i) $s = 2;
+                    ?>
+                      <img class="price_img" src="/view/image/icons/star<?=$s?>.png" alt="">
+                    <?php } ?>
+                  </span>
                 </span>
-              </span>
+              </div>
             </div>
           </div>
         </div>
@@ -138,7 +137,7 @@
                 $online = (time() - $user['online_time']) < 2.5*60;
               ?>
               <div class="stat_item">
-                <img class="price_img" src="/view/image/avatar_s<?=$user['pet']?>.png?v=2"> <?php if($my_profile) { ?><a class="darkgreen_link" href="/avatars"><?php } ?><?=$user['name']?><?php if(!$my_profile && $online){ ?><img class="price_img" src="/view/image/icons/online.png"><?php } ?><?php if($my_profile) { ?></a><?php } ?>, <?=$user['level']?> уровень
+                <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)$user['pet'])?>" alt=""> <?php if($my_profile) { ?><a class="darkgreen_link" href="/avatars"><?php } ?><?=htmlspecialchars($user['name'])?><?php if(!$my_profile && $online){ ?> <img class="price_img" src="/view/image/icons/online.png" alt=""><?php } ?><?php if($my_profile) { ?></a><?php } ?>, <b><?=(int)$user['level']?></b> уровень
               </div>
               
               <?php if($user['premium_time'] != 0 && $user['premium_time'] > time()){ ?>
@@ -155,32 +154,52 @@
               <?php } ?>
               <?php if($my_profile) { ?>
                 <div class="stat_item">
-                  <img class="price_img" src="/view/image/icons/expirience.png"> Опыт: <?=$user['exp']?> / <?=$user['exp_max']?>
+                  <img class="price_img" src="/view/image/icons/expirience.png" alt=""> Опыт: <b><?=number_format((int)$user['exp'], 0, '', ' ')?></b> / <?=number_format((int)$user['exp_max'], 0, '', ' ')?> <span class="c_gray small">(<?=(int)$user['exp_p']?>%)</span>
                 </div>
               <?php }else if(!$my_profile && !$online) { ?>
                 <div class="stat_item">
                   <span>
-                    <img class="price_img" src="/view/image/icons/calendar.png"> Посл. вход:
+                    <img class="price_img" src="/view/image/icons/calendar.png" alt=""> Посл. вход:
                   </span>
                   <span class=""><?=$user['online_time'] > 1 ? $core->formatDate($user['online_time']) : 'не заходил'?></span>
                 </div>
               <?php } ?>
 							<div class="stat_item">
-                <img class="price_img" src="/view/image/icons/beauty.png"> Красота: <?=$user['beauty']?>
+                <img class="price_img" src="/view/image/icons/beauty.png" alt=""> Красота: <b><?=number_format((int)$user['beauty'], 0, '', ' ')?></b>
               </div>
+              <?php
+                $totalGearUp = 0;
+                $gShopProf = $core->getAllG($user, 'shop') ?: [];
+                for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($gShopProf['c' . $gu . '_up'] ?? 0);
+              ?>
+              <?php if ($totalGearUp > 0): ?>
+                <div class="stat_item">
+                  <img class="price_img" src="/view/image/icons/star3.png" alt=""> Улучшение вещей: <b class="c_green">+<?=$totalGearUp?></b>
+                </div>
+              <?php endif; ?>
+              <?php if (!empty($profileClub)): ?>
+                <div class="stat_item">
+                  <img class="price_img" src="/view/image/icons/club2.png" alt=""> Клуб:
+                  <a href="/club?id=<?=$profileClub['id']?>" class="darkgreen_link"><?=htmlspecialchars($profileClub['name'])?></a>,
+                  <?=htmlspecialchars($profileClubRole)?>
+                </div>
+                <div class="stat_item">
+                  <img class="price_img" src="/view/image/icons/star3.png" alt=""> Верность клубу: <?=$profileClubLoyalty?>% <span class="c_gray small">(<?=$profileClubDays?> дн.)</span>
+                </div>
+              <?php endif; ?>
 							<div class="stat_item">
-				        <img class="price_img" src="/view/image/icons/calendar.png"> Дней в игре: <?=$user['days']?>
+				        <img class="price_img" src="/view/image/icons/calendar.png" alt=""> Дней в игре: <?=(int)$user['days']?>
               </div>
               <?php if($my_profile) { ?>
 				        <div class="stat_item">
-                  <img class="price_img" src="/view/image/icons/coin.png"> Монеты: <?=$user['coin']?>
+                  <img class="price_img" src="/view/image/icons/coin.png" alt=""> Монеты: <b><?=number_format((int)$user['coin'], 0, '', ' ')?></b>
                 </div>
                 <div class="stat_item">
-                  <img class="price_img" src="/view/image/icons/heart.png"> Сердечки: <?=$user['heart']?>
+                  <img class="price_img" src="/view/image/icons/heart.png" alt=""> Сердечки: <b><?=number_format((int)$user['heart'], 0, '', ' ')?></b>
                 </div>
               <?php }else if($all_cup > 0){ ?>
                 <div class="stat_item">
-                  <img class="price_img" src="/view/image/icons/show.png"> Звание: <?=$cup_list[$all_cup]['name']?>
+                  <img class="price_img" src="/view/image/icons/show.png" alt=""> Звание: <b><?=htmlspecialchars($cup_list[min(33, (int)$all_cup)]['ru'] ?? 'Чемпион')?></b>
                 </div>
               <?php } ?>
 		        </div>
@@ -223,7 +242,7 @@
               <div class="mbtn">
                 <div class="mb_r">
                   <div class="mb_c">
-                    <a href="/life?id=<?=$user['id']?>" class="mb_ttl happy">Дружба и любовь</a>
+                    <a href="/friend_list?add=<?=(int)$user['id']?>" class="mb_ttl happy">Добавить в друзья</a>
                   </div>
                 </div>
               </div>
@@ -245,14 +264,14 @@
             <div class="mbtn">
               <div class="mb_r">
                 <div class="mb_c">
-                  <a href="/cups_medals<?=$dop_href?>type=medals" class="mb_ttl medal">Медали <span class="text_vmenu nwr">(<?=$all_medal > 1 ? $all_medal : 0?>)</span></a>
+                  <a href="/cups_medals<?=$dop_href?>type=medals" class="mb_ttl medal">Медали <span class="text_vmenu nwr">(<?=(int)$all_medal?>)</span></a>
                 </div>
               </div>
             </div>
             <div class="mbtn">
               <div class="mb_r">
                 <div class="mb_c">
-                  <a href="/cups_medals<?=$dop_href?>type=cups" class="mb_ttl achieve">Награды <span class="text_vmenu nwr">(<?=$all_cup > 1 ? $all_cup : 0?>)</span></a>
+                  <a href="/cups_medals<?=$dop_href?>type=cups" class="mb_ttl achieve">Награды <span class="text_vmenu nwr">(<?=(int)$all_cup?>)</span></a>
                 </div>
               </div>
             </div>
@@ -311,20 +330,18 @@
                     <a href="/garden" class="mb_ttl garden">Зимний сад (<?=$all_f?>)</a>
                   </div>
                 </div>
-              <?php } ?>
-              <?php if (1 == 0){ ?>
-                <div class="mbtn">
-                  <div class="mb_r">
-                    <div class="mb_c">
-                      <a href="/collections<?=$dop_href?>" class="mb_ttl collection">Коллекции <span class="text_vmenu nwr">(..)</span></a>
-                    </div>
+              </div>
+              <div class="mbtn">
+                <div class="mb_r">
+                  <div class="mb_c">
+                    <a href="/collections" class="mb_ttl collection">Коллекции</a>
                   </div>
                 </div>
-              <?php } ?>
-					  </div>
+              </div>
+            <?php } ?>
           </div>
         </div>
       </div>
     </div>
-	</div>
+  </div>
 </div>

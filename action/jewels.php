@@ -1,74 +1,53 @@
 <?php
-  $g_jew = $core->getAllG($core->user, 'shop');
+  $g_jew = $core->getAllG($core->user, 'shop') ?: [];
 
-  $j1 = ['lvl' => $g_jew['j1'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j1p'] ?? 0];
-  $j1['c'] = min(max(1, $j1['lvl']), 4);
-  for ($i = 1; $i <= $j1['lvl']; $i++) {
-    $j1[($i - 1) % 4]++;
+  $jewels_config = [
+    1 => ['name' => 'Сапфир', 'img' => '/view/image/item/jewel1.png'],
+    2 => ['name' => 'Аметист', 'img' => '/view/image/item/jewel2.png'],
+    3 => ['name' => 'Изумруд', 'img' => '/view/image/item/jewel3.png'],
+    4 => ['name' => 'Топаз', 'img' => '/view/image/item/jewel4.png'],
+    5 => ['name' => 'Янтарь', 'img' => '/view/image/item/jewel5.png'],
+    6 => ['name' => 'Рубин', 'img' => '/view/image/item/jewel6.png'],
+  ];
+
+  $need_parts = false;
+  $jewels = [];
+  for ($n = 1; $n <= 6; $n++) {
+    $lvl = (int)($g_jew['j' . $n] ?? 0);
+    $parts = (int)($g_jew['j' . $n . 'p'] ?? 0);
+    $item = ['lvl' => $lvl, 'c' => min(max(1, $lvl), 4), 0 => 0, 1 => 0, 2 => 0, 3 => 0, 'parts' => $parts];
+    for ($i = 1; $i <= $lvl; $i++) {
+      $item[($i - 1) % 4]++;
+    }
+    $hasParts = $parts >= 5;
+    if ($hasParts) $need_parts = true;
+    ${'need_parts_' . $n} = $hasParts;
+    ${'j' . $n} = $item;
+    $jewels[$n] = array_merge($jewels_config[$n], $item, ['need_parts' => $hasParts]);
   }
-
-  $j2 = ['lvl' => $g_jew['j2'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j2p'] ?? 0];
-  $j2['c'] = min(max(1, $j2['lvl']), 4);
-  for ($i = 1; $i <= $j2['lvl']; $i++) {
-    $j2[($i - 1) % 4]++;
-  }
-
-  $j3 = ['lvl' => $g_jew['j3'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j3p'] ?? 0];
-  $j3['c'] = min(max(1, $j3['lvl']), 4);
-  for ($i = 1; $i <= $j3['lvl']; $i++) {
-    $j3[($i - 1) % 4]++;
-  }
-
-  $j4 = ['lvl' => $g_jew['j4'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j4p'] ?? 0];
-  $j4['c'] = min(max(1, $j4['lvl']), 4);
-  for ($i = 1; $i <= $j4['lvl']; $i++) {
-    $j4[($i - 1) % 4]++;
-  }
-
-  $j5 = ['lvl' => $g_jew['j5'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j5p'] ?? 0];
-  $j5['c'] = min(max(1, $j5['lvl']), 4);
-  for ($i = 1; $i <= $j5['lvl']; $i++) {
-    $j5[($i - 1) % 4]++;
-  }
-
-
-  $j6 = ['lvl' => $g_jew['j6'] ?? 0,'c' => 0,0 => 0,1 => 0,2 => 0,3 => 0, 'parts' => $g_jew['j6p'] ?? 0];
-  $j6['c'] = min(max(1, $j6['lvl']), 4);
-  for ($i = 1; $i <= $j6['lvl']; $i++) {
-    $j6[$i % 4]++;
-  }
-
-  $need_parts_1 = $j1['parts'] >= 5 ? true : false;
-  $need_parts_2 = $j2['parts'] >= 5 ? true : false;
-  $need_parts_3 = $j3['parts'] >= 5 ? true : false;
-  $need_parts_4 = $j4['parts'] >= 5 ? true : false;
-  $need_parts_5 = $j5['parts'] >= 5 ? true : false;
-  $need_parts_6 = $j6['parts'] >= 5 ? true : false;
-  $need_parts = $need_parts_1 ? true :
-                  ($need_parts_2 ? true :
-                    ($need_parts_3 ? true :
-                      ($need_parts_4 ? true :
-                        ($need_parts_5 ? true :
-                          ($need_parts_6 ? true : false)))));
 
   $add = $_GET['add'] ?? false;
-  $error = false;
-  if($add != false){
+  $error = \core\Core::getFlash('jewels', false);
+  if ($add !== false) {
     $add = max(1, min((int)$add, 6));
-    $price = floor((($g_jew['j'.$add] ?? 0) + 1) * 10 ** 1.75);
-    if(($g_jew['j'.$add.'p'] ?? 0) < 5){
-      $error  = 'Не хватает ещё '.(5 - ($g_jew['j'.$add.'p'] ?? 0)).' камней';
+    $price = (int)floor((($g_jew['j' . $add] ?? 0) + 1) * (10 ** 1.75));
+    $partsErr = (($g_jew['j' . $add . 'p'] ?? 0) < 5)
+      ? ('Не хватает ещё ' . (5 - (int)($g_jew['j' . $add . 'p'] ?? 0)) . ' камней')
+      : false;
+    if ($partsErr !== false) {
+      $error = $partsErr;
     }
-    $confirm = isSet($_GET['confirm']) ?? false;
-    if($confirm && $error == false){
-      if($core->user['coin'] < $price){
-        $error = 'Не хватает ещё '.($price - $core->user['coin']).' монет';
+    if (isset($_GET['confirm'])) {
+      if ($partsErr !== false) {
+        \core\Core::setFlash('jewels', $partsErr);
+      } elseif (!$core->spend((int)$core->user['id'], 'coin', $price)) {
+        \core\Core::setFlash('jewels', 'Не хватает ещё ' . max(1, $price - (int)$core->user['coin']) . ' монет');
+      } else {
+        $core->addG($core->user, 'shop', 'j' . $add, 1);
+        $core->addG($core->user, 'shop', 'j' . $add . 'p', -5);
+        \core\Core::clearRuntimeCaches();
       }
-      if($error == false){
-        $core->addG($core->user, 'shop', 'j'.$add, 1);
-        $core->addG($core->user, 'shop', 'j'.$add.'p', -5);
-        $core->add($core->user['id'], 'coin', -$price);
-        header('Location: /jewels');
-      }
+      header('Location: /jewels');
+      exit;
     }
   }

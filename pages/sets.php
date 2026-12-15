@@ -1,103 +1,48 @@
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc">Наборы</div>
+    <div class="tc">Наборы одежды</div>
   </div>
 </div>
 
-<?php
-  for($i = (($page_num-1)*3)+1; $i <= $page_num*3; $i++){
+<?php for ($i = (($page_num - 1) * 3) + 1; $i <= $page_num * 3; $i++):
+  if (!isset($sets_list[$i])) continue;
+  $locked = ((int)$core->user['level'] < (int)$sets_list[$i]['level']);
 ?>
-  <div class="msg mrg_msg1 mt10 c_brown">
-    <div class="wr_bg">
-      <div class="wr_c1">
-        <div class="wr_c2">
-          <div class="wr_c3">
-            <div class="wr_c4">
-              <div class="set_item">
-                <span class="span1">
-                  <a class="c_orange4" href="/items?category=cloth&amp;id=<?=$i?>">
-                    <?=$sets_list[$i]['name']?>
-                  </a>
-                  <span class="gray font_13">За каждую вещь +<img src="/view/image/icons/beauty.png" class="price_img"><?=$sets_list[$i]['beauty']?></span>
-                  <?php if($core->user['level'] < $sets_list[$i]['level']) { ?>
-                    <br><span class="pgn font_15">Нужен <?=$sets_list[$i]['level']?> уровень</span>
-                  <?php } ?>
-                </span>
-                <span class="span2 mb10 pt5">
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][1]['name']?>.png">
-                  </a>
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][2]['name']?>.png">
-                  </a>
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][3]['name']?>.png">
-                  </a>
-                  <br>
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][4]['name']?>.png">
-                  </a>
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][5]['name']?>.png">
-                  </a>
-                  <a href="/items?category=cloth&amp;id=<?=$i?>">
-                    <img class="item_icon" src="/view/image/item/<?=$sets_list[$i][6]['name']?>.png">
-                  </a>
-                  <br>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="msg mrg_msg1 mt5 c_brown">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="ui_row_meta_line plr5 mb3">
+        <a class="c_orange4 bold font_15" href="/items?category=cloth&amp;id=<?=$i?>">
+          <?=htmlspecialchars($sets_list[$i]['name'])?>
+        </a>
+        <span class="font_12 c_brown3">
+          +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><b><?=$sets_list[$i]['beauty']?></b>/вещь
+          &middot; <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$sets_list[$i]['price']?></b>
+        </span>
       </div>
-    </div>
+      <?php if ($locked): ?>
+        <div class="cntr font_12 c_gray mb3">Требуется <b><?=(int)$sets_list[$i]['level']?></b> уровень</div>
+      <?php endif; ?>
+      <div class="set_icons_grid">
+        <?php for ($s = 1; $s <= 6; $s++): ?>
+          <a href="/items?category=cloth&amp;id=<?=$i?>">
+            <img src="/view/image/item/<?=$sets_list[$i][$s]['name']?>.png" alt="">
+          </a>
+        <?php endfor; ?>
+      </div>
+    </div></div></div></div></div>
   </div>
-<?php } ?>
+<?php endfor; ?>
 
 <div class="msg mrg_msg1 mt10 c_brown">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            <div class="pgn">
-              <?php if($page_num > 1): ?>
-                <a class="page_link" href="?page=1">&lt;&lt;</a>
-              <?php endif; ?>
-              <?php if($page_num >= 2): ?>
-                <a class="page_link <?=$page_num?>" href="?page=<?=$page_num-1?>"><?=$page_num-1?></a>
-              <?php endif; ?>
-              <a class="page_link_current cur" href="?page=<?=$page_num?>"><?=$page_num?></a>
-              <?php if($page_num < 6): ?>
-                <a class="page_link" href="?page=<?=$page_num+1?>"><?=$page_num+1?></a>
-              <?php endif; ?>
-              <?php if($page_num < 6): ?>
-                <a class="page_link" href="?page=6">&gt;&gt;</a>
-              <?php endif; ?>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <?=$core::renderPagination($page_num, 6)?>
+  </div></div></div></div></div>
 </div>
 
 <div class="marea mt10">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            <div class="mbtn">
-              <div class="mb_r">
-                <div class="mb_c">
-                  <a href="/categories" class="mb_ttl back">Назад в Магазин</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/categories" class="mb_ttl back">Назад в Магазин</a>
+    </div></div></div>
+  </div></div></div></div></div>
 </div>

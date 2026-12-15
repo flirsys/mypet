@@ -1,12 +1,5 @@
 <?php
-  $my_id = $core->user['id'];
-  $user = isSet($_GET['id']) ? (int) $_GET['id'] : $my_id;
-  $user = $my_id == $user ? $core->user : $core->getUser((int) $_GET['id']);
-  if(!$user) {
-    header('Location: /profile');
-    die;
-  }
-  $_my = $my_id == $user['id'];
+  [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
 
   if ($_my && isset($_POST['save']) && $_POST['save'] == '1') {
     $bio_me = trim($_POST['about'] ?? '');

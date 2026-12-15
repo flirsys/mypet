@@ -15,21 +15,7 @@
   if($core->user && $core->user['pet'] === null){
     $type = isSet($_GET['type']) ? (int) $_GET['type'] : false;
     if($type !== false){
-      $pet = 0;
-      switch($type){
-        case 0:
-          $pet = 0;
-          break;
-        case 12:
-          $pet = 12;
-          break;
-        case 13:
-          $pet = 13;
-          break;
-        default:
-          $pet = 1;
-          break;
-      }
+      $pet = in_array($type, [0, 12, 13], true) ? $type : 1;
       $core->set($core->user['id'], 'pet', $pet);
       $core->setG($core->user, 'pets', $pet, true);
       $core->setG($core->user, 'acts', "a_cup", 1);

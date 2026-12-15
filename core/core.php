@@ -3,34 +3,203 @@ namespace core;
 
 use PDO;
 class Core {
+  public const MAX_LEVEL = 255;
+  public const MAX_GEAR_UPGRADE = 50;
+
   public $db;
   public $user = false;
+  public ?array $lastLevelUp = null;
+  public ?array $dailyGiftInfo = null;
+  private static array $beautyCache = [];
+  private static array $userClubCache = [];
+  private static array $clubBonusCache = [];
+  private static array $artifactCache = [];
+
+  public static function clearRuntimeCaches(): void {
+    self::$beautyCache = [];
+    self::$userClubCache = [];
+    self::$clubBonusCache = [];
+    self::$artifactCache = [];
+  }
+
+  public static function setFlash(string $key, mixed $value): void {
+    if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+      @session_start();
+    }
+    $_SESSION['_flash'][$key] = $value;
+  }
+
+  public static function getFlash(string $key, mixed $default = null): mixed {
+    if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+      @session_start();
+    }
+    if (isset($_SESSION['_flash']) && array_key_exists($key, $_SESSION['_flash'])) {
+      $val = $_SESSION['_flash'][$key];
+      unset($_SESSION['_flash'][$key]);
+      return $val;
+    }
+    return $default;
+  }
+
+  public static function getGearUpgradeStats(int $currentLvl): array {
+    $lvl = max(0, min(self::MAX_GEAR_UPGRADE, $currentLvl));
+    return [
+      'level'      => $lvl,
+      'max'        => self::MAX_GEAR_UPGRADE,
+      'bonus_pct'  => $lvl * 8,
+      'bonus_flat' => $lvl * 5,
+      'coin'       => (int)round(20 * (($lvl + 1) ** 1.35)),
+      'heart'      => (int)round(250 * (($lvl + 1) ** 1.45)),
+    ];
+  }
+
+  public static function getAgilityBonuses(int $agilityLvl): array {
+    $lvl = max(0, $agilityLvl);
+    return [
+      'level'     => $lvl,
+      'beauty'    => $lvl * 2,
+      'glade_pct' => min(45, (int)round($lvl * 0.8)),
+      'dodge_pct' => min(30, (int)round($lvl * 0.7)),
+    ];
+  }
+
+  public static function getDailyGiftForStreak(int $streak): array {
+    $cycle = [1 => 10, 2 => 12, 3 => 15, 4 => 18, 5 => 22, 6 => 26, 7 => 35];
+    $dayInCycle = (($streak - 1) % 7) + 1;
+    return [
+      'streak'       => $streak,
+      'day_in_cycle' => $dayInCycle,
+      'coins'        => $cycle[$dayInCycle],
+      'has_part'     => ($dayInCycle === 7),
+    ];
+  }
+
+  public function isTemporaryAccount(?array $user = null): bool {
+    $target = $user ?? ($this->user ?: null);
+    if (!$target || empty($target['password'])) return false;
+    return Security::verifyPassword('time', (string)$target['password']);
+  }
 
   public function __construct(){
-    $this->db = new PDO('sqlite:'.DIR.'/core/db/users.db', null, null, [PDO::ATTR_PERSISTENT => true]);
-    $this->db->exec('PRAGMA journal_mode = WAL;');
-    $this->db->exec('PRAGMA synchronous = NORMAL;');
-    $this->db->exec('PRAGMA cache_size = -20000;');
-    $this->db->exec('PRAGMA busy_timeout = 5000;');
-    $this->setSql();
+    $this->db = DB::get();
     $this->auth();
     if ($this->user && $this->user['pet'] !== null) {
       $time = time();
-      if(date('Y-m-d', $this->user['online_time']) != date('Y-m-d', $time)){
+      $today = date('Y-m-d', $time);
+      $lastOnline = (int)($this->user['online_time'] ?? 0);
+      $lastDate = $lastOnline > 0 ? date('Y-m-d', $lastOnline) : '';
+      if ($lastDate !== $today) {
         $show = new \core\Show();
         $show->set($this->user['id'], 'coin', 0);
-        define('NEW_DAY', true);
-        $this->add($this->user['id'], 'coin', 10);
+
+        $yesterday = date('Y-m-d', $time - 86400);
+        $acts = $this->getAllG($this->user, 'acts') ?: [];
+        $prevStreak = (int)($acts['login_streak'] ?? 0);
+        $streak = ($lastDate === $yesterday && $prevStreak > 0) ? ($prevStreak + 1) : 1;
+        $totalLogins = (int)($acts['total_login_days'] ?? 0) + 1;
+
+        $acts['login_streak'] = $streak;
+        $acts['total_login_days'] = $totalLogins;
+        $acts['daily_date'] = $today;
+        $acts['daily_feed'] = 0;
+        $acts['daily_play'] = 0;
+        $acts['daily_show'] = 0;
+        $acts['daily_travel'] = 0;
+        $acts['daily_glade'] = 0;
+        $this->saveG($this->user['id'], ['acts' => json_encode($acts)]);
+        $this->user['acts'] = json_encode($acts);
+
+        $gift = self::getDailyGiftForStreak($streak);
+        $this->add($this->user['id'], 'coin', $gift['coins']);
+        $partName = null;
+        if ($gift['has_part']) {
+          $coll = new Collection();
+          $cId = mt_rand(1, 4);
+          $pId = mt_rand(1, 8);
+          $coll->addPart((int)$this->user['id'], $cId, $pId, 1);
+          $partName = Collection::$definitions[$cId]['parts'][$pId] ?? 'Деталь';
+        }
+        $gift['part_name'] = $partName;
+        $this->dailyGiftInfo = $gift;
+        if (!defined('NEW_DAY')) define('NEW_DAY', true);
       }
-      $this->set($this->user['id'], 'online_time', $time);
-      $this->user['online_time'] = $time;
+      if ($time - $lastOnline > 120) {
+        $this->set($this->user['id'], 'online_time', $time);
+        $this->user['online_time'] = $time;
+      }
       if($this->user['ban_time'] != 0 && $this->user['ban_time'] <= $time){
         $this->set($this->user['id'], 'ban_time', 0);
       }
     }
   }
 
+  public function getHouseLevel($shopData): int {
+    $all = 0;
+    for ($i = 1; $i <= 12; $i++) {
+      $all += (int)($shopData['h' . $i] ?? 0);
+    }
+    return $all;
+  }
+
+  public function resolveTargetUser($targetId = null): array {
+    $myId = $this->user ? (int)$this->user['id'] : 0;
+    if ($targetId === null) {
+      $paramId = (int)($_GET['pet_id'] ?? $_GET['id'] ?? 0);
+      $targetId = $paramId > 0 ? $paramId : $myId;
+    } else {
+      $targetId = (int)$targetId;
+    }
+    if ($myId > 0 && $targetId === $myId) {
+      return [$this->user, true];
+    }
+    $targetUser = $this->getUser($targetId);
+    if (!$targetUser) {
+      header('Location: /');
+      exit;
+    }
+    return [$targetUser, $myId === (int)$targetUser['id']];
+  }
+
+  public static function renderPagination(int $pageNum, int $maxPage, string $baseUrl = ''): string {
+    if ($maxPage <= 1) return '';
+    if ($baseUrl === '' || $baseUrl === '?') {
+      $prefix = '?page=';
+    } else {
+      $separator = str_contains($baseUrl, '?') ? '&' : '?';
+      $prefix = rtrim($baseUrl, '?&') . $separator . 'page=';
+    }
+    $html = '<div class="pgn">';
+    if ($pageNum > 1) {
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . '1') . '">&lt;&lt;</a>';
+    }
+    if ($pageNum >= 2) {
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . ($pageNum - 1)) . '">' . ($pageNum - 1) . '</a>';
+    }
+    $html .= '<a class="page_link_current cur" href="' . htmlspecialchars($prefix . $pageNum) . '">' . $pageNum . '</a>';
+    if ($maxPage > $pageNum) {
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . ($pageNum + 1)) . '">' . ($pageNum + 1) . '</a>';
+    }
+    if ($pageNum < $maxPage) {
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . $maxPage) . '">&gt;&gt;</a>';
+    }
+    $html .= '</div>';
+    return $html;
+  }
+
   public function getBeauty($user){
+    static $cachedSets = null;
+    static $cachedCups = null;
+    if ($cachedSets === null) {
+      include DIR . '/icl/sets.php';
+      $cachedSets = $sets_list ?? [];
+    }
+    if ($cachedCups === null) {
+      include DIR . '/icl/cups.php';
+      $cachedCups = $cup_list ?? [];
+    }
+    $sets_list = $cachedSets;
+    $cup_list = $cachedCups;
+
     $beauty = 0;
     $u_food = $this->getG($user, 'shop', 'food');
     $u_play = $this->getG($user, 'shop', 'play');
@@ -50,6 +219,14 @@ class Core {
     $g_train = $this->getAllG($user, 'train');
     $g_shop = $this->getAllG($user, 'shop');
 
+    $userId = !empty($user['id']) ? (int)$user['id'] : 0;
+    $cacheKey = $userId > 0
+      ? ($userId . '|' . ($user['level'] ?? 0) . '|' . ($user['shop'] ?? '') . '|' . ($user['train'] ?? ''))
+      : null;
+    if ($cacheKey !== null && isset(self::$beautyCache[$cacheKey])) {
+      return self::$beautyCache[$cacheKey];
+    }
+
     $all_j = 0;
     $all_j += ($g_shop['j1'] ?? 0) * 2;
     $all_j += ($g_shop['j2'] ?? 0) * 2;
@@ -68,36 +245,22 @@ class Core {
     $all_f += ($g_shop['f4'] ?? 0) * 2;
     $all_f += ($g_shop['f5'] ?? 0) * 2;
     $all_f += ($g_shop['f6'] ?? 0) * 2;
-    $assi2 = $this->getAssi(1, $g_shop['a2'] ?? 0);
+    $assi2 = $this->getAssi(2, $g_shop['a2'] ?? 0);
     $all_f += round($all_f * ($assi2['beauty'] / 100));
     $beauty += $all_f;
 
-    $h1 = ['lvl' => $g_shop['h1'] ?? 0];
-    $h2 = ['lvl' => $g_shop['h2'] ?? 0];
-    $h3 = ['lvl' => $g_shop['h3'] ?? 0];
-    $h4 = ['lvl' => $g_shop['h4'] ?? 0];
-    $h5 = ['lvl' => $g_shop['h5'] ?? 0];
-    $h6 = ['lvl' => $g_shop['h6'] ?? 0];
-    $h7 = ['lvl' => $g_shop['h7'] ?? 0];
-    $h8 = ['lvl' => $g_shop['h8'] ?? 0];
-    $h9 = ['lvl' => $g_shop['h9'] ?? 0];
-    $h10 = ['lvl' => $g_shop['h10'] ?? 0];
-    $h11 = ['lvl' => $g_shop['h11'] ?? 0];
-    $h12 = ['lvl' => $g_shop['h12'] ?? 0];
-    $all_h = $h1['lvl'] + $h2['lvl'] + $h3['lvl'] +
-                $h4['lvl'] + $h5['lvl'] + $h6['lvl'] +
-                $h7['lvl'] + $h8['lvl'] + $h9['lvl'] +
-                $h10['lvl'] + $h11['lvl'] + $h12['lvl'];
-    $all_h *= 10;
+    $all_h = $this->getHouseLevel($g_shop) * 10;
     $assi3 = $this->getAssi(3, $g_shop['a3'] ?? 0);
     $all_h += round($all_h * ($assi3['beauty'] / 100));
     $beauty += $all_h;
 
-    include DIR . '/icl/sets.php';
     $all_set = 0;
     for($i=1;$i<=6;$i++) {
       if(!(isSet($g_shop['c'.$i]) && $g_shop['c'.$i] != 0)) continue;
-      $all_set += $sets_list[$g_shop['c'.$i]]['beauty'];
+      $baseItemBeauty = (int)($sets_list[$g_shop['c'.$i]]['beauty'] ?? 0);
+      $upLvl = (int)($g_shop['c'.$i.'_up'] ?? 0);
+      $upBonus = $upLvl > 0 ? ((int)round($baseItemBeauty * ($upLvl * 0.08)) + ($upLvl * 5)) : 0;
+      $all_set += $baseItemBeauty + $upBonus;
       //2, 4 - Одежда | 1,3 - Аксессуар | 5,6 - Украшение
       if($i == 1 || $i == 3){
         $beauty += ($g_train['accessory'] ?? 0) * 2;
@@ -108,12 +271,56 @@ class Core {
       }
     }
     $beauty += $all_set;
-    include DIR . '/icl/cups.php';
+    $beauty += (int)($g_train['glade'] ?? 0) * 2;
+
     $all_cup = 0;
     for($i=1;$i<=($g_shop['cup'] ?? 0);$i++) {
       $all_cup += round($beauty * ($cup_list[min(33, $i)]['beauty'] / 100));
     }
     $beauty += $all_cup;
+
+    // Bonus from Club buildings (cached per request)
+    if ($userId > 0) {
+      if (!array_key_exists($userId, self::$userClubCache)) {
+        $clubModel = new Club();
+        self::$userClubCache[$userId] = $clubModel->getUserClub($userId);
+      }
+      $userClub = self::$userClubCache[$userId];
+      if ($userClub) {
+        $cid = (int)$userClub['id'];
+        if (!isset(self::$clubBonusCache[$cid])) {
+          $clubModel = new Club();
+          self::$clubBonusCache[$cid] = $clubModel->getClubBonuses($cid);
+        }
+        $clubBonuses = self::$clubBonusCache[$cid];
+        if (!empty($clubBonuses['house_beauty']) && $all_h > 0) {
+          $beauty += (int)round($all_h * ($clubBonuses['house_beauty'] / 100));
+        }
+        if (!empty($clubBonuses['clothes_beauty']) && $all_set > 0) {
+          $beauty += (int)round($all_set * ($clubBonuses['clothes_beauty'] / 100));
+        }
+        if (!empty($clubBonuses['chest_beauty']) && $all_j > 0) {
+          $beauty += (int)round($all_j * ($clubBonuses['chest_beauty'] / 100));
+        }
+        if (!empty($clubBonuses['garden_beauty']) && $all_f > 0) {
+          $beauty += (int)round($all_f * ($clubBonuses['garden_beauty'] / 100));
+        }
+      }
+    }
+
+    // Bonus from Collections & Artifacts (cached per request)
+    if ($userId > 0) {
+      if (!isset(self::$artifactCache[$userId])) {
+        $collModel = new Collection();
+        self::$artifactCache[$userId] = (int)($collModel->getUserArtifacts($userId)['totalBeauty'] ?? 0);
+      }
+      $beauty += self::$artifactCache[$userId];
+    }
+
+    if ($cacheKey !== null) {
+      self::$beautyCache[$cacheKey] = $beauty;
+    }
+
     return $beauty;
   }
   public function getMaxExp($user){
@@ -181,8 +388,8 @@ class Core {
       $user['beauty'] = $this->getBeauty($user);
       $user['days'] = floor((time() - $user['reg_time']) / 86400);
     } elseif (!$user) {
-      setCookie('token', "", time() - 100);
-      setCookie('id', "", time() - 100);
+      Security::clearAuthCookie('token');
+      Security::clearAuthCookie('id');
       return false;
     }
     $this->user = $user;
@@ -190,84 +397,174 @@ class Core {
   public function login($name, $pass) {
     $name = trim($name);
     $pass = trim($pass);
-    $stmtUser = $this->db->prepare("SELECT * FROM users WHERE `name` = :name AND `password` = :pass LIMIT 1");
-    $stmtUser->execute([':name' => $name, ':pass' => $pass]);
+    $stmtUser = $this->db->prepare("SELECT * FROM users WHERE `name` = :name LIMIT 1");
+    $stmtUser->execute([':name' => $name]);
     $user = $stmtUser->fetch(PDO::FETCH_ASSOC);
-    if ($user) {
-      setCookie('token', $user['token'], time() + 86400 * 365, '/');
-      setCookie('id', $user['id'], time() + 86400 * 365, '/');
+    if ($user && Security::verifyPassword($pass, $user['password'])) {
+      if (Security::needsRehash($user['password'])) {
+        $newHash = Security::hashPassword($pass);
+        $this->set($user['id'], 'password', $newHash);
+      }
+      Security::setAuthCookie('token', $user['token'], time() + 86400 * 365, '/');
+      Security::setAuthCookie('id', (string)$user['id'], time() + 86400 * 365, '/');
       header('location: /home');
-    } else return "Проверьте данные";
+      exit;
+    } else {
+      return "Проверьте данные";
+    }
   }
 
   public function setSql() {
-    $this->db->query("CREATE TABLE IF NOT EXISTS users(
-      `id`           INTEGER PRIMARY KEY AUTOINCREMENT,
-      `token`        TEXT NOT NULL,
-      `name`         TEXT NOT NULL,
-      `password`     TEXT NOT NULL,
-      `email`        TEXT DEFAULT NULL,
-      `role`         INTEGER DEFAULT 0,
-      `coin`         INTEGER DEFAULT 0,
-      `heart`        INTEGER DEFAULT 0,
-      `pet`          INTEGER DEFAULT NULL,
-
-      `level`        INTEGER DEFAULT 1,
-      `exp`          INTEGER DEFAULT 0,
-
-      `travel_time`    INTEGER DEFAULT 0,
-      `club_time`    INTEGER DEFAULT 0,
-      `reg_time`     INTEGER DEFAULT 0,
-      `online_time`  INTEGER DEFAULT 0,
-      `premium_time` INTEGER DEFAULT 0,
-      `ban_time`     INTEGER DEFAULT 0,
-
-      `acts_time`    TEXT DEFAULT NULL,
-      `acts`         TEXT DEFAULT NULL,
-      `train`        TEXT DEFAULT NULL,
-      `pets`         TEXT DEFAULT NULL,
-      `bio`          TEXT DEFAULT NULL,
-      `shop`         TEXT DEFAULT NULL,
-      `boosters`     TEXT DEFAULT NULL,
-      `settings`     TEXT DEFAULT NULL
-    );");
+    DB::initAllTables($this->db);
   }
   
+  public function checkLevelUp(int|array $userOrId): array {
+    $user = is_array($userOrId) ? $userOrId : $this->getUser((int)$userOrId);
+    if (!$user) return ['leveled' => false];
+    
+    $userId = (int)$user['id'];
+    $leveled = false;
+    $totalCoins = 0;
+    $totalHearts = 0;
+    $levelsGained = 0;
+
+    $expMax = $this->getMaxExp($user);
+    while ((int)$user['exp'] >= $expMax && (int)$user['level'] < self::MAX_LEVEL) {
+      $user['exp'] = (int)$user['exp'] - $expMax;
+      $user['level'] = (int)$user['level'] + 1;
+      $levelsGained++;
+      $coins = $user['level'] * 5;
+      $hearts = $user['level'] * 2;
+      $totalCoins += $coins;
+      $totalHearts += $hearts;
+      $expMax = $this->getMaxExp($user);
+      $leveled = true;
+    }
+
+    if ($leveled) {
+      $stmt = $this->db->prepare("
+        UPDATE `users`
+        SET `level` = :level, `exp` = :exp, `coin` = `coin` + :coins, `heart` = `heart` + :hearts
+        WHERE `id` = :id
+      ");
+      $stmt->execute([
+        ':level'  => $user['level'],
+        ':exp'    => $user['exp'],
+        ':coins'  => $totalCoins,
+        ':hearts' => $totalHearts,
+        ':id'     => $userId
+      ]);
+
+      if ($this->user && $this->user['id'] == $userId) {
+        $this->user['level'] = $user['level'];
+        $this->user['exp'] = $user['exp'];
+        $this->user['coin'] = (int)($this->user['coin'] ?? 0) + $totalCoins;
+        $this->user['heart'] = (int)($this->user['heart'] ?? 0) + $totalHearts;
+        $this->user['exp_max'] = $expMax;
+        $this->user['exp_p'] = $this->getExpP($this->user);
+      }
+    }
+
+    return [
+      'leveled'       => $leveled,
+      'levels_gained' => $levelsGained,
+      'new_level'     => $user['level'],
+      'coins'         => $totalCoins,
+      'hearts'        => $totalHearts
+    ];
+  }
+
+  // Atomic spend preventing negative balances on double-click race conditions
+  public function spend(int $id, string $currency, int $amount): bool {
+    if (!in_array($currency, ['coin', 'heart'], true) || $amount < 0) return false;
+    if ($amount === 0) return true;
+    $stmt = $this->db->prepare("UPDATE `users` SET `$currency` = `$currency` - :amt WHERE `id` = :id AND `$currency` >= :amt_chk");
+    $stmt->execute([':amt' => $amount, ':id' => $id, ':amt_chk' => $amount]);
+    if ($stmt->rowCount() <= 0) {
+      return false;
+    }
+    if ($this->user && (int)$this->user['id'] === $id) {
+      $this->user[$currency] = max(0, (int)($this->user[$currency] ?? 0) - $amount);
+    }
+    return true;
+  }
+
+  public function recordActivity(array &$user, string $metric, int $delta = 1): void {
+    if ($delta <= 0 || empty($user['id'])) return;
+    $today = date('Y-m-d');
+    $stmt = $this->db->prepare("SELECT `acts` FROM users WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => (int)$user['id']]);
+    $acts = json_decode($stmt->fetchColumn() ?: '{}', true) ?: [];
+
+    if (($acts['daily_date'] ?? '') !== $today) {
+      $acts['daily_date'] = $today;
+      $acts['daily_feed'] = 0;
+      $acts['daily_play'] = 0;
+      $acts['daily_show'] = 0;
+      $acts['daily_travel'] = 0;
+      $acts['daily_glade'] = 0;
+    }
+    $acts['daily_' . $metric] = (int)($acts['daily_' . $metric] ?? 0) + $delta;
+    $acts['total_' . $metric] = (int)($acts['total_' . $metric] ?? 0) + $delta;
+
+    $json = json_encode($acts);
+    $this->db->prepare("UPDATE users SET `acts` = :a WHERE id = :id")->execute([':a' => $json, ':id' => (int)$user['id']]);
+    $user['acts'] = $json;
+    if ($this->user && (int)$this->user['id'] === (int)$user['id']) {
+      $this->user['acts'] = $json;
+    }
+  }
+
   // add, set, get
   public function add($id, $what, $value) {
     $allowed = ['coin', 'heart', 'level', 'exp', 'premium_time'];
     if (!in_array($what, $allowed)) return 'Недопустимое имя';
-    $sql = "UPDATE `users` SET `$what` = :value WHERE `id` = :id";
+    $sql = "UPDATE `users` SET `$what` = `$what` + :value WHERE `id` = :id";
     $stmt = $this->db->prepare($sql);
-    $user = $this->getUser($id, null, false, true);
-    $old = $user[$what];
-    if($old == null || $old == '') $old = 0;
-    $new = (int) $old + (int) $value;
-    $stmt->bindParam(':value', $new);
-    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+    $stmt->bindValue(':value', (int)$value, PDO::PARAM_INT);
+    $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
     $stmt->execute();
-    $this->user[$what] = $new;
+    if ($this->user && $this->user['id'] == $id) {
+      $this->user[$what] = (int)($this->user[$what] ?? 0) + (int)$value;
+    }
+    if ($what === 'exp') {
+      $lvlRes = $this->checkLevelUp($id);
+      if (!empty($lvlRes['leveled'])) {
+        $this->lastLevelUp = $lvlRes;
+      }
+      if ((int)$value > 0) {
+        $clubModel = new Club();
+        $clubModel->contributeExp((int)$id, (int)$value);
+      }
+    }
   }
   public function set($id, $what, $value) {
-    $allowed = ['name', 'password', 'email', 'role', 'coin', 'heart', 'level', 'exp', 'travel_time', 'club_time', 'premium_time', 'online_time', 'ban_time', 'pet'];
+    $allowed = ['name', 'password', 'email', 'role', 'coin', 'heart', 'level', 'exp', 'travel_time', 'club_time', 'premium_time', 'online_time', 'ban_time', 'pet', 'reg_time'];
     if (!in_array($what, $allowed)) return 'Недопустимое имя';
+    if ($what === 'password' && is_string($value) && !str_starts_with($value, '$2y$')) {
+      $value = Security::hashPassword($value);
+    }
     $sql = "UPDATE `users` SET `$what` = :value WHERE `id` = :id";
     $stmt = $this->db->prepare($sql);
-    $stmt->bindParam(':value', $value);
-    $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+    $stmt->bindValue(':value', $value);
+    $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
     $stmt->execute();
-    $this->user[$what] = $value;
+    if ($this->user && $this->user['id'] == $id) {
+      $this->user[$what] = $value;
+    }
   }
-  // add, set, get
   
-  // addG, setG, getG
-  public function addG($user, $g, $what, $value){
+  public function addG(&$user, $g, $what, $value){
     $allowed = ['shop', 'acts', 'train'];
     if (!in_array($g, $allowed)) return 'Недопустимое имя';
-    $settingsJson = $user[$g];
+    
+    $stmt = $this->db->prepare("SELECT `$g` FROM users WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $user['id']]);
+    $settingsJson = $stmt->fetchColumn() ?: '';
+
     $settings = $settingsJson ? json_decode($settingsJson, true) : [];
-    $old = isset($settings[$what]) ? $settings[$what] : 0;
-    $new = $old + $value;
+    $old = isset($settings[$what]) ? (int)$settings[$what] : 0;
+    $new = $old + (int)$value;
     $settings[$what] = $new;
     $newSettingsJson = json_encode($settings);
     $update = $this->db->prepare("UPDATE users SET $g = :new WHERE id = :id");
@@ -275,12 +572,21 @@ class Core {
       ':new' => $newSettingsJson,
       ':id' => $user['id']
     ]);
-    $this->user[$g] = $newSettingsJson;
+    if (is_array($user)) {
+      $user[$g] = $newSettingsJson;
+    }
+    if ($this->user && $this->user['id'] == $user['id']) {
+      $this->user[$g] = $newSettingsJson;
+    }
   }
-  public function setG($user, $g, $what, $value){
+  public function setG(&$user, $g, $what, $value){
     $allowed = ['acts_time', 'acts', 'train', 'pets', 'bio', 'shop', 'boosters', 'settings'];
     if (!in_array($g, $allowed)) return 'Недопустимое имя';
-    $settingsJson = $user[$g];
+    
+    $stmt = $this->db->prepare("SELECT `$g` FROM users WHERE id = :id LIMIT 1");
+    $stmt->execute([':id' => $user['id']]);
+    $settingsJson = $stmt->fetchColumn() ?: '';
+
     $settings = $settingsJson ? json_decode($settingsJson, true) : [];
     $settings[$what] = $value;
     $newSettingsJson = json_encode($settings);
@@ -289,7 +595,12 @@ class Core {
       ':new' => $newSettingsJson,
       ':id' => $user['id']
     ]);
-    $this->user[$g] = $newSettingsJson;
+    if (is_array($user)) {
+      $user[$g] = $newSettingsJson;
+    }
+    if ($this->user && $this->user['id'] == $user['id']) {
+      $this->user[$g] = $newSettingsJson;
+    }
   }
   public function getG($user, $g, $what){
     $allowed = ['acts_time', 'acts', 'train', 'pets', 'bio', 'shop', 'boosters', 'settings'];
@@ -307,32 +618,84 @@ class Core {
   }
   // addG, setG, getG
   
-
-
-  public function getOnlineCount() {
+  public function getOnlineCount(bool $withoutClub = false) {
     $time_limit = time() - 300;
+    if ($withoutClub) {
+      $stmt = $this->db->prepare("
+        SELECT COUNT(id) FROM users
+        WHERE online_time > :time_limit AND pet IS NOT NULL
+          AND id NOT IN (SELECT user_id FROM club_members)
+      ");
+      $stmt->execute([':time_limit' => $time_limit]);
+      $count = (int)$stmt->fetchColumn();
+      if ($count === 0) {
+        $stmtAll = $this->db->query("
+          SELECT COUNT(id) FROM users
+          WHERE pet IS NOT NULL AND id NOT IN (SELECT user_id FROM club_members)
+        ");
+        $count = (int)$stmtAll->fetchColumn();
+      }
+      return $count;
+    }
     $stmt = $this->db->prepare("SELECT COUNT(id) FROM users WHERE `online_time` > :time_limit");
     $stmt->execute([':time_limit' => $time_limit]);
-    return $stmt->fetchColumn();
+    return (int)$stmt->fetchColumn();
   }
-  public function getOnlineUsers($page = 1, $limit = 15) {
+  public function getOnlineUsers($page = 1, $limit = 15, bool $withoutClub = false) {
     $page = max(1, (int)$page);
     $time_limit = time() - 300;
-     $offset = ($page - 1) * $limit;
-     $sql = "SELECT id, name, pet, online_time, level
-             FROM users
-             WHERE `online_time` > :time_limit
-             ORDER BY `level` DESC
-             LIMIT :limit OFFSET :offset";
+    $offset = ($page - 1) * $limit;
+    if ($withoutClub) {
+      $sql = "SELECT id, name, pet, online_time, level, shop
+              FROM users
+              WHERE online_time > :time_limit AND pet IS NOT NULL
+                AND id NOT IN (SELECT user_id FROM club_members)
+              ORDER BY level DESC, id DESC
+              LIMIT :limit OFFSET :offset";
+      $stmt = $this->db->prepare($sql);
+      $stmt->bindValue(':time_limit', $time_limit, PDO::PARAM_INT);
+      $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+      $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+      $stmt->execute();
+      $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+      if (empty($res)) {
+        $sqlFallback = "SELECT id, name, pet, online_time, level, shop
+                        FROM users
+                        WHERE pet IS NOT NULL
+                          AND id NOT IN (SELECT user_id FROM club_members)
+                        ORDER BY level DESC, id DESC
+                        LIMIT :limit OFFSET :offset";
+        $stmtF = $this->db->prepare($sqlFallback);
+        $stmtF->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmtF->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmtF->execute();
+        $res = $stmtF->fetchAll(PDO::FETCH_ASSOC);
+      }
+      foreach ($res as &$u) {
+        $u['beauty'] = $this->getBeauty($u);
+      }
+      unset($u);
+      return $res;
+    }
+
+    $sql = "SELECT id, name, pet, online_time, level, shop
+            FROM users
+            WHERE `online_time` > :time_limit
+            ORDER BY `level` DESC, id DESC
+            LIMIT :limit OFFSET :offset";
     $stmt = $this->db->prepare($sql);
-    $stmt->bindParam(':time_limit', $time_limit, PDO::PARAM_INT);
-    $stmt->bindParam(':limit', $limit, PDO::PARAM_INT);
-    $stmt->bindParam(':offset', $offset, PDO::PARAM_INT);
+    $stmt->bindValue(':time_limit', $time_limit, PDO::PARAM_INT);
+    $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
     $stmt->execute();
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($res as &$u) {
+      $u['beauty'] = $this->getBeauty($u);
+    }
+    unset($u);
+    return $res;
   }
 
-  
   public function getUser($id = null, $name = null, $all = true, $add = false) {
     if($id === 0){
       $user = ['id' => 0, 'name' => 'Система','pet' => 1,
@@ -350,22 +713,23 @@ class Core {
     if ($id !== null) {
       $sql = "SELECT $select FROM `users` WHERE `id` = :id LIMIT 1";
       $stmt = $this->db->prepare($sql);
-      $stmt->bindParam(':id', $id, PDO::PARAM_INT);
+      $stmt->bindValue(':id', (int)$id, PDO::PARAM_INT);
     } else {
       $sql = "SELECT $select FROM `users` WHERE `name` = :name LIMIT 1";
       $stmt = $this->db->prepare($sql);
-      $stmt->bindParam(':name', $name, PDO::PARAM_STR);
+      $stmt->bindValue(':name', $name, PDO::PARAM_STR);
     }
     $stmt->execute();
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
     if($user != false && $all){
+      $user['exp_max'] = $this->getMaxExp($user);
+      $user['exp_p'] = $this->getExpP($user);
       $user['beauty'] = $this->getBeauty($user);
-      $user['days'] = floor((time() - $user['reg_time']) / 86400);
+      $user['days'] = floor((time() - (int)($user['reg_time'] ?? time())) / 86400);
       if($user['pet'] == null || $user['pet'] == '') $user['pet'] = 1;
     }
     return $user ?: false;
   }
-
 
   public function saveG($id, array $data) {
     $allowed = ['bio', 'acts_time', 'acts', 'train', 'shop'];
@@ -387,9 +751,10 @@ class Core {
 
   public function register() {
     $token = $this->newToken();
-    $stmtReg = $this->db->prepare("INSERT INTO users(`token`, `name`, `password`, `reg_time`, `shop`) VALUEs (:token, :name, :pass, :time, :shop)");
+    $stmtReg = $this->db->prepare("INSERT INTO users(`token`, `name`, `password`, `reg_time`, `shop`) VALUES (:token, :name, :pass, :time, :shop)");
     $shop = '{"food":1,"play":1,"cup":0,"medal":0}';
-    $stmtReg->execute([':token' => $token, ':name' => "U".time(), ':pass' => 'time', ':time' => time(), ':shop' => $shop]);
+    $passwordHash = Security::hashPassword('time');
+    $stmtReg->execute([':token' => $token, ':name' => "U".time(), ':pass' => $passwordHash, ':time' => time(), ':shop' => $shop]);
     $lastId = $this->db->lastInsertId();
     return [$token, $lastId];
   }
@@ -440,32 +805,71 @@ class Core {
     return $words[2];
   }
 
-  public function BB($var) {
-    $search = array(
+  public function bbcode($var) {
+    if (!is_string($var) || $var === '') return '';
+
+    // Normalize any pre-escaped entities and escape once cleanly to eliminate XSS and double-escaping
+    $var = html_entity_decode($var, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $var = htmlspecialchars($var, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+    // Standard BBCode tags
+    $search = [
+      '/\[b\](.*?)\[\/b\]/is',
+      '/\[i\](.*?)\[\/i\]/is',
+      '/\[u\](.*?)\[\/u\]/is',
+      '/\[s\](.*?)\[\/s\]/is',
+      '/\[quote=([^\]]+)\](.*?)\[\/quote\]/is',
+      '/\[quote\](.*?)\[\/quote\]/is',
+      '/\[color=(#[0-9a-fA-F]{3,6}|[a-zA-Z]+)\](.*?)\[\/color\]/is',
+      '/\[url=(https?:\/\/[^\s"\'<>]+)\](.*?)\[\/url\]/is',
+      '/\[url\](https?:\/\/[^\s"\'<>]+)\[\/url\]/is',
       '/\[br\]/is',
-    );
-    $replace = array(
-      '</br>',
-     );
+      '/\r\n|\r|\n/'
+    ];
+    $replace = [
+      '<b>$1</b>',
+      '<i>$1</i>',
+      '<u>$1</u>',
+      '<s>$1</s>',
+      '<div class="forum_quote"><div class="quote_author">$1 написал(а):</div>$2</div>',
+      '<div class="forum_quote">$1</div>',
+      '<span style="color:$1;">$2</span>',
+      '<a href="$1" target="_blank" rel="noopener noreferrer" class="c_blue3 td_un">$2</a>',
+      '<a href="$1" target="_blank" rel="noopener noreferrer" class="c_blue3 td_un">$1</a>',
+      '<br>',
+      '<br>'
+    ];
     $var = preg_replace($search, $replace, $var);
 
+    // Profile mentions @id123 (lightweight lookup without full getBeauty)
     $var = preg_replace_callback(
-        '/@id(\d+)/',
-        function($matches) {
-            $id = $matches[1];
-            $user = $this->getUser((int) $id, null, true);
-            if(!$user) return '@id'.$id;
-            $dop = $this->user ? ($user['id'] == $this->user['id'] ? ' class="pet_msg_violet"' : '') : '';
-            $str = '<a href="/profile?id='.$user['id'].'"'.$dop.'>'.$user['name'].'</a>';
-            return $str;
-        },
-        $var
+      '/@id(\d+)/',
+      function($matches) {
+        $id = (int)$matches[1];
+        $user = $this->getUser($id, null, false);
+        if (!$user) return '@id' . $id;
+        $dop = ($this->user && (int)$user['id'] === (int)$this->user['id']) ? ' class="pet_msg_violet bold"' : ' class="bold td_un"';
+        return '<a href="/profile?id=' . (int)$user['id'] . '"' . $dop . '>' . htmlspecialchars($user['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</a>';
+      },
+      $var
     );
-    return $var;
+
+    // Parse smiles strictly on text nodes outside HTML tags
+    return $this->smiles($var, false);
+  }
+
+  public function BB($var) {
+    return $this->bbcode($var);
   }
   
-  public function smiles($text){
-    $map = [':h:' => 32, ':nope:' => 33, ':hb:' => 36,
+  public function smiles($text, bool $escapeHtml = true){
+    if (!is_string($text) || $text === '') return '';
+    if ($escapeHtml) {
+      $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+      $text = htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+    static $map = [
+      ':h:' => 32, ':nope:' => 33, ':hb:' => 36,
       ':clap:' => 41, ':clover:' => 54, ':wait:' => 45,
       ':pump:' => 56, ':cup:' => 57, ':yy:' => 75, ':star:' => 79,
       ':)' => 1, ':(' => 2, ';)' => 3, ':d' => 4,
@@ -477,17 +881,28 @@ class Core {
       ':emm:' => 29, ':idea:' => 30, ':l:' => 8, ':v:' => 76,
       ':green:' => 31, ':skull:' => 59, ':?:' => 7, ':]' => 5, ':|' => 6,
     ];
-    $pattern = '/(?:' . implode('|', array_map(
-      fn($k) => preg_quote($k, '/'),
-      array_keys($map)
-    )) . ')/i';
-    return preg_replace_callback($pattern, function ($m) use ($map) {
-      $key = strtolower($m[0]);
-      $id  = $map[$key] ?? null;
-      if ($id === null) return $m[0];
+    static $pattern = null;
+    if ($pattern === null) {
+      $pattern = '/(?:' . implode('|', array_map(
+        fn($k) => preg_quote($k, '/'),
+        array_keys($map)
+      )) . ')/i';
+    }
+
+    // Only replace smile tokens outside HTML tags so attributes/links stay intact
+    $parts = preg_split('/(<[^>]+>)/', $text, -1, PREG_SPLIT_DELIM_CAPTURE);
+    foreach ($parts as &$part) {
+      if ($part === '' || $part[0] === '<') continue;
+      $part = preg_replace_callback($pattern, function ($m) use ($map) {
+        $key = strtolower($m[0]);
+        $id  = $map[$key] ?? null;
+        if ($id === null) return $m[0];
         $alt = htmlspecialchars($m[0], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         return '<img class="smile" src="/view/image/smiles/' . $id . '.gif" alt="' . $alt . '">';
-    }, $text);
+      }, $part);
+    }
+    unset($part);
+    return implode('', $parts);
   }
 
   public function lowBB($var) {
@@ -497,7 +912,6 @@ class Core {
     $replace = array(
       ' ',
     );
-    //$var = strip_tags($var);
     $var = preg_replace($search, $replace, $var);
     return $var;
   }

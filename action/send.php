@@ -1,80 +1,108 @@
 <?php
   $gifts = new core\Gifts();
 
-  $my_id = $core->user['id'];
-  $user = isSet($_GET['id']) ? (int) $_GET['id'] : $my_id;
-  if($user == $my_id){
+  $my_id = (int)$core->user['id'];
+  $targetId = isset($_GET['id']) ? (int)$_GET['id'] : $my_id;
+  if ($targetId === $my_id) {
     header('Location: /');
-    die;
+    exit;
   }
-  $user = $core->getUser((int) $_GET['id'], null, false);
-  if(!$user) {
+  $user = $core->getUser($targetId, null, false);
+  if (!$user) {
     header('Location: /');
-    die;
+    exit;
   }
 
-  include DIR.'/icl/gifts.php';
-  $is_gift = isSet($_GET['gifts']) ?? false;
-  if(!$is_gift){
-    $page_num = isSet($_GET['page']) ? (int) $_GET['page'] : 0;
-    $page_num = $page_num > 0 ? $page_num : 1;
-    
-    $maxpage = $mess->getTotalMessagePages($my_id, $user['id']);
-    $page_num = min($page_num, $maxpage);
+  include DIR . '/icl/gifts.php';
+  $is_gift = isset($_GET['gifts']);
+  if (!$is_gift) {
+    $page_num = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+    $page_num = max(1, $page_num);
 
-    $error = false;
+    $maxpage = max(1, $mess->getTotalMessagePages($my_id, (int)$user['id']));
+    $page_num = max(1, min($page_num, $maxpage));
+
+    $error = \core\Core::getFlash('send_' . (int)$user['id'], false);
     $gift = $_GET['gift'] ?? false;
-    
-    if($user['id'] == 0){
+
+    if ((int)$user['id'] === 0) {
       $is_gift = false;
       $gift = false;
       $price = ['heart', 0];
-    }else{
-      if($gift != false){
-        $gift_i = min(52, $gift);
-        $gift_i = max(1, $gift_i);
+    } else {
+      if ($gift !== false) {
+        $gift_i = max(1, min(52, (int)$gift));
         $gift = [];
-        if(array_key_exists($gift_i, $gifts_list['default'])){
+        if (array_key_exists($gift_i, $gifts_list['default'])) {
           $gift['id'] = $gift_i;
           $gift['price'] = 25;
-        }else if(array_key_exists($gift_i, $gifts_list['premium'])){
+        } elseif (array_key_exists($gift_i, $gifts_list['premium'])) {
           $gift['id'] = $gift_i;
           $gift['price'] = 275;
-        }else if(array_key_exists($gift_i, $gifts_list['vip'])){
+        } elseif (array_key_exists($gift_i, $gifts_list['vip'])) {
           $gift['id'] = $gift_i;
           $gift['price'] = 700;
-        }else{
+        } else {
           $gift = false;
         }
       }
-      $price = $gift == false ? ['heart', 5] : ['coin', $gift['price']];
-      if (isset($_POST['message_text'])) {
-        if ($core->user[$price[0]] < $price[1]) {
-          $n = $price[1] - $core->user[$price[0]];
-          $error = 'Вам не хватает '.$n.' '.($price[0] == 'heart' ? 'сердечек' : 'монет').'.';
-        }
-        $text = $_POST['message_text'] ?? '';
-        $giftid = null;
-        if($error == false && $gift != false) {
-          $giftid = $gifts->send($core->user['id'], $user['id'], $gift['id'], $text);
-          $text = '';
-        }
-        if($error == false){
-          $error = $mess->send($my_id, $user['id'], $text, $giftid);
-          if($error == false){
-            $core->add($core->user['id'], $price[0], -$price[1]);
-            header('Location: /send?id='.$user['id']);
-          }
-        }
-      }
+      $price = ($gift === false) ? ['heart', 5] : ['coin', (int)$gift['price']];
+      $redirectBase = '/send?id=' . (int)$user['id'] . ($gift !== false ? '&gift=' . (int)$gift['id'] : '');
 
-      else if (isset($_GET['delete'])) {
-        if(isSet($_POST['yes'])){
-          foreach($mess->getMessages($my_id, $user['id'], 1, -1) as $m){
-            $mess->setDelete($m['id'], $core->user['id']);
-          }
-          header('Location: /send?id='.$user['id']);
+      if (isset($_POST['message_text'])) {
+        if (!\core\Security::verifyCsrfToken()) {
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Недействительный токен запроса.');
+          header('Location: ' . $redirectBase);
+          exit;
+        } elseif ((int)$core->user['ban_time'] > time()) {
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Вы временно заблокированы.');
+          header('Location: ' . $redirectBase);
+          exit;
+        } elseif (\core\Ignore::isIgnored((int)$user['id'], $my_id)) {
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Пользователь добавил вас в чёрный список.');
+          header('Location: ' . $redirectBase);
+          exit;
         }
+
+        $text = $_POST['message_text'] ?? '';
+        // Pre-validate plain text length before spending
+        if ($gift === false && (mb_strlen(trim($text)) < 2 || mb_strlen(trim($text)) > 2555)) {
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Длина сообщения должна быть от 2 до 2555 символов.');
+          header('Location: ' . $redirectBase);
+          exit;
+        }
+
+        if (!$core->spend($my_id, $price[0], (int)$price[1])) {
+          $n = max(1, (int)$price[1] - (int)$core->user[$price[0]]);
+          \core\Core::setFlash('send_' . (int)$user['id'], 'Вам не хватает ' . $n . ' ' . ($price[0] === 'heart' ? 'сердечек' : 'монет') . '.');
+          header('Location: ' . $redirectBase);
+          exit;
+        }
+
+        $giftid = null;
+        if ($gift !== false) {
+          $giftid = $gifts->send($my_id, (int)$user['id'], (int)$gift['id'], $text);
+          $text = '';
+          \core\Event::addScore($my_id, 'care', 3);
+        }
+
+        $sendErr = $mess->send($my_id, (int)$user['id'], $text, $giftid);
+        if ($sendErr !== false) {
+          // Refund if message insert unexpectedly failed
+          $core->add($my_id, $price[0], (int)$price[1]);
+          \core\Core::setFlash('send_' . (int)$user['id'], $sendErr);
+          header('Location: ' . $redirectBase);
+          exit;
+        }
+
+        header('Location: /send?id=' . (int)$user['id']);
+        exit;
+      } elseif (isset($_GET['delete']) && isset($_POST['yes'])) {
+        if (\core\Security::verifyCsrfToken()) {
+          $mess->deleteDialog($my_id, (int)$user['id']);
+        }
+        header('Location: /send?id=' . (int)$user['id']);
+        exit;
       }
     }
   }

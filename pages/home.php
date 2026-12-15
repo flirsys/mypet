@@ -5,7 +5,7 @@
         <div class="wr_c2">
           <div class="wr_c3">
             <div class="wr_c4">
-              <span class="warning">Вам не хватает <img src="/view/image/icons/<?=$sleep[0]?>.png" class="price_img"><?=$error_sleep?> монет</span>
+              <span class="warning">Вам не хватает <img src="/view/image/icons/<?=$sleep[0] ?? 'coin'?>.png" class="price_img"><?=$error_sleep?></span>
             </div>
           </div>
         </div>
@@ -37,7 +37,7 @@
     <div class="dbl mt7"></div>
   <?php endif; ?>
 
-  <?php if($core->user['level'] >= 5 && $core->user['password'] == 'time'): ?>
+  <?php if($core->user['level'] >= 5 && $core->isTemporaryAccount()): ?>
     <div class="msg mrg_msg1 mt10 c_brown">
 		  <div class="wr_bg">
         <div class="wr_c1">
@@ -57,27 +57,6 @@
     <div class="dbl mt7"></div>
   <?php endif; ?>
 
-
-  <?php if(1 == 0): ?>
-  <div class="msg mrg_msg1 mt10 c_brown">
-    <div class="wr_bg">
-      <div class="wr_c1">
-        <div class="wr_c2">
-          <div class="wr_c3">
-            <div class="wr_c4">
-              <spap class="font_14" style="color: green;">Действие вашего Премиум-аккаунта закончилось
-                <br><a href="/extend_effect" class="bbtn mt5 mb5">
-                  <span class="br"><span class="bc">Продлить</span></span></a>
-                  <br><a class="center orange_dark2" href="/hide_message?message_id=effect_finished">Скрыть</a>
-                </spap>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="dbl mt7"></div>
-  <?php endif; ?>
 
   <?php if(isSet($act)): ?>
     <div class="lplate mt7">
@@ -100,13 +79,14 @@
         <div class="wr_c1">
           <div class="wr_c2">
             <div class="wr_c3">
-              <div class="wr_c4" style="padding: 8px 8px 3px;">
-			          <div class="sleep"></div>
-			          <img src="/view/image/avatars<?=$core->user['pet']?>.png" class="fl sleep_img" height="48" alt="">
-  			        <div class="ml65">
-	  			        Питомец устал и уснул<br>Проснется через: <?=$text_m?>
+              <div class="wr_c4 sleep_box_flex">
+                <div class="sleep_ava">
+			            <div class="sleep"></div>
+			            <img src="/view/image/avatars<?=$core->user['pet']?>.png" height="48" alt="">
                 </div>
-			          <div class="clb mb5"></div>
+  			        <div class="sleep_info">
+	  			        <b>Питомец устал и уснул</b><br>Проснется через: <b><?=$text_m?></b>
+                </div>
 		          </div>
             </div>
           </div>
@@ -120,61 +100,48 @@
         </span>
       </a>
     </div>
-  <?php }else{ ?>
+  <?php }else{
+    $swapActs = !empty($core->getG($core->user, 'settings', 'swap_acts'));
+    $firstAct = $swapActs ? 'play' : 'food';
+    $secondAct = $swapActs ? 'food' : 'play';
+    $actSlots = [
+      'food' => ['data' => $food, 'pct' => $act_food_p ?? 0, 'item' => $my_food, 'href' => '/?food'],
+      'play' => ['data' => $play, 'pct' => $act_play_p ?? 0, 'item' => $my_play, 'href' => '/?play'],
+    ];
+  ?>
     <div class="dbmenu">
       <div class="apanel">
         <table class="tbmenu">
           <tbody>
             <tr>
-              <td>
-  					    <!-- FOOD	-->
-  							<span class="slot <?=(isSet($food[3][0]) ? 'dis' : '')?>">
-                  <?php if(isSet($act_food_p) && $act_food_p > 0 && $act_food_p < 100): ?>
-                    <span class="aprg">
-                      <span class="prg blue">
-                        <span class="end">
-                          <span class="rate" style="width:<?=$act_food_p?>%;">
-                            <span class="rr">
-                              <span class="rl"></span>
+              <?php foreach ([$firstAct, $secondAct] as $slotKey):
+                $s = $actSlots[$slotKey];
+                $isDis = isset($s['data'][3][0]);
+              ?>
+                <td>
+                  <span class="slot <?=$isDis ? 'dis' : ''?>">
+                    <?php if ($s['pct'] > 0 && $s['pct'] < 100): ?>
+                      <span class="aprg">
+                        <span class="prg blue">
+                          <span class="end">
+                            <span class="rate" style="width:<?=$s['pct']?>%;">
+                              <span class="rr"><span class="rl"></span></span>
                             </span>
                           </span>
                         </span>
                       </span>
-                    </span>
-                  <?php endif; ?>
-
-  								<a href="<?=(isSet($food[3][0]) ? '/' : '/?food')?>" class="abtn">
-                    <img src="/view/image/item/<?=$my_food['name']?>.png" width="48" height="48" alt="">
-                  </a>
-                </span>
-              </td>
-              <td>
-  					    <!-- PLAY	-->
-                <span class="slot <?=(isSet($play[3][0]) ? 'dis' : '')?>">
-                  <?php if(isSet($act_play_p) && $act_play_p > 0 && $act_play_p < 100): ?>
-                    <span class="aprg">
-                      <span class="prg blue">
-                        <span class="end">
-                          <span class="rate" style="width:<?=$act_play_p?>%;">
-                            <span class="rr">
-                              <span class="rl"></span>
-                            </span>
-                          </span>
-                        </span>
-                      </span>
-                    </span>
-                  <?php endif; ?>
-                  
-                  <a href="<?=(isSet($play[3][0]) ? '/' : '/?play')?>" class="abtn">
-                    <img src="/view/image/item/<?=$my_play['name']?>.png" width="48" height="48" alt="">
-                  </a>
-                </span>
-              </td>
+                    <?php endif; ?>
+                    <a href="<?=$isDis ? '/' : $s['href']?>" class="abtn">
+                      <img src="/view/image/item/<?=$s['item']['name']?>.png" width="48" height="48" alt="">
+                    </a>
+                  </span>
+                </td>
+              <?php endforeach; ?>
                   
               <td>
                 <!-- SHOW	-->
                 <span class="slot <?=(isSet($cup[3][0]) ? 'dis' : '')?>">
-                  <?php if($core->user['level'] >= 2 && $my_cup < 33){ ?>
+                  <?php if($core->user['level'] >= 2){ ?>
   								  <a href="<?=(isSet($cup[3][0]) ? '/' : '/show')?>" class="abtn">
                       <img src="/view/image/item/<?=$new_cup['name']?>.png" width="48" height="48" alt="">
                     </a>
@@ -192,13 +159,14 @@
               </td>
             </tr>
             <tr>
-              <td class="center" style="vertical-align: top;">
-                <span class="act2"><?=(isSet($food[3][0]) ? $food[3][0] : $my_food['ru'])?></span>
-              </td>
-              <td style="vertical-align: top;">
-                <span class="act2"><?=(isSet($play[3][0]) ? $play[3][0] : $my_play['ru'])?></span>
-              </td>
-              <?php if($core->user['level'] >= 2 && $my_cup < 33){ ?>
+              <?php foreach ([$firstAct, $secondAct] as $slotKey):
+                $s = $actSlots[$slotKey];
+              ?>
+                <td class="center" style="vertical-align: top;">
+                  <span class="act2"><?=isset($s['data'][3][0]) ? $s['data'][3][0] : $s['item']['ru']?></span>
+                </td>
+              <?php endforeach; ?>
+              <?php if($core->user['level'] >= 2){ ?>
                 <td style="vertical-align: top;">
                   <span class="act2"><?=(isSet($cup[3][0]) ? $cup[3][0] : 'На выставку')?></span>
                 </td>
@@ -227,43 +195,50 @@
         <div class="wr_c3">
           <div class="wr_c4">
            
-            <?php if($core->user['level'] >= 2 && 1 == 0): ?>
+            <?php if($core->user['level'] >= 2): ?>
               <div class="mbtn">
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/charm" class="mb_ttl no_icon">
-                      <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-					  					<img class="price_img" height="20" src="/view/image/item/access51.png">
-                      Снежки
-                    </a>
-                  </div>
-                </div>
-              </div>
-            <?php endif; ?>
-            
-            
-            <?php if($core->user['level'] >= 7 && 1 == 0): ?>
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/races" class="mb_ttl no_icon ">
-                      <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-										  <img class="price_img" height="20" width="20" src="/view/image/icons/horse.png">
-                      Скачки
+					  					<img class="price_img" height="20" src="/view/image/item/access51.png" alt="">
+                      <span>Снежки</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['charm']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['charm'] ?? '')?>
+                        <?php if (!empty($plusFlags['charm'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
                     </a>
                   </div>
                 </div>
               </div>
             <?php endif; ?>
 
-            
+            <?php if($core->user['level'] >= 7): ?>
+              <div class="mbtn">
+                <div class="mb_r">
+                  <div class="mb_c">
+                    <a href="/races" class="mb_ttl no_icon">
+										  <img class="price_img" height="20" width="20" src="/view/image/icons/horse.png" alt="">
+                      <span>Скачки</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['races']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['races'] ?? '')?>
+                        <?php if (!empty($plusFlags['races'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            <?php endif; ?>
+
             <?php if($core->user['level'] >= 5): ?>
               <div class="mbtn">
                 <div class="mb_r">
                   <div class="mb_c">
-                    <a href="/glade" class="mb_ttl glade ">
-                      <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-								      Поляна
+                    <a href="/glade" class="mb_ttl glade">
+								      <span>Поляна</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['glade']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['glade'] ?? '')?>
+                        <?php if (!empty($plusFlags['glade'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
                     </a>
                   </div>
                 </div>
@@ -275,8 +250,11 @@
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/travel" class="mb_ttl travel">
-  								    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-  								    Прогулки
+  								    <span>Прогулки</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['travel']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['travel'] ?? '')?>
+                        <?php if (!empty($plusFlags['travel'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
                     </a>
                   </div>
                 </div>
@@ -287,8 +265,8 @@
               <div class="mb_r">
                 <div class="mb_c">
                   <a href="/train" class="mb_ttl train">
-                    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-  								  Тренировка
+  								  <span>Тренировка</span>
+                    <span class="mbtn_meta"><?=htmlspecialchars($menuMeta['train'] ?? '')?></span>
                   </a>
                 </div>
               </div>
@@ -299,8 +277,8 @@
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/assistants" class="mb_ttl assistants">
-                      <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-								      Работники
+								      <span>Работники</span>
+                      <span class="mbtn_meta"><?=htmlspecialchars($menuMeta['assi'] ?? '')?></span>
                     </a>
                   </div>
                 </div>
@@ -312,8 +290,11 @@
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/jewels" class="mb_ttl jewels">
-  								    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-  								    Драгоценности
+  								    <span>Драгоценности</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['jewels']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['jewels'] ?? '')?>
+                        <?php if (!empty($plusFlags['jewels'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
                     </a>
                   </div>
                 </div>
@@ -325,8 +306,8 @@
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/house" class="mb_ttl myhome">
-                      <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-  								    Домик
+  								    <span>Домик</span>
+                      <span class="mbtn_meta"><?=htmlspecialchars($menuMeta['house'] ?? '')?></span>
                     </a>
                   </div>
                 </div>
@@ -338,8 +319,11 @@
                 <div class="mb_r">
                   <div class="mb_c">
                     <a href="/garden" class="mb_ttl garden">
-  								    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-  								    Зимний сад
+  								    <span>Зимний сад</span>
+                      <span class="mbtn_meta <?=!empty($plusFlags['garden']) ? 'ready' : ''?>">
+                        <?=htmlspecialchars($menuMeta['garden'] ?? '')?>
+                        <?php if (!empty($plusFlags['garden'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
+                      </span>
                     </a>
                   </div>
                 </div>
@@ -365,8 +349,8 @@
               <div class="mb_r">
                 <div class="mb_c">
                   <a href="/task" class="mb_ttl quest">
-										<?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-							      Задания
+							      <span>Задания</span>
+                    <span class="mbtn_meta">Медали и цели</span>
                   </a>
                 </div>
               </div>
@@ -375,8 +359,8 @@
               <div class="mb_r">
                 <div class="mb_c">
                   <a href="/categories" class="mb_ttl shop">
-								    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-				            Магазин
+				            <span>Магазин</span>
+                    <span class="mbtn_meta">Вещи и еда</span>
                   </a>
                 </div>
               </div>
@@ -385,8 +369,8 @@
               <div class="mb_r">
                 <div class="mb_c">
                   <a href="/best" class="mb_ttl best">
-                    <?php if($plus == 1) echo '<img class="fr" src="/view/img/ico16-plus.png" width="16" height="16" alt="+">'; ?>
-                    Лучшие
+                    <span>Лучшие</span>
+                    <span class="mbtn_meta">Рейтинги</span>
                   </a>
                 </div>
               </div>
@@ -395,7 +379,10 @@
               <div class="mbtn orange">
                 <div class="mb_r">
                   <div class="mb_c">
-                    <a href="/paylist" class="mb_ttl coins">Монеты</a>
+                    <a href="/paylist" class="mb_ttl coins">
+                      <span>Монеты</span>
+                      <span class="mbtn_meta">Обменник</span>
+                    </a>
                   </div>
                 </div>
               </div>

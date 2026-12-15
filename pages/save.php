@@ -42,6 +42,7 @@
           <div class="wr_c3">
             <div class="wr_c4 font_14">
               <form action="/save" method="POST">
+                <?=\core\Security::csrfField()?>
                 <div class="mb3">Имя</div>
                 <input class="login_input mb10" type="text" name="name" value="">
                 <br>

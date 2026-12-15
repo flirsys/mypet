@@ -20,6 +20,15 @@
           </span>
           <span class="succes">
             <img class="price_img" src="/view/image/icons/expirience.png"><?=$win['exp']?>
+            <?php if (!empty($win['coins'])): ?>
+              , <img class="price_img" src="/view/image/icons/coin.png"><?=$win['coins']?>
+            <?php endif; ?>
+            <?php if (!empty($win['jewel_id'])): ?>
+              <br><span class="c_green">Найден камень: <img class="price_img" src="/view/image/item/jewel<?=$win['jewel_id']?>.png" height="16"><b><?=htmlspecialchars($win['jewel_name'])?></b>!</span>
+            <?php endif; ?>
+            <?php if (!empty($win['part_name'])): ?>
+              <br><span class="c_green">Найдена деталь коллекции: <b><?=htmlspecialchars($win['part_name'])?></b>!</span>
+            <?php endif; ?>
             <br>
             <span class="ib mar5t">
               <a href="/travel" class="bbtn mt5">
@@ -52,6 +61,9 @@
               <span class="green_dark">
                 До конца прогулки осталось <?=$time_t?>
               </span>
+              <div class="mt10">
+                <a href="/travel" class="bbtn"><span class="br"><span class="bc">Обновить</span></span></a>
+              </div>
             </div>
           </div>
         </div>
@@ -85,29 +97,21 @@
               <br>
               <div class="travel">
                 <a href="/travel?go=1" class="bbtn mt5 travel_btn">
-                  <span class="br">
-                    <span class="bc">В парк</span>
-                  </span>
+                  <span class="br"><span class="bc">В парк</span></span>
                 </a>
                 <div>2 часа</div>
                 <a href="/travel?go=2" class="bbtn mt5 travel_btn">
-                  <span class="br">
-                    <span class="bc">В город</span>
-                  </span>
+                  <span class="br"><span class="bc">В город</span></span>
                 </a>
                 <div>3 часа</div>
                 <a href="/travel?go=3" class="bbtn mt5 travel_btn">
-                  <span class="br">
-                    <span class="bc">На пикник</span>
-                  </span>
+                  <span class="br"><span class="bc">На пикник</span></span>
                 </a>
-                <div>4 часа</div>
+                <div>4 часа &bull; шанс самоцвета</div>
                 <a href="/travel?go=4" class="bbtn mt5 travel_btn">
-                  <span class="br">
-                    <span class="bc">На озеро</span>
-                  </span>
+                  <span class="br"><span class="bc">На озеро</span></span>
                 </a>
-                <div>8 часов</div>
+                <div>8 часов &bull; 100% редкая деталь</div>
               </div>
             </div>
           </div>

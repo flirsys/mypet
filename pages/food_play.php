@@ -72,7 +72,7 @@
             <div class="mbtn">
               <div class="mb_r">
                 <div class="mb_c">
-                  <a href="/profile<?=$dop_href?>" class="mb_ttl back">Назад</a>
+                  <a href="/profile<?=$back_href?>" class="mb_ttl back">Назад</a>
                 </div>
               </div>
             </div>

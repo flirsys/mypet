@@ -7,12 +7,7 @@ class Gifts {
   public $db;
 
   public function __construct() {
-    $this->db = new PDO('sqlite:' . __DIR__ . '/db/gifts.db', null, null, [PDO::ATTR_PERSISTENT => true]);
-    $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $this->db->exec('PRAGMA journal_mode = WAL;');
-    $this->db->exec('PRAGMA synchronous = NORMAL;');
-    $this->db->exec('PRAGMA foreign_keys = ON;');
-    $this->setSql();
+    $this->db = DB::get();
   }
 
   private function setSql(): void {
@@ -62,9 +57,11 @@ class Gifts {
   public function getGifts(int $userId, int $page = 1, int $perPage = 15): array {
     $offset = ($page - 1) * $perPage;
     $stmt = $this->db->prepare("
-        SELECT * FROM gifts
-        WHERE `for` = :userId
-        ORDER BY time DESC
+        SELECT g.*, u.name as from_name, u.pet as from_pet 
+        FROM gifts g
+        LEFT JOIN users u ON g.`from` = u.id
+        WHERE g.`for` = :userId
+        ORDER BY g.time DESC
         LIMIT :limit OFFSET :offset
     ");
     $stmt->bindValue(':userId', $userId, PDO::PARAM_INT);

@@ -21,8 +21,11 @@
                   <span class=""><b>Награда:</b></span>
                   <span><img class="price_img" src="/view/image/icons/coin.png"><?=$win_coin?></span>, <img class="price_img" src="/view/image/icons/expirience.png"><?=$win_exp?>
                   <?php if(isSet($win_j)){ ?>
-                    ,<img class="price_img" src=" /view/image/item/jewel<?=$win_j?>.png" height="16"><?=$win_j_i?>
+                    ,<img class="price_img" src="/view/image/item/jewel<?=$win_j?>.png" height="16"><?=$win_j_i?>
                   <?php } ?>
+                  <?php if(isSet($win_collection)): ?>
+                    , <img class="price_img" src="/view/image/collection/<?=\core\Collection::$definitions[$win_collection['col_id']]['prefix']?>part<?=$win_collection['part_id']?>.png" height="16"> <?=htmlspecialchars(\core\Collection::$definitions[$win_collection['col_id']]['parts'][$win_collection['part_id']] ?? 'деталь')?>
+                  <?php endif; ?>
                 </td>
               </tr>
               <?php if(1 == 0): ?>
@@ -54,14 +57,14 @@
 <?php }else{ ?>
 
 
-<?php if(isSet($error_hearts)): ?>
+<?php if(!empty($error_hearts)): ?>
   <div class="msg mrg_msg1 mt10 c_brown">
     <div class="wr_bg">
       <div class="wr_c1">
         <div class="wr_c2">
           <div class="wr_c3">
             <div class="wr_c4">
-              <span class="warning">Вам не хватает <img src="/view/image/icons/heart.png" class="price_img"><?=$new_cup['heart']-$core->user['heart']?> сердечек</span>
+              <span class="warning">Вам не хватает <img src="/view/image/icons/heart.png" class="price_img"><?=$error_hearts?> сердечек</span>
             </div>
           </div>
         </div>
@@ -80,7 +83,7 @@
               <div class="tc">Выставка завершена.</div>
             </div>
           </div>
-          <span class="ib mb7 orange_dark2">Вы заняли <b><?=$show->getPositionById($id, $type, $me_show['final'])?> место</b>. Нужно больше красоты для победы.</span>
+          <span class="ib mb7 orange_dark2">Вы заняли <b><?=$myPosition?> место</b>. Нужно больше красоты для победы (минимум <?=$need_rating?> рейтинга для 1 места).</span>
           <table class="reward">
             <tbody>
               <tr>
@@ -107,25 +110,54 @@
               <div class="tc"><?=$new_cup['ru']?>, <?=$me_show['final'] < 3 ? ($me_show['final']).'/3' : 'финал'?></div>
             </div>
           </div>
-          <span class="c_green">Сейчас вы на <b><?=$show->getPositionById($id, $type, $me_show['final'])?></b> месте</span>
+          <div class="mt5 mb5">
+            Рейтинг: <span class="c_orange"><b><?=(int)($me_show['rating'] ?? 0)?></b></span> / <?=$need_rating?>
+          </div>
+          <span class="c_green">Сейчас вы на <b><?=$show->getPositionById($id, $type, $me_show['final'], $need_rating)?></b> месте</span>
 
-          <?php if($me_show['go'] == 0){ ?>
+          <?php if($cooldown > 0){ 
+            $c_min = floor($cooldown / 60);
+            $c_sec = $cooldown % 60;
+          ?>
+            <div class="msg mrg_msg1 mt10 c_brown3">
+              <div class="wr_bg">
+                <div class="wr_c1">
+                  <div class="wr_c2">
+                    <div class="wr_c3">
+                      <div class="wr_c4">
+                        Выставка отдыхает. До следующего показа: <b><?=sprintf('%02d:%02d', $c_min, $c_sec)?></b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="mt10">
-              <a href="/show?go" class="bbtn btn_show">
-                <span class="br">
-                  <span class="bc plr5">Участвовать за <img class="price_img" src="/view/image/icons/heart.png"><?=$new_cup['heart']?></span>
-                </span>
+              <a href="/" class="bbtn btn_show">
+                <span class="br"><span class="bc plr5">Домой</span></span>
               </a>
             </div>
-          <?php }else{ ?>
-            <div class="mt5">
-              <a href="/show?go" class="bbtn btn_show">
-                <span class="br"><span class="bc plr5">Соревноваться</span></span>
-              </a>
-            </div>
+          <?php } else { ?>
+            <?php if(($me_show['go'] ?? 0) == 0){ ?>
+              <div class="mt10">
+                <a href="/show?go" class="bbtn btn_show">
+                  <span class="br">
+                    <span class="bc plr5">Участвовать за <img class="price_img" src="/view/image/icons/heart.png"><?=$new_cup['heart']?></span>
+                  </span>
+                </a>
+              </div>
+            <?php }else{ ?>
+              <div class="mt5">
+                <a href="/show?go" class="bbtn btn_show">
+                  <span class="br"><span class="bc plr5">Соревноваться (+<?=$core->user['beauty']?>)</span></span>
+                </a>
+              </div>
+            <?php } ?>
           <?php } ?>
 
-          <span class="c_lbrown ib pt2">Осталось <?=5-$cup[0]?> показов</span>
+          <?php if($cooldown == 0): ?>
+            <span class="c_lbrown ib pt2">Осталось показов: <?=($me_show['go'] ?? 0) == 1 ? max(0, 5 - $cup[0]) : 5?> из 5</span>
+          <?php endif; ?>
           <br>
           <table class="tlist mt5">
             <tbody>
@@ -138,48 +170,32 @@
               <?php
                 $page_num_end = 1;
                 if ($page_num > 1) {
-                  $table = $show->getPage($type, $me_show['final'], (int) $page_num);
+                  $table = $show->getPage($type, $me_show['final'], (int) $page_num, $need_rating);
                   $page_num_end = $page_num;
                 } else {
-                  $pageNumber = $show->getPageById($id, $type, $me_show['final']);
+                  $pageNumber = $show->getPageById($id, $type, $me_show['final'], $need_rating);
                   if ($pageNumber === -1) {
-                    echo "Запись не найдена";
+                    echo "<tr><td colspan=\"3\">Запись не найдена</td></tr>";
                     $table = [];
                   } else {
-                    $table = $show->getPage($type, $me_show['final'], $pageNumber);
+                    $table = $show->getPage($type, $me_show['final'], $pageNumber, $need_rating);
                     $page_num_end = $pageNumber;
                   }
                 }
-                $place = (($page_num > 1 ? $page_num : $pageNumber) - 1) * 10 + 2;
+                $place = ($page_num_end - 1) * 10 + 1;
                 foreach ($table as $row) {
-                  if($place == 2 && $row['rating'] >= $need_rating) $place = 1;
+                  $rowName = $row['user_name'] ?? ($core->getUser($row['id'], null, false)['name'] ?? 'Игрок');
                   echo "<tr".($row['id'] == $id ? ' class="c_orange"' : '').">";
                   echo "<td>" . $place++ . "</td>";
-                  echo "<td>" . htmlspecialchars($core->getUser($row['id'], null, false)['name']) . "</td>";
+                  echo "<td>" . htmlspecialchars($rowName) . "</td>";
                   echo "<td>" . htmlspecialchars($row['rating']) . "</td>";
                   echo "</tr>";
                 }
               ?>
             </tbody>
           </table>
-          <div class="pgn mt5">
-            <div>
-              <?php if($page_num_end > 1): ?>
-                <a class="page_link" href="?page=1">&lt;&lt;</a>
-              <?php endif; ?>
-              <?php if($page_num_end >= 2): ?>
-                <a class="page_link <?=$page_num_end?>" href="?page=<?=$page_num_end-1?>"><?=$page_num_end-1?></a>
-              <?php endif; ?>
-              <a class="page_link_current cur" href="?page=<?=$page_num_end?>"><?=$page_num_end?></a>
-              <?php if($show->getMaxPages($type, $me_show['final']) < $page_num_end): ?>
-                <a class="page_link" href="?page=<?=$page_num_end+1?>"><?=$page_num_end+1?></a>
-              <?php endif; ?>
-              <?php if($page_num_end < $show->getMaxPages($type, $me_show['final'])): ?>
-                <a class="page_link" href="?page=<?=$show->getMaxPages($type, $me_show['final'])?>">&gt;&gt;</a>
-              <?php endif; ?>
-            </div>
-          </div>
-          <span class="c_lbrown ib pt2">Для победы в этой наминации нужно набрать <?=$need_rating?> рейтинга</span>
+          <?=$core::renderPagination($page_num_end, $maxpage)?>
+          <span class="c_lbrown ib pt2">Для победы в этой номинации нужно набрать <?=$need_rating?> рейтинга</span>
         <?php } ?>
       </div>
     </div>
@@ -202,6 +218,26 @@
                 <span> из <?=$coins?>.</span>
             </div>
             <img class="price_img" src="/view/image/icons/beauty.png"><?=$core->user['beauty']?> красоты дает +<?=$core->user['beauty']?> рейтинга за показ.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="marea mt10">
+  <div class="wr_bg">
+    <div class="wr_c1">
+      <div class="wr_c2">
+        <div class="wr_c3">
+          <div class="wr_c4">
+            <div class="mbtn">
+              <div class="mb_r">
+                <div class="mb_c">
+                  <a href="/" class="mb_ttl back">Домой</a>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

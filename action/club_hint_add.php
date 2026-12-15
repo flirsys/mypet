@@ -1,0 +1,13 @@
+<?php
+$clubId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $clubModel = new \core\Club();
+  $myId = (int)($core->user['id'] ?? 0);
+  $club = $clubId ? $clubModel->getClub($clubId) : $clubModel->getUserClub($myId);
+  if ($club) {
+    $text = trim($_POST['text'] ?? '');
+    $clubModel->setHint((int)$club['id'], $myId, $text);
+  }
+}
+header('Location: /club?id=' . $clubId);
+exit;

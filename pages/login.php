@@ -43,11 +43,6 @@
 										</div>
 									</div>
 								</form>
-								<?php if(1 == 0){ ?>
-									<div class="mb10">
-										<a href="/recover_pw" class="darkgreen_link">Забыли пароль?</a>
-									</div>
-								<?php } ?>
 							</div>
 						</div>
 					</div>

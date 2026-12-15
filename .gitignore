@@ -1,2 +1,18 @@
+# Runtime SQLite databases & journals
 core/db/*
+!core/db/.gitkeep
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+
+# Local secrets, cookies & scratch folders
+cookies
+todo/
 d/
+.env
+.DS_Store
+Thumbs.db

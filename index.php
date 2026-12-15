@@ -1,4 +1,13 @@
 <?php
+  if (PHP_SAPI === 'cli-server') {
+    $staticPath = __DIR__ . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    if (is_file($staticPath)) {
+      return false;
+    }
+  }
+  if (PHP_SAPI !== 'cli' && !headers_sent() && extension_loaded('zlib') && !ini_get('zlib.output_compression')) {
+    ob_start('ob_gzhandler');
+  }
   session_start();
   $start = microtime(true);
   date_default_timezone_set('Europe/Moscow');
@@ -6,27 +15,35 @@
   // ini_set('display_errors', 1);
   // ini_set('display_startup_errors', 1);
   
-  define('DIR', $_SERVER['DOCUMENT_ROOT']);
-  define('URL', $_SERVER['REQUEST_URI']);
-  define('QUERY', $_SERVER['QUERY_STRING'] ?? "");
+  if (!defined('DIR')) define('DIR', __DIR__);
+  if (!defined('URL')) define('URL', $_SERVER['REQUEST_URI'] ?? '/');
+  if (!defined('QUERY')) define('QUERY', $_SERVER['QUERY_STRING'] ?? "");
   
-  spl_autoload_register();
+  spl_autoload_register(function ($class) {
+    $file = DIR . '/' . str_replace('\\', '/', $class) . '.php';
+    if (file_exists($file)) {
+      require_once $file;
+    } else {
+      $parts = explode('\\', $class);
+      $fileLower = DIR . '/' . strtolower($parts[0]) . '/' . strtolower($parts[1] ?? '') . '.php';
+      if (file_exists($fileLower)) {
+        require_once $fileLower;
+      }
+    }
+  });
 
-  $url_str = explode('?', URL);
-  if(mb_substr($url_str[0], 0, 1) === "/")
-    $url_str[0] = substr($url_str[0], 1);
-  $url_str = explode('/', $url_str[0]);
-  $url = str_replace('/', '', $url_str[0]);
+  $url_path = parse_url(URL, PHP_URL_PATH);
+  $url_path = trim($url_path, '/');
+  $url_parts = explode('/', $url_path);
+  $url = preg_replace('/[^a-z0-9_]/i', '', $url_parts[0] ?? '') ?: 'home';
 
   $core = new core\Core();
   
   if(!$core->user){
-    if($url != 'start') {
-      if(!$core->user) $url = "login";
+    if($url !== 'start') {
+      $url = "login";
     }
-  }
-  
-  if($core->user){
+  } else {
     if($core->user['pet'] === null){
       $url = 'start';
     }else{
@@ -34,9 +51,13 @@
     }
   }
 
-  if (!file_exists("pages/$url.php")) $url = "home";
+  if (file_exists(DIR . "/action/$url.php")) {
+    include_once DIR . "/action/$url.php";
+  }
+  if (!file_exists(DIR . "/pages/$url.php")) {
+    $url = "home";
+  }
   $page = "pages/$url.php";
-  if (file_exists("action/$url.php")) include_once DIR."/action/$url.php";
 
   
 ?>
@@ -46,11 +67,11 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>MyPet</title>
-    <link rel="icon" href="view/image/avatar_icon.png" type="image/png">
+    <title><?= !empty($page_title) ? htmlspecialchars($page_title) . ' - MyPet' : 'MyPet' ?></title>
+    <link rel="icon" href="/view/image/avatar_icon.png" type="image/png">
 
-    <?php $verstyles = 3;//time(); ?>
-    <link href="view/style/style.css?ver=<?=$verstyles?>" rel="stylesheet" type="text/css" />
+    <?php $verstyles = @filemtime(DIR . '/view/style/style.css') ?: 4; ?>
+    <link href="/view/style/style.css?ver=<?=$verstyles?>" rel="stylesheet" type="text/css" />
   </head>
   <body>
     
@@ -60,22 +81,18 @@
 
     <div class="container">
       <main>
-        <?php if (defined('NEW_DAY')) { ?>
+        <?php if (!empty($core->dailyGiftInfo)) { $dg = $core->dailyGiftInfo; ?>
           <div class="msg mrg_msg1 mt10 c_brown">
-            <div class="wr_bg">
-              <div class="wr_c1">
-                <div class="wr_c2">
-                  <div class="wr_c3">
-                    <div class="wr_c4">
-                      <span class="darkgreen_link">
-                        Ежедневный подарок <img class="price_img" src="/view/image/icons/coin.png">10 монет!
-                        <br>Приходи завтра и получишь еще монет.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+              <span class="darkgreen_link">
+                Ежедневный подарок (день <?=$dg['day_in_cycle']?> из 7, серия: <?=$dg['streak']?>):
+                <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$dg['coins']?> монет!
+                <?php if (!empty($dg['part_name'])): ?>
+                  <br>Бонус за 7-й день: деталь коллекции <b><?=htmlspecialchars($dg['part_name'])?></b>!
+                <?php endif; ?>
+                <br>Заходите каждый день, чтобы увеличивать награду.
+              </span>
+            </div></div></div></div></div>
           </div>
         <?php } ?>
         <?php include_once DIR."/".$page; ?>
@@ -91,19 +108,21 @@
         $end = microtime(true);
         $loadTime = $end - $start;
         $currentTime = date("H:i:s");
+        $onlineCount = $core->getOnlineCount();
       ?>
 			<div class="mb10">
-			  <?php if($core->user && $core->user['pet'] !== null){ ?>
+        <?php if ($core->user && $core->user['pet'] !== null) { ?>
           <a href="/settings" class="ib mlr8">Настройки</a>
-			    <a href="/online" class="ib mlr8">Онлайн: <?=$core->getOnlineCount()?></a>
-		    <?php }else{ ?>
-          Онлайн: <?=$core->getOnlineCount()?>
+          <a href="/online" class="ib mlr8">Онлайн: <?=$onlineCount?></a>
+          <a href="/about" class="ib mlr8">Об игре</a>
+        <?php } else { ?>
+          Онлайн: <?=$onlineCount?>
         <?php } ?>
       </div>
   	  <div class="mt5 mb5">
 			  <?=round($loadTime, 4)?> сек, <?=$currentTime?><br>
-			  <a href="https://foxso.gq" target="_blank">FOXso</a> © 2025, 14+<br>
-        ver 0.0.1b
+			  <a href="https://github.com/flirsys/mypet" target="_blank">MyPet</a> © 2026<br>
+        v1.0.0
 		  </div>
   	  <div class="mt10 mb5">
 			  <div class="mt10">

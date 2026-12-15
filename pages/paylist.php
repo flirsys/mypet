@@ -1,240 +1,95 @@
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><?=$name?></div>
+    <div class="tc"><?=htmlspecialchars($name)?></div>
   </div>
 </div>
-<?php if(isSet($error)): ?>
-  <div class="msg mrg_msg1 mt10 c_brown">
-    <div class="wr_bg">
-      <div class="wr_c1">
-        <div class="wr_c2">
-          <div class="wr_c3">
-            <div class="wr_c4">
-              <span class="warning"><?=$error?></span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+
+<?php if (isset($error)): ?>
+  <div class="lplate mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+      <span class="warning"><?=htmlspecialchars($error)?></span>
+    </div></div></div>
   </div>
 <?php endif; ?>
-<?php if($type == 'heart'){ ?>
-		
-<div class="msg mrg_msg1 mt5 c_brown4">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 font_14">
-            <div class="pay_text ln center">
-              <span class="span1">
-                <div class="mt2">
-                  <img class="price_img" src="/view/image/icons/heart.png"><span class="pay_coin">500 сердечек</span>
-                </div>
-              </span>
-              <span class="span2">
-                <a href="/paylist?type=heart&buy=1" class="bbtn mt5 mb5">
-                  <span class="br">
-                    <span class="bc">Купить за <img class="price_img" src="/view/image/icons/coin.png">1</span>
-                  </span>
-                </a>
-              </span>
+
+<?php if ($type == 'heart'):
+  $heartPacks = [
+    1 => ['hearts' => '500 сердечек',     'coins' => 1],
+    2 => ['hearts' => '5 000 сердечек',   'coins' => 10],
+    3 => ['hearts' => '50 000 сердечек',  'coins' => 100],
+    4 => ['hearts' => '500 000 сердечек', 'coins' => 1000],
+  ];
+?>
+  <?php foreach ($heartPacks as $packId => $pack): ?>
+    <div class="msg mrg_msg1 mt5 c_brown4">
+      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+        <div class="ui_row">
+          <div class="ui_row_body">
+            <div class="ui_row_title">
+              <img class="price_img" src="/view/image/icons/heart.png" alt="">
+              <span class="pay_coin"><?=$pack['hearts']?></span>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="msg mrg_msg1 mt5 c_brown4">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 font_14">
-            <div class="pay_text ln center">
-              <span class="span1">
-                <div class="mt2">
-                  <img class="price_img" src="/view/image/icons/heart.png"><span class="pay_coin">5 000 сердечек</span>
-                </div>
-              </span>
-              <span class="span2">
-                <a href="/paylist?type=heart&buy=2" class="bbtn mt5 mb5">
-                  <span class="br">
-                    <span class="bc">Купить за <img class="price_img" src="/view/image/icons/coin.png">10</span>
-                  </span>
-                </a>
-              </span>
-            </div>
+          <div class="ui_row_act">
+            <a href="/paylist?type=heart&amp;buy=<?=$packId?>" class="bbtn">
+              <span class="br"><span class="bc">Купить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$pack['coins']?></span></span>
+            </a>
           </div>
         </div>
-      </div>
+      </div></div></div></div></div>
     </div>
-  </div>
-</div>
+  <?php endforeach; ?>
 
-<div class="msg mrg_msg1 mt5 c_brown4">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 font_14">
-            <div class="pay_text ln center">
-              <span class="span1">
-                <div class="mt2">
-                  <img class="price_img" src="/view/image/icons/heart.png"><span class="pay_coin">50 000 сердечек</span>
-                </div>
-              </span>
-              <span class="span2">
-                <a href="/paylist?type=heart&buy=3" class="bbtn mt5 mb5">
-                  <span class="br">
-                    <span class="bc">Купить за <img class="price_img" src="/view/image/icons/coin.png">100</span>
-                  </span>
-                </a>
-              </span>
-            </div>
-          </div>
+  <div class="msg mrg_msg1 mt5 c_brown3">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
+      Здесь можно обменять монеты на сердечки по курсу 1 : 500.
+    </div></div></div></div></div>
+  </div>
+
+<?php elseif ($type == 'coin'): ?>
+  <div class="msg mrg_msg1 mt10 c_orange4">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <img class="mt5 mb7" src="/view/image/action/show.jpg" alt="">
+      <div class="c_brown3 font_14 mb5">
+        <?php if ($rem_coins <= 0): ?>
+          На выставке сегодня больше нет <img src="/view/image/icons/coin.png" class="price_img" alt=""> монет
+        <?php else: ?>
+          Сегодня на Выставке осталось ещё <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$rem_coins?></b> монет
+        <?php endif; ?>
+      </div>
+      <?php if ($rem_coins > 0): ?>
+        <div class="cntr">
+          <a href="/paylist?type=coin&amp;get" class="bbtn mt5 mb5">
+            <span class="br"><span class="bc">Получить за <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$price?></span></span>
+          </a>
         </div>
-      </div>
-    </div>
+      <?php endif; ?>
+    </div></div></div></div></div>
   </div>
-</div>
 
-<div class="msg mrg_msg1 mt5 c_brown4">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 font_14">
-            <div class="pay_text ln center">
-              <span class="span1">
-                <div class="mt2">
-                  <img class="price_img" src="/view/image/icons/heart.png"><span class="pay_coin">500 000 сердечек</span>
-                </div>
-              </span>
-              <span class="span2">
-                <a href="/paylist?type=heart&buy=4" class="bbtn mt5 mb5">
-                  <span class="br">
-                    <span class="bc">Купить за <img class="price_img" src="/view/image/icons/coin.png">1000</span>
-                  </span>
-                </a>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="msg mrg_msg1 mt5 c_brown3">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
+      Здесь можно забрать оставшиеся на сегодня монеты с выставок досрочно за сердечки.
+    </div></div></div></div></div>
   </div>
-</div>
 
-<div class="msg mrg_msg1 mt5 c_brown3">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            Здесь можно обменять монеты на сердечки
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<?php }else if($type == 'coin'){ ?>
-
-<div class="msg mrg_msg1 mt10 c_orange4">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            <img class="mt5 mb7" src="/view/image/action/show.jpg" alt="">
-            <div class="c_brown3">
-              <div class="c_brown3">
-        			<?php if($rem_coins <= 0) { ?>
-                На выставке сегодня больше нет <img src="/view/image/icons/coin.png" alt=""> монет
-              <?php }else{ ?>
-                Сегодня на Выставке осталось еще <img src="/view/image/icons/coin.png" alt=""><?=$rem_coins?> монеты
-              <?php } ?>
-              </div>
-            </div>
-            <?php if($rem_coins > 0) { ?>
-              <div class="center">
-                <a href="/paylist?type=coin&get" class="bbtn mt5 mb5">
-                  <span class="br">
-                    <span class="bc">Получить за <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$price?></span>
-                  </span>
-                </a>
-              </div>
-            <?php } ?>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="msg mrg_msg1 mt5 c_orange3">
-	<div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 c_brown3">
-            Здесь можно забрать все оставшиеся на сегодня монеты досрочно, без выставок, но за сердечки
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<?php }else{ ?>
+<?php else: ?>
   <div class="marea mt10">
-    <div class="wr_bg">
-      <div class="wr_c1">
-        <div class="wr_c2">
-          <div class="wr_c3">
-            <div class="wr_c4">
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/paylist?type=heart" class="mb_ttl heart">Купить сердечки</a>
-                  </div>
-                </div>
-              </div>
-              <div class="mbtn">
-                <div class="mb_r">
-                  <div class="mb_c">
-                    <a href="/paylist?type=coin" class="mb_ttl coin">Обменник</a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/paylist?type=heart" class="mb_ttl heart"><span>Купить сердечки</span><span class="mbtn_meta">Монеты &rarr; Сердечки</span></a>
+      </div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/paylist?type=coin" class="mb_ttl coin"><span>Обменник выставок</span><span class="mbtn_meta">Сердечки &rarr; Монеты</span></a>
+      </div></div></div>
+    </div></div></div></div></div>
   </div>
-<?php } ?>
+<?php endif; ?>
 
 <div class="marea mt10">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            <div class="mbtn">
-              <div class="mb_r">
-                <div class="mb_c">
-                  <a href="/<?=$back?>" class="mb_ttl back">Назад</a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/<?=$back?>" class="mb_ttl back">Назад</a>
+    </div></div></div>
+  </div></div></div></div></div>
 </div>

@@ -1,109 +1,83 @@
-<?php if($error != false) { ?>
-  <div class="lplate mt10">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <span class="warning"><?=$error?></span>
-        </div>
-      </div>
-    </div>
-  </div>
-<?php } ?>
-
 <div class="ttl lgreen mrg_ttl mt10 mb10">
   <div class="tr">
     <div class="tc">Предметы в домике</div>
   </div>
 </div>
 
-<div class="msg mrg_msg1 mt10 mb10 c_brown3">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 ml2_price_img">
-            Бонус предметов: +<img src="/view/image/icons/beauty.png" class="price_img"><?=$beauty?> красоты<br>
-          </div>
-        </div>
-      </div>
-    </div>
+<?php if (!empty($error)): ?>
+  <div class="lplate mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+      <span class="warning"><?=htmlspecialchars($error)?></span>
+    </div></div></div>
   </div>
+<?php endif; ?>
+
+<?php if (!empty($success)): ?>
+  <div class="lplate mt10">
+    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3">
+      <span class="succes"><?=htmlspecialchars($success)?></span>
+    </div></div></div>
+  </div>
+<?php endif; ?>
+
+<div class="msg mrg_msg1 mt10 mb5 c_brown3">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
+    Бонус предметов: +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$beauty?></b> красоты
+    &middot; Уровень: <b><?=$all_level?> / 120</b>
+  </div></div></div></div></div>
 </div>
 
 <?php
-	$i = 0;
-	foreach($list as $item){
-		$i++;
-		$h = ['lvl' => $g_shop['h'.$i] ?? 0];
-	  $h['icon'] = $h['lvl'] <= 3 ? 1 : ($h['lvl'] <= 7 ? 2 : ($h['lvl'] <= 10 ? 3 : 3));
-		$h['price'] = round((($h['lvl'] + 1) * 16) ** 1.5);
+  foreach ($list as $i => $item):
+    $lvl = (int)($g_shop['h' . $i] ?? 0);
+    $icon = $lvl <= 3 ? 1 : ($lvl <= 6 ? 2 : 3);
+    $price = (int)round((($lvl + 1) * 16) ** 1.5);
+    $itemRating = $lvl / 2;
 ?>
-<div class="msg mrg_msg1 mt5 c_brown4">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4 left item">
-            <img class="item_icon" src="/view/image/item/home<?=$i?><?=$h['icon']?>.png">
-            <div class="text_home_slot">
-              <span class="span1 ib mt3 mb3 ml2_price_img">
-                <?=$item?> <span class="orange_dark2">+<img class="price_img" src="/view/image/icons/beauty.png"><?=$h['lvl']*10?></span>
-              </span>
-              <span class="span2">
-                <div>
-                  <span class="nowrap">
-                    <?php
-											$rating = $h['lvl'] / 2;
-											for ($ii = 1; $ii <= 5; $ii++) {
-												$s = 1;
-												if ($rating >= $ii) $s = 3;
-												elseif ($rating > $ii - 1 && $rating < $ii) $s = 2;
-										?>
-											<img class="price_img" src="/view/image/icons/star<?=$s?>.png">
-										<?php } ?>
-                  </span>
-                </div>
-								<?php if($h['lvl'] < 10 && $_my){ ?>
-									<a href="/house_list?up=<?=$i?>" class="bbtn mt5 mb5">
-										<span class="br">
-											<span class="bc">
-												<?=$h['lvl'] < 1 ? 'Купить' : 'Улучшить'?> за <img class="price_img" src="/view/image/icons/coin.png"><?=$h['price']?>
-											</span>
-										</span>
-									</a>
-									<br>
-									<span class="c_brown3 font_13 ib mar_3t ml2_price_img">
-										Добавит +<img src="/view/image/icons/beauty.png" class="price_img">10
-									</span>
-								<?php } ?>
-              </span>
-            </div>
+  <div class="msg mrg_msg1 mt5 c_brown4">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="ui_row">
+        <div class="ui_row_ico">
+          <img src="/view/image/item/home<?=$i?><?=$icon?>.png" alt="">
+        </div>
+        <div class="ui_row_body">
+          <div class="ui_row_title">
+            <?=htmlspecialchars($item)?>
+            <span class="orange_dark2 font_12"> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$lvl * 10?></span>
+          </div>
+          <div class="ui_row_sub">
+            <span class="nowrap">
+              <?php for ($ii = 1; $ii <= 5; $ii++):
+                $s = 1;
+                if ($itemRating >= $ii) $s = 3;
+                elseif ($itemRating > $ii - 1 && $itemRating < $ii) $s = 2;
+              ?>
+                <img class="price_img" src="/view/image/icons/star<?=$s?>.png" alt="">
+              <?php endfor; ?>
+            </span>
           </div>
         </div>
+        <div class="ui_row_act">
+          <?php if ($lvl < 10 && $_my): ?>
+            <a href="/house_list?up=<?=$i?>" class="bbtn">
+              <span class="br"><span class="bc">
+                <?=$lvl < 1 ? 'Купить' : 'Ап'?> <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$price?>
+              </span></span>
+            </a>
+            <span class="font_12 c_brown3">+<img src="/view/image/icons/beauty.png" class="price_img" alt="">10</span>
+          <?php elseif ($lvl >= 10): ?>
+            <span class="c_green font_12 bold">Макс.</span>
+          <?php endif; ?>
+        </div>
       </div>
-    </div>
+    </div></div></div></div></div>
   </div>
-</div>
-<?php
-	}
-?>
+<?php endforeach; ?>
 
 <div class="marea mt10">
-  <div class="wr_bg">
-    <div class="wr_c1">
-      <div class="wr_c2">
-        <div class="wr_c3">
-          <div class="wr_c4">
-            <div class="mbtn">
-              <div class="mb_r">
-                <div class="mb_c">
-									<a href="/<?=$_my ? 'house' : 'profile?id='.$user['id']?>" class="mb_ttl back">Назад<?=$_my ? ' в домик' : ''?></a>
-								</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c">
+      <a href="/<?=$_my ? 'house' : 'house?id=' . (int)$user['id']?>" class="mb_ttl back">Назад в домик</a>
+    </div></div></div>
+  </div></div></div></div></div>
 </div>

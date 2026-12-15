@@ -1,12 +1,16 @@
 <?php
-  $type = isSet($_GET['type']) ? $_GET['type'] : false;
-  if($type == 'heart'){
+  $type = isset($_GET['type']) ? $_GET['type'] : false;
+  $flashErr = \core\Core::getFlash('paylist');
+  if ($flashErr !== null) {
+    $error = $flashErr;
+  }
+
+  if ($type === 'heart') {
     $name = 'Покупка сердечек';
     $type = 'heart';
     $back = 'paylist';
-    $buy = $_GET['buy'] ?? false;
-    if($buy != false){
-      switch($buy){
+    if (isset($_GET['buy'])) {
+      switch ((int)$_GET['buy']) {
         case 4:
           $buy = 500000;
           $price = 1000;
@@ -25,35 +29,36 @@
           $price = 1;
           break;
       }
-      if($core->user['coin'] >= $price){
+      if ($core->spend((int)$core->user['id'], 'coin', (int)$price)) {
         $core->add($core->user['id'], 'heart', $buy);
-        $core->add($core->user['id'], 'coin', -$price);
-        header('Location: /paylist?type=heart');
-      } else $error = 'Вам не хватает '.($price - $core->user['coin']).' монет';
+      } else {
+        \core\Core::setFlash('paylist', 'Вам не хватает ' . max(1, $price - (int)$core->user['coin']) . ' монет');
+      }
+      header('Location: /paylist?type=heart');
+      exit;
     }
-  }
-  else if($type == 'coin'){
+  } elseif ($type === 'coin') {
     $show = new core\Show();
     $me_show = $show->getUser($core->user['id']);
     $name = 'Обменник';
     $type = 'coin';
     $back = 'paylist';
-    $coins = ($me_show['final']+2) * ($me_show['type']+1);
+    $coins = ($me_show['final'] + 2) * ($me_show['type'] + 1);
     $rem_coins = $coins - $me_show['coin'];
     $price = $rem_coins * 500;
-    $get = isSet($_GET['get']) ?? false;
-    if($get){
-      if($rem_coins > 0){
-        if($core->user['heart'] >= $price){
+    if (isset($_GET['get'])) {
+      if ($rem_coins > 0) {
+        if ($core->spend((int)$core->user['id'], 'heart', (int)$price)) {
           $show->set($core->user['id'], 'coin', $coins);
           $core->add($core->user['id'], 'coin', $rem_coins);
-          $core->add($core->user['id'], 'heart', -$price);
-          header('Location: /paylist?type=coin');
-        } else $error = 'Вам не хватает '.($price - $core->user['heart']).' сердечек';
+        } else {
+          \core\Core::setFlash('paylist', 'Вам не хватает ' . max(1, $price - (int)$core->user['heart']) . ' сердечек');
+        }
       }
+      header('Location: /paylist?type=coin');
+      exit;
     }
-  }
-  else {
+  } else {
     $name = 'Выберите';
     $type = false;
     $back = '';

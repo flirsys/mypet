@@ -1,127 +1,102 @@
 <?php
   $chest = new core\Chest();
-
-  $g_shop = $core->getAllG($core->user, 'shop');
-
+  $g_shop = $core->getAllG($core->user, 'shop') ?: [];
   include DIR . '/icl/sets.php';
 
-  $c_id = isSet($_GET['id']) ? (int) $_GET['id'] : 1;
-  $c_id = $c_id > 0 ? $c_id : 1;
-  if($sets_list[$c_id] == null) header('Location: /');
-  $c_ = isSet($_GET['category']) ? $_GET['category'] : header('Location: /');
+  $c_ = $_GET['category'] ?? null;
+  if (!$c_) {
+    header('Location: /');
+    exit;
+  }
+
+  $c_id = isset($_GET['id']) ? (int)$_GET['id'] : 1;
+  $c_id = max(1, $c_id);
+  if (!isset($sets_list[$c_id])) {
+    header('Location: /');
+    exit;
+  }
+
   $name = '..';
-  if($c_ == 'cloth'){
+  $flashErr = \core\Core::getFlash('items');
+  if ($flashErr !== null) {
+    $error = $flashErr;
+  }
+
+  if ($c_ === 'cloth') {
     $name = $sets_list[$c_id]['name'];
-    function buy($core, $chest, $g_shop, $id, $item, $list){
-      $c = $list[$id];
-      if($core->user['level'] < $c['level']) return 'А уровень кто будет подымать?';
-      if($core->user['coin'] >= $c['price']){
-        $core->add($core->user['id'], 'coin', -$c['price']);
-        $pet_item = $g_shop['c'.$item] ?? 0;
-        if($pet_item > 0){
-          $chest->add($core->user['id'], 'c'.$item, $pet_item);
+    if (isset($_GET['buy'])) {
+      $itemSlot = (int)$_GET['buy'];
+      if ($itemSlot >= 1 && $itemSlot <= 6) {
+        $c = $sets_list[$c_id];
+        if ($core->user['level'] < $c['level']) {
+          \core\Core::setFlash('items', 'А уровень кто будет подымать?');
+        } elseif (!$core->spend((int)$core->user['id'], 'coin', (int)$c['price'])) {
+          \core\Core::setFlash('items', max(1, (int)$c['price'] - (int)$core->user['coin']));
+        } else {
+          $pet_item = (int)($g_shop['c' . $itemSlot] ?? 0);
+          if ($pet_item > 0) {
+            $chest->add($core->user['id'], 'c' . $itemSlot, $pet_item);
+          }
+          $core->setG($core->user, 'shop', 'c' . $itemSlot, $c_id);
+          \core\Core::clearRuntimeCaches();
         }
-        $core->setG($core->user, 'shop', 'c'.$item, $id);
-        return false;
       }
-      return $c['price'] - $core->user['coin'];
+      header('Location: /items?category=' . $c_ . '&id=' . $c_id);
+      exit;
     }
-    if(isSet($_GET['buy'])){
-      $what = $_GET['buy'];
-      $error = false;
-      switch($what){
-        case 1:
-          $error = buy($core,  $chest, $g_shop, $c_id, 1, $sets_list);
-          break;
-        case 2:
-          $error = buy($core, $chest, $g_shop, $c_id, 2, $sets_list);
-          break;
-        case 3:
-          $error = buy($core, $chest, $g_shop, $c_id, 3, $sets_list);
-          break;
-        case 4:
-          $error = buy($core, $chest, $g_shop, $c_id, 4, $sets_list);
-          break;
-        case 5:
-          $error = buy($core, $chest, $g_shop, $c_id, 5, $sets_list);
-          break;
-        case 6:
-          $error = buy($core, $chest, $g_shop, $c_id, 6, $sets_list);
-          break;
-        default:
-          break;
-      }
-      if($error == false) header('Location: /items?category='.$c_.'&id='.$c_id);
-    }
-  
-  }else if($c_ == 'food'){
-    $name = 'Магазин / Еда';
-    include DIR . '/icl/food.php';
-    $u_food = $core->getG($core->user, 'shop', 'food');
-    $my_food = $food_list[$u_food];
-    $my_food_s = $core->getFoodStats($u_food);
-    if(isSet($food_list[$u_food+1])){
-      $new_food = $food_list[$u_food+1];
-      $new_food_s = $core->getFoodStats($u_food+1);
-      function buy($core, $id, $u_food){
-        $item = $core->getFoodStats($id);
-        if($core->user['level'] < $item['level']) return 'А уровень кто будет подымать?';
-        if($u_food >= $id || $id > 31) return 'Ваша вещь лучше';
-        if($core->user['coin'] >= $item['price']){
-          $core->add($core->user['id'], 'coin', -$item['price']);
-          $core->setG($core->user, 'shop', 'food', $id);
-          return false;
-        }
-        return $item['price'] - $core->user['coin'];
-      }
-      if(isSet($_GET['buy'])){
-        $what = $_GET['buy'];
-        $error = false;
-        $error = buy($core, $what, $u_food); 
-        if($error == false) header('Location: /items?category='.$c_);
-      }
-    }
-  }
+  } elseif ($c_ === 'food' || $c_ === 'play') {
+    $isFood = ($c_ === 'food');
+    $name = $isFood ? 'Магазин / Еда' : 'Магазин / Игры';
+    include DIR . ($isFood ? '/icl/food.php' : '/icl/play.php');
+    $list = $isFood ? $food_list : $play_list;
+    $currentLvl = (int)$core->getG($core->user, 'shop', $c_);
 
-  else if($c_ == 'play'){
-    $name = 'Магазин / Игры';
-    include DIR . '/icl/play.php';
-    $u_play = $core->getG($core->user, 'shop', 'play');
-    $my_play = $play_list[$u_play];
-    $my_play_s = $core->getPlayStats($u_play);
-    if(isSet($play_list[$u_play+1])){
-      $new_play = $play_list[$u_play+1];
-      $new_play_s = $core->getPlayStats($u_play+1);
-      function buy($core, $id, $u_play){
-        $item = $core->getPlayStats($id);
-        if($core->user['level'] < $item['level']) return 'А уровень кто будет подымать?';
-        if($u_play >= $id || $id > 31) return 'Ваша вещь лучше';
-        if($core->user['coin'] >= $item['price']){
-          $core->add($core->user['id'], 'coin', -$item['price']);
-          $core->setG($core->user, 'shop', 'play', $id);
-          return false;
-        }
-        return $item['price'] - $core->user['coin'];
+    if ($isFood) {
+      $u_food = $currentLvl;
+      $my_food = $list[$u_food] ?? [];
+      $my_food_s = $core->getFoodStats($u_food);
+      if (isset($list[$u_food + 1])) {
+        $new_food = $list[$u_food + 1];
+        $new_food_s = $core->getFoodStats($u_food + 1);
       }
-      if(isSet($_GET['buy'])){
-        $what = $_GET['buy'];
-        $error = false;
-        $error = buy($core, $what, $u_play); 
-        if($error == false) header('Location: /items?category='.$c_);
+    } else {
+      $u_play = $currentLvl;
+      $my_play = $list[$u_play] ?? [];
+      $my_play_s = $core->getPlayStats($u_play);
+      if (isset($list[$u_play + 1])) {
+        $new_play = $list[$u_play + 1];
+        $new_play_s = $core->getPlayStats($u_play + 1);
       }
     }
-  }
 
-  else if($c_ == 'effect'){
+    if (isset($_GET['buy'])) {
+      $buyId = (int)$_GET['buy'];
+      $stat = $isFood ? $core->getFoodStats($buyId) : $core->getPlayStats($buyId);
+      if ($core->user['level'] < $stat['level']) {
+        \core\Core::setFlash('items', 'А уровень кто будет подымать?');
+      } elseif ($currentLvl >= $buyId || $buyId > 31) {
+        \core\Core::setFlash('items', 'Ваша вещь лучше');
+      } elseif ($buyId !== $currentLvl + 1) {
+        \core\Core::setFlash('items', 'Покупайте по порядку! Сначала откройте уровень ' . ($currentLvl + 1) . '.');
+      } elseif (!$core->spend((int)$core->user['id'], 'coin', (int)$stat['price'])) {
+        \core\Core::setFlash('items', max(1, (int)$stat['price'] - (int)$core->user['coin']));
+      } else {
+        $core->setG($core->user, 'shop', $c_, $buyId);
+        \core\Core::clearRuntimeCaches();
+      }
+      header('Location: /items?category=' . $c_);
+      exit;
+    }
+  } elseif ($c_ === 'effect') {
     $name = 'Магазин / Бонусы';
-    if(isSet($_GET['buy'])){
-      $what = $_GET['buy'];
-      $error = false;
-      if($core->user['coin'] >= 50){
-        $time = $core->user['premium_time'] == 0 || $core->user['premium_time'] < time() ? time() : $core->user['premium_time'];
-        $core->set($core->user['id'], 'premium_time', $time + (60*60*24));
-        $core->add($core->user['id'], 'coin', -50);
-        header('Location: /items?category='.$c_);
-      }else $error = 50 - $core->user['coin'].' монет';
+    if (isset($_GET['buy'])) {
+      if ($core->spend((int)$core->user['id'], 'coin', 50)) {
+        $time = ($core->user['premium_time'] == 0 || $core->user['premium_time'] < time()) ? time() : (int)$core->user['premium_time'];
+        $core->set($core->user['id'], 'premium_time', $time + 86400);
+      } else {
+        \core\Core::setFlash('items', max(1, 50 - (int)$core->user['coin']) . ' монет');
+      }
+      header('Location: /items?category=' . $c_);
+      exit;
     }
   }

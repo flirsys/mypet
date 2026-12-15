@@ -4,30 +4,15 @@ namespace core;
 use PDO;
 
 class Chat {
-  public $db;
+  public PDO $db;
   private const TEXT_MIN_LENGTH = 2;
   private const TEXT_MAX_LENGTH = 1655;
 
   public function __construct() {
-    $this->db = new PDO('sqlite:' . __DIR__ . '/db/chat.db', null, null, [PDO::ATTR_PERSISTENT => true]);
-    $this->db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $this->db->exec('PRAGMA journal_mode = WAL;');
-    $this->db->exec('PRAGMA synchronous = NORMAL;');
-    $this->db->exec('PRAGMA foreign_keys = ON;');
-    $this->setSql();
+    $this->db = DB::get();
   }
 
-  private function setSql(): void {
-    $this->db->exec("CREATE TABLE IF NOT EXISTS chat (
-      `id`    INTEGER PRIMARY KEY AUTOINCREMENT,
-      `from`  INTEGER NOT NULL,
-      `for`   INTEGER DEFAULT NULL,
-      `text`  TEXT NOT NULL,
-      `time`  INTEGER NOT NULL
-    );");
-  }
-
-  public function send(int $from, string $text, $for = null) {
+  public function send(int $from, string $text, $for = null, int $clubId = 0) {
     $trimmedText = trim($text);
     if (mb_strlen($trimmedText) < self::TEXT_MIN_LENGTH || mb_strlen($trimmedText) > self::TEXT_MAX_LENGTH) {
       return 'Длина сообщения должна быть от ' . self::TEXT_MIN_LENGTH . ' до ' . self::TEXT_MAX_LENGTH . ' символов.';
@@ -36,22 +21,57 @@ class Chat {
     $sanitizedText = htmlspecialchars($trimmedText, ENT_QUOTES, 'UTF-8');
     $sanitizedText = str_replace("\r\n", "[br]", $sanitizedText);
 
-    $stmt = $this->db->prepare("INSERT INTO chat (`from`, `for`, `text`, `time`)
+    if ($clubId > 0) {
+      $stmt = $this->db->prepare("
+        INSERT INTO club_chat (`club_id`, `from`, `for`, `text`, `time`)
+        VALUES (:club_id, :from, :for, :text, :time)
+      ");
+      $stmt->execute([
+        ':club_id' => $clubId,
+        ':from'    => $from,
+        ':for'     => $for,
+        ':text'    => $sanitizedText,
+        ':time'    => time()
+      ]);
+      return false;
+    }
+
+    $stmt = $this->db->prepare("
+      INSERT INTO chat (`from`, `for`, `text`, `time`)
       VALUES (:from, :for, :text, :time)
     ");
     $stmt->execute([
       ':from' => $from,
-      ':for' => $for,
+      ':for'  => $for,
       ':text' => $sanitizedText,
       ':time' => time()
     ]);
     return false;
   }
-  
-  public function getMessages(int $page = 1, int $perPage = 14): array {
-    $offset = ($page - 1) * $perPage;
-    $stmt = $this->db->prepare("SELECT * FROM chat
-      ORDER BY time DESC
+
+  public function getMessages(int $page = 1, int $perPage = 14, int $clubId = 0): array {
+    $offset = max(0, ($page - 1) * $perPage);
+    if ($clubId > 0) {
+      $stmt = $this->db->prepare("
+        SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time
+        FROM club_chat c
+        LEFT JOIN users u ON c.`from` = u.id
+        WHERE c.club_id = :club_id
+        ORDER BY c.time DESC, c.id DESC
+        LIMIT :limit OFFSET :offset
+      ");
+      $stmt->bindValue(':club_id', $clubId, PDO::PARAM_INT);
+      $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+      $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+      $stmt->execute();
+      return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    $stmt = $this->db->prepare("
+      SELECT c.*, u.name as user_name, u.pet as user_pet, u.online_time as user_online_time
+      FROM chat c
+      LEFT JOIN users u ON c.`from` = u.id
+      ORDER BY c.time DESC, c.id DESC
       LIMIT :limit OFFSET :offset
     ");
     $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
@@ -60,11 +80,16 @@ class Chat {
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
   }
 
-  public function getTotalPages(int $perPage = 14): int {
-    if ($perPage <= 0) return 0;
-    $stmt = $this->db->prepare("SELECT COUNT(id) FROM chat");
-    $stmt->execute();
+  public function getTotalPages(int $perPage = 14, int $clubId = 0): int {
+    if ($perPage <= 0) return 1;
+    if ($clubId > 0) {
+      $stmt = $this->db->prepare("SELECT COUNT(id) FROM club_chat WHERE club_id = :club_id");
+      $stmt->execute([':club_id' => $clubId]);
+    } else {
+      $stmt = $this->db->prepare("SELECT COUNT(id) FROM chat");
+      $stmt->execute();
+    }
     $totalMessages = (int)$stmt->fetchColumn();
-    return (int)ceil($totalMessages / $perPage);
+    return max(1, (int)ceil($totalMessages / $perPage));
   }
 }

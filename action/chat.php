@@ -1,37 +1,63 @@
 <?php
-  $chat = new core\Chat();
-  $sb = new core\SpamBlocker();
+$chat = new core\Chat();
+$sb = new core\SpamBlocker();
+$id = (int)$core->user['id'];
 
-  $page_num = isSet($_GET['page']) ? (int) $_GET['page'] : 0;
-  $page_num = $page_num > 0 ? $page_num : 1;
-    
-  $maxpage = $chat->getTotalPages();
-  $page_num = min($page_num, $maxpage);
+$clubId = isset($_GET['club_id']) ? (int)$_GET['club_id'] : (isset($_GET['id']) ? (int)$_GET['id'] : (int)($_POST['club_id'] ?? 0));
+$club = null;
+$isClubChat = false;
 
-  $to = $_GET['to'] ?? null;
-  if($to != null){
-    $u_to = $core->getUser((int)$to, null, false);
-    if($u_to){
-      $to_user = $u_to;
+if ($clubId > 0) {
+  $clubModel = new \core\Club();
+  $club = $clubModel->getClub($clubId);
+  $member = $club ? $clubModel->getMember($clubId, $id) : null;
+  if (!$club || !$member) {
+    header('Location: /club' . ($clubId > 0 ? '?id=' . $clubId : ''));
+    exit;
+  }
+  $isClubChat = true;
+  $page_title = 'Чат клуба "' . htmlspecialchars($club['name']) . '"';
+  $core->setG($core->user, 'settings', 'club_chat_read', time());
+} else {
+  $page_title = 'Игровой чат';
+}
+
+$page_num = max(1, (int)($_GET['page'] ?? 1));
+$maxpage = $chat->getTotalPages(14, $clubId);
+$page_num = min($page_num, $maxpage);
+
+$to = $_GET['to'] ?? null;
+$to_user = null;
+if ($to !== null) {
+  $u_to = $core->getUser((int)$to, null, false);
+  if ($u_to) {
+    $to_user = $u_to;
+  }
+}
+
+$canPost = $isClubChat || ((int)$core->user['level'] >= 13);
+$chatBaseUrl = $isClubChat ? ('/chat?id=' . $clubId) : '/chat';
+$error = false;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message_text']) && $canPost && (int)$core->user['ban_time'] < time()) {
+  if (!\core\Security::verifyCsrfToken()) {
+    $error = 'Недействительный токен запроса.';
+  } else {
+    $text = $_POST['message_text'] ?? '';
+    $block = !$isClubChat && $sb->handleMessage((string)$id, $text);
+    if ($block) {
+      $time = time() + 60 * 60 * 2;
+      $core->set($id, 'ban_time', $time);
+      $mess->send(0, $id, 'Вы были заблокированы за флуд в чате до ' . $core->formatDate($time));
+      $chat->send(0, 'Игрок @id' . $id . ' был заблокирован за флуд до ' . $core->formatDate($time), -1, 0);
+    } else {
+      $for = $to_user ? (int)$to_user['id'] : null;
+      $res = $chat->send($id, $text, $for, $clubId);
+      if ($res === false) {
+        header('Location: ' . $chatBaseUrl);
+        exit;
+      }
+      $error = $res;
     }
   }
-  $id = $core->user['id'];
-  if (isset($_POST['message_text']) && $core->user['level'] >= 13 && $core->user['ban_time'] < time()) {
-    if (!empty($_POST['token']) && !empty($_SESSION['form_token']) && hash_equals($_SESSION['form_token'], $_POST['token'])) {
-      unset($_SESSION['form_token']);
-      $text = $_POST['message_text'] ?? '';
-      $block = $sb->handleMessage($core->user['id'], $text);
-      if($block){
-        $time = time() + 60*60*2;
-        $core->set($core->user['id'], 'ban_time', $time);
-        $mess->send(0, $core->user['id'], 'Вы были заблокированы за флуд в чате до '.$core->formatDate($time));
-        $chat->send(0, 'Игрок @id'.$core->user['id'].' был заблокирован за флуд до '.$core->formatDate($time), -1);
-      }else{
-        $for = isSet($to_user) ? $to_user['id'] : null;
-        $error = $chat->send($id, $text, $for);
-        if($error == false){
-          header('Location: /chat');
-        }
-      }
-    } else header('Location: /chat');
-  }
+}

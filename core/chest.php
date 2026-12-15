@@ -4,14 +4,10 @@ namespace core;
 use PDO;
 class Chest {
   public $db;
+  private static ?array $setsCache = null;
 
   public function __construct(){
-    $this->db = new PDO('sqlite:'.DIR.'/core/db/chest.db', null, null, [PDO::ATTR_PERSISTENT => true]);
-    $this->setSql();
-    $this->db->exec('PRAGMA journal_mode = WAL;');
-    $this->db->exec('PRAGMA synchronous = OFF;');
-    $this->db->exec('PRAGMA cache_size = -20000;');
-    $this->db->exec('PRAGMA busy_timeout = 5000;');
+    $this->db = DB::get();
   }
 
   public function setSql() {
@@ -22,6 +18,7 @@ class Chest {
       `item`  TEXT NOT NULL,
       `time`  INTEGER DEFAULT 0
     );");
+    $this->db->exec("CREATE INDEX IF NOT EXISTS idx_chest_owner ON chest(`owner`);");
   }
 
   public function getAll($ownerId) {
@@ -46,16 +43,14 @@ class Chest {
     $stmt->bindParam(':id', $id, PDO::PARAM_INT);
     $stmt->execute();
     $item = $stmt->fetch(PDO::FETCH_ASSOC);
-    if(!$item) return false;
-    else{
-      if($item['owner'] == $userID) return $item ?? false;
-    }
+    if (!$item || $item['owner'] != $userID) return false;
+    return $item;
   }
 
   public function add($owner, $type, $item) {
     $stmtReg = $this->db->prepare("INSERT INTO chest(
       `owner`, `type`, `item`, `time`
-    ) VALUEs (
+    ) VALUES (
       :owner, :type, :item, :time
     )");
     $stmtReg->execute([
@@ -64,8 +59,7 @@ class Chest {
       ':item' => $item,
       ':time' => time()
     ]);
-    $lastId = $this->db->lastInsertId();
-    return $lastId;
+    return $this->db->lastInsertId();
   }
 
   public function remove($id) {
@@ -76,15 +70,21 @@ class Chest {
   }
 
   public function getItem($type, $item) {
-    if ($type[0] === 'c') {
-      include DIR.'/icl/sets.php';
+    if (!empty($type) && $type[0] === 'c') {
+      if (self::$setsCache === null) {
+        require DIR . '/icl/sets.php';
+        self::$setsCache = $sets_list ?? [];
+      }
       $str = (int) substr($type, 1);
-      $i = $sets_list[$item][$str];
-      $icon = $i['name'];
-      $name = $i['ru'];
-      $beauty = $sets_list[$item]['beauty'];
-      return ['type' => 'cloth', 'icon' => $icon, 'name' => $name, 'beauty' => $beauty, 'price' => floor($sets_list[$item]['price'] * 0.75)];
+      if (isset(self::$setsCache[$item][$str])) {
+        $i = self::$setsCache[$item][$str];
+        $icon = $i['name'];
+        $name = $i['ru'];
+        $beauty = self::$setsCache[$item]['beauty'] ?? 0;
+        return ['type' => 'cloth', 'icon' => $icon, 'name' => $name, 'beauty' => $beauty, 'price' => floor((self::$setsCache[$item]['price'] ?? 0) * 0.75)];
+      }
     }
+    return null;
   }
 
 }

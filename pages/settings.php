@@ -11,12 +11,20 @@
         <div class="wr_c2">
           <div class="wr_c3">
             <div class="wr_c4">
-              <span class="warning"><?=$error?></span>
+              <span class="warning"><?=htmlspecialchars($error)?></span>
             </div>
           </div>
         </div>
       </div>
     </div>
+  </div>
+<?php endif; ?>
+
+<?php if(!empty($success)): ?>
+  <div class="msg mrg_msg1 mt10 c_green">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 bold">
+      <?=htmlspecialchars($success)?>
+    </div></div></div></div></div>
   </div>
 <?php endif; ?>
 
@@ -29,6 +37,12 @@
             <div class="wr_c4">
 
               <?php if($core->user['level'] >= 5) { ?>
+                <a href="/settings_game" class="bbtn mt5 mb10 btn_set">
+                  <span class="br">
+                    <span class="bc center">Настройки игры</span>
+                  </span>
+                </a>
+                <br>
                 <a href="/settings?change_name" class="bbtn mt5 mb10 btn_set">
                   <span class="br">
                     <span class="bc center">Изменить имя</span>
@@ -63,6 +77,7 @@
         <div class="wr_c3">
           <div class="wr_c4">
             <form action="/settings?change_name" method="POST">
+              <?=\core\Security::csrfField()?>
               <div class="mb3">
                 Текущее: <b><?=$core->user['name']?></b>
                 <br>
@@ -113,6 +128,7 @@
         <div class="wr_c3">
           <div class="wr_c4">
             <form action="/settings?change_pw" method="POST">
+              <?=\core\Security::csrfField()?>
               <div class="mb3">
                 Введите новый пароль:<br><br>
               </div>

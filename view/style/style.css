@@ -1,19 +1,5 @@
-@font-face {
-  font-family: 'GSBold';
-  src: url('/view/fonts/GoogleSans-Bold.ttf');
-}
-@font-face {
-  font-family: 'GSMedium';
-  src: url('/view/fonts/GoogleSans-Medium.ttf');
-}
-@font-face {
-  font-family: 'GSRegular';
-  src: url('/view/fonts/GoogleSans-Regular.ttf');
-}
-
-
 html{
-	background-color: rgba(246, 220, 161, 0.5);
+	background-color: #eed49b;
 }
 
 *{
@@ -35,6 +21,17 @@ body{
 	font-style:normal;
 	color:black;
 	background-color:#F9DFA5;
+	border-left: 1px solid #d9b26a;
+	border-right: 1px solid #d9b26a;
+	box-shadow: 0 0 16px rgba(120, 51, 0, 0.14);
+	-webkit-tap-highlight-color: rgba(177, 71, 0, 0.15);
+}
+@media screen and (max-width: 430px) {
+	body {
+		border-left: 0;
+		border-right: 0;
+		box-shadow: none;
+	}
 }
 
 table{
@@ -84,14 +81,14 @@ img{vertical-align:bottom;}
 .inbl{display:inline-block;}
 
 .tlist{
-	display:inline-block;
-	width:auto;
+	display:table;
+	width:100%;
 	color:black;
 }
 
 .tlist td{
 	white-space: nowrap;
-	padding:1px 5px 1px 5px;
+	padding:4px 6px;
 }
 
 .tlist a{
@@ -115,7 +112,7 @@ img{vertical-align:bottom;}
 
 
 .hdr{
-	padding: 6px 0px 3px 0px;
+	padding: 6px 8px 4px 44px;
 	text-align:center;
 	font-size:0;
 	color:#b14700;
@@ -123,10 +120,16 @@ img{vertical-align:bottom;}
 
 .hdr .stat{
 	display:inline-block;
-	max-width:66px;
-	width:25%;
+	width:32%;
+	max-width:112px;
 	white-space:nowrap;
 	font-size:small;
+	font-weight:bold;
+	font-variant-numeric: tabular-nums;
+}
+.hdr .stat a{
+	color:#b14700;
+	text-decoration:none;
 }
 
 .ava30_1{background-image:url(/view/img/ava/x_1.png);}
@@ -773,8 +776,8 @@ img{vertical-align:bottom;}
 }
 .dbmenu{
 	border: none;
-	margin-left: 6% !important;
-	margin-right: 6% !important;
+	margin-left: 6px !important;
+	margin-right: 6px !important;
 }
 
 .tbmenu .no_club_left{
@@ -837,9 +840,9 @@ img{vertical-align:bottom;}
 .mlr5{margin-left:5px;margin-right:5px;}
 .mlr8{margin-left:8px;margin-right:8px;}
 .mlra{margin-left:auto;margin-right:auto;}
-.mrg_ttl{margin-left:4px;margin-right:4px;}
+.mrg_ttl{margin-left:6px;margin-right:6px;}
 .mrg_msg1{margin-left:6px;margin-right:6px;}
-.mrg_msg2{margin-left:12px;margin-right:12px;}
+.mrg_msg2{margin-left:6px;margin-right:6px;}
 .mmt{margin:-14px -14px 6px;}
 
 .p3{padding:3px;}
@@ -925,7 +928,7 @@ td.best_clubs {white-space: nowrap; max-width: 165px; overflow: hidden; }
 	.apanel{margin-left:6px;margin-right:6px;}
 	.mrg_ttl{margin-left:6px;margin-right:6px;}
 	.mrg_msg1{margin-left:6px;margin-right:6px;}
-	.mrg_msg2{margin-left:12px;margin-right:12px;}
+	.mrg_msg2{margin-left:6px;margin-right:6px;}
 	.sbtn{margin-left:34px;margin-right:34px;}
 	.hdr{background-position:10px 50%;}
 	.wbmenu{max-width:88px;}
@@ -1015,8 +1018,8 @@ a.ilblock{display: inline-block}
 div.ilblock{display: inline-block}
 span.ilblock{display: inline-block}
 
-table.home_profile{display: inline-block; border: 0;border-spacing: 0;padding: 0;margin: 0;text-align: center; width: auto;}
-table.home_profile td{padding: 2px}
+table.home_profile{display: table; border: 0; border-spacing: 0; padding: 0; margin: 0 auto; text-align: center; width: auto;}
+table.home_profile td{padding: 3px; text-align: center; vertical-align: middle;}
 
 input[type=submit]{line-height: 22px; height:30px;padding:0 15px;margin:5px 0 0 0;background-color:#7ea906; background-image:url(/view/img/bg-bbtn.png?v=2);background-repeat:repeat-x;background-position:0 -64px;border:1px #7ea415 solid;-moz-border-radius:4px;-webkit-border-radius:4px;border-radius:4px;overflow:hidden;font:18px/28px Arial, Helvetica, sans-serif;color:#fff;text-shadow:#759d06 -1px -1px 0;text-align:center;cursor:pointer;}
 input.send_message[type=text]{margin: 5px 0 5px 0; width: 99%; font-size: small;}
@@ -1042,8 +1045,8 @@ span.light_blue{color: #9D4F10;}
 span.light_blue_b{color: #19a2a2; font-weight: bold;}
 div.succes{color: #017801;}
 
-span.nowrap{white-space: nowrap; display: flex;}
-span.nowrap.center{justify-content: center;}
+span.nowrap{white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 2px;}
+span.nowrap.center{display: flex; justify-content: center; width: 100%;}
 span.wrap{white-space: normal;}
 span.breakword{word-wrap: break-word;}
 
@@ -1079,8 +1082,8 @@ div.hrg {height: 2px; background-color: #7EA906; width: 100%; padding: 0;margin:
 span.save_link{font:small Arial, Helvetica, sans-serif;}
 a.save_link{color: #017801;text-decoration: underline;font-weight: bold; font:small Arial, Helvetica, sans-serif;}
 a.font_16{font-size: 16px;}
-table.pet_profile{display: inline-block; border: 0;border-spacing: 0;padding: 0;margin: 0;text-align: center; width: auto}
-table.pet_profile td{padding: 2px;}
+table.pet_profile{display: table; border: 0; border-spacing: 0; padding: 0; margin: 0 auto; text-align: center; width: auto;}
+table.pet_profile td{padding: 3px; text-align: center; vertical-align: middle;}
 .pet_profile_stat{font-size: 14px}
 .pet_profile_stat .price_img{
 	top: 0;
@@ -1178,7 +1181,8 @@ span.green_color{color: #017801;}
 .club_budget_filter{color: #78593A !important;font-size: 16px;}
 .club_budget_filter_active{color: #017801 !important; font-size: 16px;}
 
-table{width: auto}
+/* Removed legacy table{width:auto} override that shrunk full-width tables */
+table.smiles{width: 100%;}
 table.smiles td{width: 25%;text-align: center; padding: 3px;}
 .table_p5 td{padding: 5px;}
 textarea.thread_text{width: 99%; margin-top: 2px; font-size: small;}
@@ -1237,7 +1241,7 @@ a.logout_game{display: inline-block;padding: 0;margin-bottom:5px;color: #c7c6cd;
 .ddos_table td{padding-bottom: 5px; padding-right: 5px}
 .moder_beauty_table table td{border-bottom: 1px dashed silver;}
 
-table.players {display: inline-block;text-align: center;padding-top: 2px;font-size: 14px;}
+table.players {display: table; width: 100%; text-align: center; padding-top: 2px; font-size: 14px;}
 table.players a{color: #d57120;text-decoration: underline;}
 table.players a.my{color: #017801;text-decoration: underline;font-weight: bold;}
 .table_plus_cntr{margin-left: 4px; margin-right: 4px;}
@@ -1484,9 +1488,10 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
 
 :root {
 	--star: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI0ZERDcwMCIgZmlsbC1vcGFjaXR5PSIwLjUiPjxwYXRoIGQ9Ik0xMiAxNy4yN0wxOC4xOCAyMWwtMS42NC03LjAzTDIyIDkuMjRsLTcuMTktLjYxTDEyIDIgOS4xOSA4LjYzIDIgOS4yNGw1LjQ2IDQuNzNMMi44MiAyMXoiLz48L3N2Zz4=');
+	--noise: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.8" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="0.04"/></svg>');
 }
 .m-gift{
-	background-image: url('/view/noise.png'), var(--star), var(--star), var(--star), var(--star), 
+	background-image: var(--noise), var(--star), var(--star), var(--star), var(--star), 
 		                var(--star), var(--star), var(--star), var(--star), 
 		                var(--star), var(--star), var(--star), var(--star), 
 		                var(--star), var(--star), var(--star), var(--star);
@@ -1536,4 +1541,960 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
 	background-color: #00000056;
 	color: white;
 	margin-bottom: 10px;
+}
+
+/* Snowballs PvP (Charm) styles */
+.charm_battle_item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.charm_battle_item .c_ava {
+  flex-shrink: 0;
+  width: 72px;
+  text-align: center;
+}
+.charm_battle_item .c_ava img {
+  max-width: 72px;
+  height: auto;
+}
+.charm_battle_item .c_content {
+  flex-grow: 1;
+}
+.omin_charm_btns {
+  display: flex;
+  gap: 8px;
+}
+.charm_btn_cont {
+  flex: 1;
+}
+.charm_btn_cont .bbtn,
+.charm_btn_cont .bbtn_red {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.rate.charm {
+  background: #39a6e0;
+}
+.rate.charm_orange {
+  background: #f77a1e;
+}
+.charm_list {
+  width: 100%;
+  border-collapse: collapse;
+}
+.charm_list td {
+  padding: 4px 6px;
+}
+.charm_log {
+  max-height: 120px;
+  overflow-y: auto;
+  text-align: left;
+  line-height: 1.4;
+}
+.charm_log .log_item {
+  padding: 2px 0;
+  font-size: 13px;
+}
+.win {
+  display: inline-block;
+  font-size: 18px;
+  font-weight: bold;
+  color: #2b7a0b;
+}
+.w40 {
+  display: inline-block;
+  min-width: 40px;
+  text-align: right;
+}
+.w160px {
+  width: 160px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* NATIVE GAME EXTENSIONS (FORUM QUOTES, INLINE ACTIONS, SMILES) */
+.forum_quote {
+  background-color: #f3d79e;
+  border-left: 2px solid #b14700;
+  padding: 4px 6px;
+  margin: 4px 0;
+  font-size: 13px;
+  color: #4a2304;
+  text-align: left;
+}
+.forum_quote .quote_author {
+  font-weight: bold;
+  color: #783300;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.forum_inline_btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.smile_tray {
+  padding: 5px 2px 2px;
+  text-align: center;
+  line-height: 24px;
+}
+.smile_tray a {
+  display: inline-block;
+  padding: 1px 3px;
+  text-decoration: none;
+}
+
+/* UNIFIED NATIVE MPETS POLISH (NO MODERN DRIFT) */
+.msg .wr_c4 {
+  line-height: 1.38;
+}
+.bbtn:active,
+.bbtn_red:active,
+.bbtn_sm:active,
+.mbtn a:active,
+.abtn:active {
+  opacity: 0.88;
+  top: 1px;
+}
+.tlist {
+  font-variant-numeric: tabular-nums;
+}
+.tlist tr:not(.tlheader) td {
+  padding: 4px 5px;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.12);
+}
+.tlist tr:not(.tlheader):nth-child(even) {
+  background-color: rgba(177, 71, 0, 0.045);
+}
+.tlist tr.me_row,
+.tlist tr.me_row:nth-child(even) {
+  background-color: rgba(107, 165, 22, 0.16);
+}
+.pet_profile_stat .stat_item {
+  padding: 3px 2px;
+  border-bottom: 1px dotted rgba(177, 71, 0, 0.16);
+}
+.pet_profile_stat .stat_item:last-child {
+  border-bottom: 0;
+}
+.tab_bar {
+  text-align: center;
+  line-height: 1.9;
+  font-size: 13px;
+}
+.tab_bar a {
+  display: inline-block;
+  padding: 1px 6px;
+}
+.tab_bar .tab_sep {
+  color: #c99a56;
+  padding: 0 1px;
+}
+.pgn {
+  padding: 6px 0 3px;
+  line-height: 24px;
+}
+.pgn a.page_link,
+.pgn a.page_link_current {
+  display: inline-block;
+  padding: 2px 7px;
+  margin: 0 2px;
+}
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input[type="email"],
+textarea,
+select {
+  background-color: #fffdf5;
+  border: 1px solid #c99852;
+  padding: 4px 6px;
+  color: #4a2304;
+}
+input[type="text"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="email"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: #7ea906;
+}
+.treasury_bar {
+  background-color: #f6dca1;
+  border: 1px solid #e0b76d;
+  padding: 5px 8px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: #5c2a00;
+}
+
+/* =========================================================
+   UNIFIED FLEXBOX LAYOUT SYSTEM (FULL-WIDTH, CENTERED, ZERO VOID)
+   Preserves 100% native mpets.mobi sprites & warm palette
+   ========================================================= */
+.top_bar_flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px 3px 8px;
+}
+.top_bar_flex .ava_stat_flex {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.top_bar_flex .hdr_flex {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+  color: #b14700;
+}
+.top_bar_flex .hdr_flex .stat_flex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.top_bar_flex .hdr_flex .stat_flex a {
+  display: inline-flex;
+  align-items: center;
+  color: #b14700;
+  text-decoration: none;
+}
+.top_bar_flex .mail_flex {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+
+.level_bar_flex {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  font-size: small;
+  font-weight: bold;
+  color: #b14700;
+}
+.level_bar_flex .lvl_num {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.level_bar_flex .lvl_prg {
+  flex: 1;
+  min-width: 0;
+}
+.level_bar_flex .lvl_pct {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav_bar_flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  height: 24px;
+  padding: 0 6px;
+}
+.nav_bar_flex a {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: bold;
+  color: #b14700;
+  text-decoration: none;
+}
+.nav_bar_flex .nav_sep {
+  width: 1px;
+  height: 12px;
+  background-color: rgba(177, 71, 0, 0.25);
+  flex-shrink: 0;
+}
+
+/* Bottom 3-icon menu & Home 3-action panel: evenly distributed full-width */
+.bmenu_flex {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  width: 100%;
+  padding: 2px 0;
+}
+.bmenu_flex .wbmenu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 120px;
+  width: auto;
+}
+.bmenu_flex .wbmenu a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-decoration: none !important;
+}
+.bmenu_flex .plus {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.bmenu_flex .ttl-m {
+  width: 88px;
+  max-width: 96%;
+}
+
+/* Full-width Flexbox item cards across Gear, Chest, House List, Shop, Builds, Artifacts, Train, etc. */
+.msg div.item,
+.msg .wr_c4.item,
+.msg .wr_c4 div.shop_item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
+}
+.msg div.item > img,
+.msg div.item > a:first-child,
+.msg div.item > span:first-child,
+.msg div.item > .fl,
+.msg .wr_c4.item > img,
+.msg .wr_c4 div.shop_item > img,
+.msg .wr_c4 div.shop_item > a:first-child,
+.msg .wr_c4 div.shop_item > span:first-child {
+  float: none !important;
+  flex-shrink: 0;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.msg .wr_c4 div.text_item,
+.msg .wr_c4 div.text_item_slot,
+.msg .wr_c4 div.text_home_slot,
+.msg .wr_c4 div.build_item,
+.msg .wr_c4 div.text {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.msg .wr_c4 div.text_item span.span1,
+.msg .wr_c4 div.text_item_slot span.span1,
+.msg .wr_c4 div.text_home_slot span.span1,
+.msg .wr_c4 div.build_item span.span1 {
+  min-height: 0;
+  margin-top: 0;
+  line-height: 1.25;
+}
+.msg .wr_c4 div.text_item span.span2,
+.msg .wr_c4 div.text_item_slot span.span2,
+.msg .wr_c4 div.text_home_slot span.span2,
+.msg .wr_c4 div.build_item span.span2 {
+  min-height: 0;
+  line-height: 1.35;
+}
+
+/* Centered medal/cup flex rows in Profile */
+.omin_medals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Flexbox alignment inside native buttons, menu buttons, tabs, pagination & headers */
+.bbtn .bc,
+.bbtn_red .bc,
+.bbtn_disabled .bc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.mbtn .mb_ttl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 29px;
+  padding: 0 10px 0 33px;
+  line-height: 29px;
+}
+.mbtn .mb_ttl img.price_img {
+  top: 0;
+  margin-right: 1px;
+}
+.mbtn .mb_ttl.no_icon {
+  padding: 0 10px 0 8px;
+  gap: 6px;
+}
+.mbtn .mb_ttl img.fr {
+  float: none;
+  margin-left: auto;
+  order: 99;
+}
+.post_msg .post_title,
+.thread_title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.post_msg .post_title .post_date,
+.thread_title .post_date {
+  float: none;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.tab_bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.tab_bar a {
+  padding: 2px 6px;
+}
+.pgn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Garden & Jewels full-width centered shelves */
+.table_plus_cntr {
+  width: 100%;
+  margin: 0;
+}
+.table_plus_cntr_div_cont {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.res_jew {
+  width: auto;
+  margin: 0 auto;
+}
+.price_img_cont {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+}
+.price_img_cont > div {
+  width: 100%;
+  text-align: center;
+}
+
+/* Travel, Paylist, Settings, Races & Forms: full-width centered (scoped to div.travel so a.mb_ttl.travel stays left-aligned!) */
+div.travel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+}
+.travel_btn {
+  width: 100%;
+  max-width: 220px;
+}
+
+/* Home Menu right-side live status tags (eliminates 65% blank right-side void) */
+.mbtn .mb_ttl .mbtn_meta {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: normal;
+  color: #8c5a2b;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mbtn .mb_ttl .mbtn_meta.ready {
+  color: #017801;
+  font-weight: bold;
+}
+.mbtn .mb_ttl .mbtn_meta img {
+  margin: 0;
+  top: 0;
+}
+
+/* Centered Sleep Plate on Home */
+.tplate {
+  border-radius: 8px;
+  background-color: rgba(255, 249, 229, 0.55);
+}
+.tplate .wr_c4.sleep_box_flex {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 12px 14px;
+  text-align: left;
+}
+.tplate .wr_c4.sleep_box_flex .sleep_ava {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tplate .wr_c4.sleep_box_flex .sleep_ava .sleep {
+  margin: -14px 0 -6px 0;
+  width: 48px;
+  background-position: center 0;
+}
+.tplate .wr_c4.sleep_box_flex .sleep_info {
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+/* Compact, balanced Race Results Table */
+table.race_results_table {
+  width: 100%;
+  max-width: 310px;
+  margin: 4px auto 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+table.race_results_table td {
+  padding: 4px 4px;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.12);
+  vertical-align: middle;
+}
+table.race_results_table tr:last-child td {
+  border-bottom: 0;
+}
+table.race_results_table tr.me_row {
+  background-color: rgba(107, 165, 22, 0.16);
+}
+table.race_results_table td.rr_ava {
+  width: 24px;
+  text-align: center;
+}
+table.race_results_table td.rr_name {
+  text-align: left;
+  padding-left: 6px;
+}
+table.race_results_table td.rr_time {
+  width: 44px;
+  text-align: right;
+  font-weight: bold;
+}
+table.race_results_table td.rr_award {
+  width: 24px;
+  text-align: center;
+}
+.race_reward_row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 15px;
+  color: #098300;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.pay_text.ln.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-left: 0 !important;
+}
+.taction {
+  width: 100%;
+  margin: 14px 0 0 0;
+}
+.taction td {
+  width: 33.33%;
+  text-align: center;
+  vertical-align: top;
+}
+.setgame_table {
+  width: 100%;
+  margin: 0;
+}
+.setgame_table td:last-child {
+  text-align: right;
+  width: 60px;
+}
+.setgame_table .sw_btn {
+  margin-left: 0;
+}
+.login_input {
+  width: 100%;
+  max-width: 260px;
+}
+a.btn_set {
+  width: 100%;
+  max-width: 260px;
+}
+a.btn_set .bc {
+  justify-content: center;
+}
+.footer_links_flex {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.train_card_wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.train_card_wrap .train_btn_row {
+  display: flex;
+  justify-content: center;
+}
+.train_card_wrap .bbtn {
+  width: 100%;
+  max-width: 260px;
+}
+
+/* === UNIFIED DESIGN SYSTEM: MISSING SEMANTIC CLASSES + COMPACT 3-ZONE CARDS === */
+.orange_dark { color: #9d4f10; }
+.orange_dark2 { color: #b14700; }
+.td_un a { text-decoration: underline; }
+.text_vmenu { color: #8c5a2b; font-size: 13px; margin-left: 4px; }
+.task_img { width: 48px; height: 48px; object-fit: contain; display: block; }
+.ava_prof { max-width: 110px; height: auto; }
+.pet_icon { width: 16px; height: 16px; vertical-align: middle; margin-right: 3px; }
+.online_pet { font-weight: bold; }
+.link_gray { color: #777777; text-decoration: underline; }
+.buy_link_level { display: block; color: #7c4a16; font-size: 13px; line-height: 1.35; }
+.blocks { display: block; }
+.pad_8b { padding-bottom: 4px; }
+
+/* Prevent <br> inside legacy flex-column text blocks from creating giant empty gaps */
+.msg .wr_c4 div.text_item > br,
+.msg .wr_c4 div.text_item_slot > br,
+.msg .wr_c4 div.text_home_slot > br,
+.msg .wr_c4 div.build_item > br,
+.msg .wr_c4 div.text > br {
+  display: none;
+}
+
+/* Native submit wrapper for 3-slice .bbtn sprite (never overrides .bc background!) */
+button.bbtn_submit {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+button.bbtn_submit .bbtn {
+  display: inline-block;
+  min-width: 140px;
+}
+button.bbtn_submit:active .bbtn {
+  filter: brightness(0.95);
+  transform: translateY(1px);
+}
+
+/* Universal Compact 3-Zone Card Row (Icon Left | Info Center | Action Right — 0% side void!) */
+.ui_row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  padding: 2px 4px;
+}
+.ui_row_ico {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui_row_ico img {
+  max-width: 48px;
+  max-height: 48px;
+  display: block;
+}
+.ui_row_body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ui_row_title {
+  font-size: 14px;
+  font-weight: bold;
+  color: #b14700;
+  line-height: 1.25;
+  word-wrap: break-word;
+}
+.ui_row_title a {
+  color: #b14700;
+  text-decoration: none;
+}
+.ui_row_title a:hover {
+  text-decoration: underline;
+}
+.ui_row_sub {
+  font-size: 12px;
+  color: #7c4a16;
+  line-height: 1.3;
+}
+.ui_row_act {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  text-align: right;
+}
+.ui_row_act .bbtn,
+.ui_row_act .bbtn_red,
+.ui_row_act .bbtn_disabled,
+.ui_row_act button.bbtn_submit .bbtn {
+  min-width: 0;
+  margin: 0;
+}
+.ui_row_act .bbtn .bc,
+.ui_row_act .bbtn_red .bc,
+.ui_row_act .bbtn_disabled .bc {
+  padding-left: 8px;
+  padding-right: 8px;
+  font-size: 13px;
+}
+.ui_row_link {
+  font-size: 12px;
+  color: #8c5a2b;
+  text-decoration: underline;
+}
+.ui_row_meta_line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+@media (max-width: 360px) {
+  .ui_row {
+    flex-wrap: wrap;
+  }
+  .ui_row_act {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 4px;
+    border-top: 1px dashed rgba(177, 71, 0, 0.15);
+  }
+}
+
+/* Compact Stat Chips & Prize Grid (Marathon, Club, Profile headers) */
+.stat_chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.stat_chip {
+  flex: 1 1 90px;
+  background: rgba(249, 223, 165, 0.45);
+  border: 1px solid rgba(233, 157, 83, 0.65);
+  border-radius: 7px;
+  padding: 4px 6px;
+  text-align: center;
+  line-height: 1.25;
+}
+.stat_chip_lbl {
+  display: block;
+  font-size: 11px;
+  color: #8c5a2b;
+}
+.stat_chip_val {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  color: #b14700;
+}
+.prize_grid {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.prize_card {
+  flex: 1 1 0;
+  min-width: 0;
+  background: rgba(249, 223, 165, 0.35);
+  border: 1px solid rgba(233, 157, 83, 0.55);
+  border-radius: 7px;
+  padding: 5px 4px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.tier_item {
+  padding: 6px 2px;
+}
+.tier_head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.tier_foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+/* Sets icon grid (6 clean icons, zero awkward <br> drift) */
+.set_icons_grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 2px 4px;
+}
+.set_icons_grid a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 6px;
+  background: rgba(249, 223, 165, 0.35);
+}
+.set_icons_grid img {
+  margin: 0;
+  width: 44px;
+  height: 44px;
+}
+
+/* 1-to-1 mpets.mobi Tasks & Medals yellow ribbon */
+.ttl.lyell .tc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  padding-top: 0;
+  line-height: 24px;
+}
+.ttl.lyell .tc img {
+  flex-shrink: 0;
+}
+.task_sub_reqs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 4px 0 6px;
+  font-size: 12px;
+}
+
+/* Garden & Jewels grown slots row */
+.shelf_slots {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  min-height: 24px;
+  margin: 2px 0;
+}
+.shelf_slots img {
+  display: block;
+}
+.ui_ico_dim {
+  opacity: 0.42;
+  filter: grayscale(40%);
+}
+.shelf_wait {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: #99836a;
+  text-decoration: none;
+}
+
+/* Info & Rules pages */
+.rules_b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: bold;
+  color: #b14700;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.rules_list {
+  margin: 5px 0 8px 0;
+  padding-left: 16px;
+  list-style: disc outside;
+}
+.rules_list > li {
+  margin-bottom: 4px;
+  line-height: 1.38;
+}
+.rules_small {
+  display: block;
+  font-size: 12px;
+  color: #7c4a16;
+  line-height: 1.4;
+}
+.train_glamour {
+  font-size: 14px;
+  color: #b14700;
 }
