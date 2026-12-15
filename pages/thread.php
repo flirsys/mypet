@@ -102,7 +102,7 @@
             <img src="/view/image/avatar_s<?=$petAva?>.png?v=2" class="pet_icon mb3" alt="">
             <a href="/profile?id=<?=$p['author_id']?>" class="orange_dark2"><?=htmlspecialchars($p['author_name'])?></a><?php if ($isOnline): ?><img class="price_img" src="/view/image/icons/online.png" alt=""><?php endif; ?>
             <?php if (empty($thread['is_closed']) && $canPost): ?>
-              <a class="c_blue3" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;reply_to=<?=$p['author_id']?>#thread_message">(»)</a>
+              <a class="c_blue3" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;reply_to=<?=$p['author_id']?>">(»)</a>
             <?php endif; ?>
             <span class="post_date nowrap"><?=$core->formatDate((int)$p['created_at'])?></span>
           </div>
@@ -110,7 +110,7 @@
             <span><?=$formattedContent?></span>
             <div class="small mt3 c_gray ovh">
               <?php if (empty($thread['is_closed']) && $canPost): ?>
-                <a class="c_gray" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;quote_post=<?=$p['id']?>#thread_message">цит.</a>
+                <a class="c_gray" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;quote_post=<?=$p['id']?>">цит.</a>
               <?php endif; ?>
               <?php if ($canEditThis): ?>
                 &nbsp;<a class="c_gray" href="/thread?id=<?=$thread['id']?>&amp;page=<?=$page_num?>&amp;edit_post=<?=$p['id']?>">ред.</a>

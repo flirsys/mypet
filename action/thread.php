@@ -64,13 +64,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       }
     } elseif ($act === 'react' && isset($_POST['post_id'])) {
       $forumModel->toggleReaction((int)$_POST['post_id'], $myId);
-      header('Location: /thread?id=' . $threadId . '&page=' . $page_num . '#post-' . (int)$_POST['post_id']);
+      header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
       exit;
     } elseif ($act === 'edit_post' && isset($_POST['post_id'], $_POST['edit_text'])) {
       $res = $forumModel->editPost((int)$_POST['post_id'], $myId, $_POST['edit_text'], $canModerate);
       if (is_string($res)) $error = $res;
       else {
-        header('Location: /thread?id=' . $threadId . '&page=' . $page_num . '#post-' . (int)$_POST['post_id']);
+        header('Location: /thread?id=' . $threadId . '&page=' . $page_num);
         exit;
       }
     } elseif ($act === 'delete_post' && isset($_POST['post_id'])) {
@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           if (is_array($res) && !empty($res['success'])) {
             $newTotal = $totalPosts + 1;
             $targetPage = (int)ceil($newTotal / $perPage);
-            header('Location: /thread?id=' . $threadId . '&page=' . $targetPage . '#bottom');
+            header('Location: /thread?id=' . $threadId . '&page=' . $targetPage);
             exit;
           } else {
             $error = is_string($res) ? $res : 'Ошибка отправки сообщения.';
