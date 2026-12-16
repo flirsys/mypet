@@ -212,7 +212,9 @@
               <?=$msgGift['text'] != '' ? '<div>' . $core->lowBB($msgGift['text']) . '</div>' : ''?>
             </div>
           <?php endif; ?>
-          <span <?=$_me ? 'class="c_blue4"' : ''?>><?=$core->BB($m['text'])?></span>
+          <?php if (trim((string)$m['text']) !== ''): ?>
+            <div class="<?=is_array($msgGift) ? 'mt5 ' : ''?><?=$_me ? 'c_blue4' : ''?>"><?=$core->BB($m['text'])?></div>
+          <?php endif; ?>
         </div>
       </div></div></div></div></div>
     </div>

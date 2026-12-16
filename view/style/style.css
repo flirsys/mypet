@@ -1292,22 +1292,33 @@ span.poster_date{color: #999999; font-size: 12px;}
 span.thread_name{color: #d57120;font-size: 14px;}
 
 .post_msg{
-	padding: 2px !important;
+	padding: 3px !important;
 	text-align: left;
 }
 .post_msg .post_title{
 	background-image: url("/view/img/bg-mbtn.png?v=2");
 	background-repeat: repeat-x;
-	background-position: 0px -4px;
-	height: 26px;
-	line-height: 26px;
-	border-radius: 10px 10px 0px 0px;
-	padding: 0px 10px 0px 6px;
+	background-position: 0px -3px;
+	height: 28px;
+	line-height: 28px;
+	border-radius: 9px 9px 0px 0px;
+	padding: 0px 10px;
+	border-bottom: 1px solid rgba(151, 189, 86, 0.45);
+}
+.post_msg .post_title > span:first-child{
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+.post_msg .post_title .pet_icon{
+	margin: 0 !important;
+	display: block;
 }
 .post_msg .post_content{
-	padding: 6px 6px 6px 8px;
-	color: black;
+	padding: 8px;
+	color: #3b1b00;
 	word-wrap: break-word;
+	line-height: 1.38;
 }
 .post_msg img{vertical-align: middle;}
 .post_msg .img_bb{vertical-align: bottom !important;}
@@ -1634,13 +1645,20 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
 
 
 .m-gift{
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 112px;
+	box-sizing: border-box;
 	background-image:
 		var(--star), var(--star), var(--star), var(--star),
 		var(--star), var(--star), var(--star), var(--star),
 		var(--star), var(--star), var(--star), var(--star),
 		var(--star), var(--star), var(--star), var(--star),
 		var(--noise),
-		radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.14) 100%);
+		radial-gradient(ellipse at 50% 35%, rgba(255, 255, 255, 0.18) 0%, rgba(0, 0, 0, 0.14) 100%);
 	background-repeat:
 		no-repeat, no-repeat, no-repeat, no-repeat,
 		no-repeat, no-repeat, no-repeat, no-repeat,
@@ -1649,55 +1667,66 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
 		repeat,
 		no-repeat;
 	background-position:
-		/* верхний левый ряд */
-		0 16px,                  0 0,                      16px 0,              32px 0,
-		/* верхний правый ряд */
-		calc(100% - 32px) 0,     calc(100% - 16px) 0,      calc(100%) 0,        calc(100%) 16px,
-		/* нижний левый ряд */
-		0 calc(100% - 16px),     0 100%,                   16px 100%,           32px 100%,
-		/* нижний правый ряд */
-		calc(100% - 32px) 100%,  calc(100% - 16px) 100%,   100% 100%,           100% calc(100% - 16px),
+		/* верхний левый угол (20px угол, 15px право, 11px край, 15px низ) */
+		left 6px top 6px,       left 28px top 8px,       left 45px top 10px,      left 8px top 28px,
+		/* верхний правый угол (зеркально) */
+		right 6px top 6px,      right 28px top 8px,      right 45px top 10px,     right 8px top 28px,
+		/* нижний левый угол (зеркально) */
+		left 6px bottom 6px,    left 28px bottom 8px,    left 45px bottom 10px,   left 8px bottom 28px,
+		/* нижний правый угол (зеркально) */
+		right 6px bottom 6px,   right 28px bottom 8px,   right 45px bottom 10px,  right 8px bottom 28px,
 		0 0,
 		0 0;
 	background-size:
 		/* верхний левый */
-		16px 16px, 20px 20px, 16px 16px, 12px 12px,
+		20px 20px, 15px 15px, 11px 11px, 15px 15px,
 		/* верхний правый */
-		12px 12px, 16px 16px, 20px 20px, 16px 16px,
+		20px 20px, 15px 15px, 11px 11px, 15px 15px,
 		/* нижний левый */
-		16px 16px, 20px 20px, 16px 16px, 12px 12px,
+		20px 20px, 15px 15px, 11px 11px, 15px 15px,
 		/* нижний правый */
-		12px 12px, 16px 16px, 20px 20px, 16px 16px,
+		20px 20px, 15px 15px, 11px 11px, 15px 15px,
 		140px 140px,
 		100% 100%;
 	position: relative;
-	padding: 8px 4px;
+	padding: 14px 18px;
 	border-radius: 8px;
 	border: 1px solid rgba(233, 158, 83, 0.72);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -10px 20px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(90, 35, 0, 0.18);
 }
-.m-gift>span{
-	display: block;
-	margin: 0 auto;
-	margin-top: 4px;
-	margin-bottom: 2px;
-	width: fit-content;
-	border-radius: 4px;
-	padding: 0 6px;
-	background-color: #ffffff93;
-	font: 13px Arial, Helvetica, sans-serif;
-	font-weight: bold;
+.m-gift > br{
+	display: none;
 }
-.m-gift>div{
-	width: 90%;
-	margin: 4px auto;
-	border-radius: 4px;
-	padding: 3px;
-	font: 15px Arial, Helvetica, sans-serif;
+.m-gift > img{
+	display: block;
+	width: 60px;
+	height: 60px;
+	object-fit: contain;
+	margin: 0;
+}
+.m-gift > span{
+	display: inline-block;
+	margin: 0;
+	width: fit-content;
+	border-radius: 10px;
+	padding: 3px 10px;
+	background-color: rgba(255, 255, 255, 0.78);
+	color: #3b1b00;
+	font: bold 13px/1.25 Arial, Helvetica, sans-serif;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+.m-gift > div{
+	width: calc(100% - 28px);
+	max-width: 100%;
+	box-sizing: border-box;
+	margin: 2px 0 14px 0;
+	border-radius: 7px;
+	padding: 6px 10px;
+	font: 14px/1.35 Arial, Helvetica, sans-serif;
 	font-weight: 400;
-	background-color: #00000056;
-	color: white;
-	margin-bottom: 10px;
+	background-color: rgba(0, 0, 0, 0.36);
+	color: #ffffff;
+	text-align: center;
 }
 
 /* Snowballs PvP (Charm) styles */
