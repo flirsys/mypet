@@ -25,6 +25,10 @@ $profFriendsCount = isset($friendsCount) ? (int)$friendsCount : 0;
 $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
 ?>
 
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderProfileBanBanner()?>
+<?php endif; ?>
+
 <!-- PET AVATAR & 6 GEAR SLOTS -->
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">

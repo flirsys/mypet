@@ -242,9 +242,6 @@ if (!isset($canInvite)) {
 </div>
 
 <!-- ACTIONS WITH PLAYER -->
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php else: ?>
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
@@ -282,7 +279,6 @@ if (!isset($canInvite)) {
     </form>
   </div></div></div></div></div>
 </div>
-<?php endif; ?>
 
 <!-- PLAYER SECTIONS WITH RIGHT-ALIGNED COUNTERS -->
 <div class="marea mt5">

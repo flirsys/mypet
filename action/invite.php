@@ -21,16 +21,6 @@ if ($myId <= 0 || $petId <= 0) {
   exit;
 }
 
-if ($core->isBanned()) {
-  if ($isProfileBack) {
-    $_SESSION['flash_err'] = $core->getBanMessage();
-  } else {
-    $_SESSION['online_msg'] = $core->getBanMessage();
-  }
-  header('Location: ' . $fallbackRedir);
-  exit;
-}
-
 if (!\core\Security::verifyCsrfToken()) {
   if ($isProfileBack) {
     $_SESSION['flash_err'] = 'Недействительный токен запроса.';

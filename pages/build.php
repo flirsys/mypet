@@ -7,10 +7,6 @@
 ?>
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Постройка клуба</div></div></div>
 
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php endif; ?>
-
 <?php if (!empty($okMsg)): ?>
   <div class="lplate succes mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">

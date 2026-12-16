@@ -243,18 +243,24 @@ class Core {
   }
 
   public function getBanMessage(?array $user = null): string {
-    return 'Вы заблокированы до ' . $this->getBanUntil($user) . '. Социальные функции временно недоступны.';
+    return 'Действие заблокировано для вас.';
+  }
+
+  public function renderProfileBanBanner(?array $user = null): string {
+    $until = Security::escape($this->getBanUntil($user));
+    return '<div class="lplate warning mt10"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_13">'
+      . '<div class="bold"><img class="price_img" src="/view/image/icons/error.png" alt="">Вы заблокированы</div>'
+      . '<div class="mt2">Окончание бана в: <b>' . $until . '</b></div>'
+      . '</div></div></div></div>';
   }
 
   public function renderBanNotice(?string $refreshUrl = null): string {
-    $msg = Security::escape($this->getBanMessage());
-    $html = '<div class="lplate warning mt10"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_13">'
-      . '<img class="price_img" src="/view/image/icons/error.png" alt="">'
-      . '<span>' . $msg . '</span>';
+    $html = '<div class="msg mrg_msg1 mt10 c_brown4"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13 c_gray">'
+      . 'Действие заблокировано для вас';
     if ($refreshUrl !== null && $refreshUrl !== '') {
-      $html .= '<div class="mt5"><a class="darkgreen_link font_13 bold" href="' . Security::escape($refreshUrl) . '">Обновить</a></div>';
+      $html .= '<div class="mt5"><a class="darkgreen_link font_13" href="' . Security::escape($refreshUrl) . '">Обновить</a></div>';
     }
-    $html .= '</div></div></div></div>';
+    $html .= '</div></div></div></div></div></div>';
     return $html;
   }
 

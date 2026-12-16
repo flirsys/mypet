@@ -6,10 +6,6 @@
 ?>
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Желающие вступить в клуб</div></div></div>
 
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php endif; ?>
-
 <?php if (!empty($errText)): ?>
   <div class="lplate warning mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
@@ -39,24 +35,22 @@
             </div>
             <div class="ui_row_sub">Уровень: <b><?=(int)$r['level']?></b></div>
           </div>
-          <?php if (!$core->isBanned()): ?>
-            <div class="ui_row_act" style="flex-direction: row; gap: 6px;">
-              <form method="POST" action="/reception?id=<?=(int)$club['id']?>" class="inline_form">
-                <?=\core\Security::csrfField()?>
-                <input type="hidden" name="accept_user" value="<?=(int)$r['user_id']?>">
-                <button type="submit" class="bbtn_submit compact">
-                  <span class="bbtn"><span class="br"><span class="bc">Принять</span></span></span>
-                </button>
-              </form>
-              <form method="POST" action="/reception?id=<?=(int)$club['id']?>" class="inline_form">
-                <?=\core\Security::csrfField()?>
-                <input type="hidden" name="reject_user" value="<?=(int)$r['user_id']?>">
-                <button type="submit" class="bbtn_submit compact">
-                  <span class="bbtn_red"><span class="br"><span class="bc">Отклонить</span></span></span>
-                </button>
-              </form>
-            </div>
-          <?php endif; ?>
+          <div class="ui_row_act" style="flex-direction: row; gap: 6px;">
+            <form method="POST" action="/reception?id=<?=(int)$club['id']?>" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="accept_user" value="<?=(int)$r['user_id']?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn"><span class="br"><span class="bc">Принять</span></span></span>
+              </button>
+            </form>
+            <form method="POST" action="/reception?id=<?=(int)$club['id']?>" class="inline_form">
+              <?=\core\Security::csrfField()?>
+              <input type="hidden" name="reject_user" value="<?=(int)$r['user_id']?>">
+              <button type="submit" class="bbtn_submit compact">
+                <span class="bbtn_red"><span class="br"><span class="bc">Отклонить</span></span></span>
+              </button>
+            </form>
+          </div>
         </div>
         <?php if ($idx < count($requests) - 1): ?><div class="hr4"></div><?php endif; ?>
       <?php endforeach; ?>

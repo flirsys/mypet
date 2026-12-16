@@ -5,10 +5,9 @@ $myId = (int)($core->user['id'] ?? 0);
 $isClubOnly = isset($_GET['club']) && $_GET['club'] === 'true';
 $clubBack = isset($_GET['club_back']) ? (int)$_GET['club_back'] : 0;
 
-$isBanned = $core->isBanned();
 $myClub = $clubModel->getUserClub($myId);
 $canInvite = false;
-if (!$isBanned && $myClub && (int)$myClub['user_role'] >= \core\Club::ROLE_CURATOR) {
+if ($myClub && (int)$myClub['user_role'] >= \core\Club::ROLE_CURATOR) {
   $canInvite = true;
   if (!$clubBack) {
     $clubBack = (int)$myClub['id'];

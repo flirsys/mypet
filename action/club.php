@@ -24,14 +24,8 @@ $perPage = 10;
 $clubNotice = $_SESSION['club_notice'] ?? null;
 unset($_SESSION['club_notice']);
 
-$isBanned = $core->isBanned();
 // Handle invite accept / decline ONLY via POST + CSRF
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['accept_invite']) || isset($_POST['decline_invite']))) {
-  if ($isBanned) {
-    $_SESSION['flash_err'] = $core->getBanMessage();
-    header('Location: /club' . ($club ? '?id=' . (int)$club['id'] : ''));
-    exit;
-  }
   if (!\core\Security::verifyCsrfToken()) {
     $_SESSION['club_notice'] = 'Недействительный токен запроса.';
     header('Location: /club' . ($club ? '?id=' . (int)$club['id'] : ''));

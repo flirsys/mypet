@@ -1,7 +1,4 @@
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=\core\Security::escape($page_title)?></div></div></div>
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php endif; ?>
 
 <?php if ($clubId > 0 && $clubSection === 0): ?>
   <!-- CLUB FORUM 3-SECTION ROOT (Общее / Клубное / Для директора) -->

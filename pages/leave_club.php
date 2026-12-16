@@ -1,8 +1,5 @@
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Покинуть клуб</div></div></div>
 
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php else: ?>
 <?php if (!empty($error)): ?>
   <div class="lplate warning mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
@@ -26,7 +23,6 @@
     </div>
   </div></div></div></div></div>
 </div>
-<?php endif; ?>
 
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
   <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=(int)$club['id']?>" class="mb_ttl back"><span>Назад в настройки</span></a></div></div></div>

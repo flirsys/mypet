@@ -17,12 +17,9 @@ if (!$club) {
   exit;
 }
 
-$isBanned = $core->isBanned();
 // Handle non-member applying to join the club via POST + CSRF BEFORE officer check
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply'])) {
-  if ($isBanned) {
-    $_SESSION['flash_err'] = $core->getBanMessage();
-  } elseif (!\core\Security::verifyCsrfToken()) {
+  if (!\core\Security::verifyCsrfToken()) {
     $_SESSION['club_notice'] = 'Недействительный токен запроса.';
   } elseif ((int)$core->user['level'] < $reqLevel) {
     $_SESSION['club_notice'] = 'Вступать в клубы можно с ' . $reqLevel . ' уровня.';
@@ -48,9 +45,7 @@ $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if ($isBanned) {
-    \core\Core::setFlash('reception', ['error' => $core->getBanMessage()]);
-  } elseif (!\core\Security::verifyCsrfToken()) {
+  if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('reception', ['error' => 'Недействительный токен запроса.']);
   } elseif (isset($_POST['accept_user'])) {
     $applicantId = (int)$_POST['accept_user'];

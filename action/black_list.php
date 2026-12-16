@@ -6,20 +6,8 @@ $flash = \core\Core::getFlash('black_list');
 $error = is_array($flash) ? ($flash['error'] ?? null) : null;
 $success = is_array($flash) ? ($flash['success'] ?? null) : null;
 
-$isBanned = $core->isBanned();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $backProfile = (($_POST['back'] ?? '') === 'profile');
-
-  if ($isBanned) {
-    if ($backProfile && !empty($_POST['add_id'] ?? $_POST['del_id'])) {
-      $_SESSION['flash_err'] = $core->getBanMessage();
-      header('Location: /view_profile?pet_id=' . (int)($_POST['add_id'] ?? $_POST['del_id']));
-      exit;
-    }
-    \core\Core::setFlash('black_list', ['error' => $core->getBanMessage()]);
-    header('Location: /black_list');
-    exit;
-  }
 
   if (!\core\Security::verifyCsrfToken()) {
     if ($backProfile && !empty($_POST['add_id'] ?? $_POST['del_id'])) {

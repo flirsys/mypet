@@ -42,15 +42,10 @@ $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
 $isBanned = $core->isBanned();
-$canClaimLead = !$isBanned && $clubModel->canClaimLeadership((int)$club['id'], $myId);
+$canClaimLead = $clubModel->canClaimLeadership((int)$club['id'], $myId);
 $settingsUrl = '/club_settings?id=' . (int)$club['id'] . ($tab !== 'main' ? '&tab=' . $tab : '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if ($isBanned) {
-    \core\Core::setFlash('club_settings', ['error' => $core->getBanMessage()]);
-    header('Location: ' . $settingsUrl);
-    exit;
-  }
   if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('club_settings', ['error' => 'Недействительный токен запроса.']);
     header('Location: ' . $settingsUrl);
@@ -58,6 +53,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
 
   $action = $_POST['action'] ?? '';
+  $isPublishingAction = ($action === 'rename' || isset($_POST['club_rename']) || $action === 'about' || isset($_POST['club_about']) || $action === 'hint' || isset($_POST['club_hint']));
+  if ($isBanned && $isPublishingAction) {
+    \core\Core::setFlash('club_settings', ['error' => $core->getBanMessage()]);
+    header('Location: ' . $settingsUrl);
+    exit;
+  }
 
   if (isset($_POST['buy_gerb'])) {
     if ((int)$member['role'] >= \core\Club::ROLE_DEPUTY) {

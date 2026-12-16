@@ -7,10 +7,6 @@
 ?>
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Друзья</div></div></div>
 
-<?php if ($core->isBanned()): ?>
-  <?=$core->renderBanNotice()?>
-<?php endif; ?>
-
 <?php if (!empty($errText)): ?>
   <div class="lplate warning mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
@@ -49,27 +45,24 @@
               <div class="ui_row_sub">Уровень <?=(int)$f['level']?></div>
             <?php endif; ?>
           </div>
-          <?php if (!$core->isBanned()): ?>
-            <div class="ui_row_act">
-              <div class="nowrap">
-                <a href="/send?id=<?=$fId?>" class="darkgreen_link font_12 mr5"><img src="/view/image/icons/post.png" class="price_img" alt="">Написать</a>
-                <form method="POST" action="/friend_list" class="inline_form">
-                  <?=\core\Security::csrfField()?>
-                  <input type="hidden" name="del_id" value="<?=$fId?>">
-                  <button type="submit" class="btn_link_submit tdn link_gray" title="Убрать из друзей">
-                    <img src="/view/image/icons/error.png" class="price_img" alt="Убрать">
-                  </button>
-                </form>
-              </div>
+          <div class="ui_row_act">
+            <div class="nowrap">
+              <a href="/send?id=<?=$fId?>" class="darkgreen_link font_12 mr5"><img src="/view/image/icons/post.png" class="price_img" alt="">Написать</a>
+              <form method="POST" action="/friend_list" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="del_id" value="<?=$fId?>">
+                <button type="submit" class="btn_link_submit tdn link_gray" title="Убрать из друзей">
+                  <img src="/view/image/icons/error.png" class="price_img" alt="Убрать">
+                </button>
+              </form>
             </div>
-          <?php endif; ?>
+          </div>
         </div>
       <?php endforeach; ?>
     <?php endif; ?>
   </div></div></div></div></div>
 </div>
 
-<?php if (!$core->isBanned()): ?>
 <div class="msg mrg_msg1 mt5 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <form action="/friend_list" method="POST">
@@ -84,7 +77,6 @@
     </form>
   </div></div></div></div></div>
 </div>
-<?php endif; ?>
 
 <div class="msg mrg_msg1 mt5 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">

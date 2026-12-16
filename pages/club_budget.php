@@ -31,26 +31,22 @@
           <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?>
         </span>
       </div>
-      <?php if ($core->isBanned()): ?>
-        <?=$core->renderBanNotice()?>
-      <?php else: ?>
-        <form class="pt5" action="/club_budget?id=<?=(int)$club['id']?>" method="POST">
-          <?=\core\Security::csrfField()?>
-          <div class="budget_input_row">
-            <img class="price_img" src="/view/image/icons/coin.png" alt="">
-            <input type="number" min="0" class="login_input" name="coin" placeholder="Монеты (у вас: <?=$core->formatNumber((int)$core->user['coin'])?>)">
-          </div>
-          <div class="budget_input_row">
-            <img class="price_img" src="/view/image/icons/heart.png" alt="">
-            <input type="number" min="0" class="login_input" name="heart" placeholder="Сердечки (у вас: <?=$core->formatNumber((int)$core->user['heart'])?>)">
-          </div>
-          <div class="mt10 cntr">
-            <button type="submit" class="bbtn_submit compact">
-              <span class="bbtn"><span class="br"><span class="bc plr5">Пополнить казну</span></span></span>
-            </button>
-          </div>
-        </form>
-      <?php endif; ?>
+      <form class="pt5" action="/club_budget?id=<?=(int)$club['id']?>" method="POST">
+        <?=\core\Security::csrfField()?>
+        <div class="budget_input_row">
+          <img class="price_img" src="/view/image/icons/coin.png" alt="">
+          <input type="number" min="0" class="login_input" name="coin" placeholder="Монеты (у вас: <?=$core->formatNumber((int)$core->user['coin'])?>)">
+        </div>
+        <div class="budget_input_row">
+          <img class="price_img" src="/view/image/icons/heart.png" alt="">
+          <input type="number" min="0" class="login_input" name="heart" placeholder="Сердечки (у вас: <?=$core->formatNumber((int)$core->user['heart'])?>)">
+        </div>
+        <div class="mt10 cntr">
+          <button type="submit" class="bbtn_submit compact">
+            <span class="bbtn"><span class="br"><span class="bc plr5">Пополнить казну</span></span></span>
+          </button>
+        </div>
+      </form>
     </div>
   </div></div></div></div></div>
 </div>

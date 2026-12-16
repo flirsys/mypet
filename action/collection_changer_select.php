@@ -1,11 +1,6 @@
 <?php
 $collModel = new \core\Collection();
 $myId = (int)($core->user['id'] ?? 0);
-if ($core->isBanned()) {
-  $_SESSION['ex_error'] = $core->getBanMessage();
-  header('Location: /collection_changer');
-  exit;
-}
 
 $type = (isset($_GET['type']) && (int)$_GET['type'] === 1) ? 1 : 0; // 0 = want, 1 = give
 $page_title = $type === 0 ? 'Хочу получить' : 'Отдам взамен';

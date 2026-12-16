@@ -19,10 +19,10 @@
         <div class="wr_c3">
           <div class="wr_c4 left p10">
             <?php if ($core->isBanned()): ?>
-              <div class="center mb5 c_red">
-                <span class="orange_dark2 font_13"><?=\core\Security::escape($core->getBanMessage())?></span>
+              <div class="center mb5">
+                <span class="c_gray font_13">Действие заблокировано для вас</span>
                 <div class="hr mar4tb"></div>
-                <a class="font_15 darkgreen_link" href="<?=$chatBaseUrl?>">Обновить</a>
+                <a class="font_14 darkgreen_link" href="<?=$chatBaseUrl?>">Обновить</a>
               </div>
             <?php elseif ($canPost): ?>
               <form class="mb5" action="<?=$chatBaseUrl?><?=$to_user ? ($isClubChat ? '&amp;to=' : '?to=') . (int)$to_user['id'] : ''?>" method="POST">

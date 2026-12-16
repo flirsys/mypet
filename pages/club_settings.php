@@ -7,18 +7,14 @@
   $clubId = (int)$club['id'];
   $myRole = (int)$member['role'];
   $isBannedCs = $core->isBanned();
-  $confirmGerbId = (!$isBannedCs && $tab === 'gerb' && isset($_GET['confirm_gerb'])) ? max(1, min(10, (int)$_GET['confirm_gerb'])) : 0;
-  $canLeaveClub = !$isBannedCs && !($myRole === \core\Club::ROLE_DIRECTOR && (int)($club['members_count'] ?? 1) > 1);
+  $confirmGerbId = ($tab === 'gerb' && isset($_GET['confirm_gerb'])) ? max(1, min(10, (int)$_GET['confirm_gerb'])) : 0;
+  $canLeaveClub = !($myRole === \core\Club::ROLE_DIRECTOR && (int)($club['members_count'] ?? 1) > 1);
 ?>
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr"><div class="tc"><?=$myRole >= \core\Club::ROLE_CURATOR ? 'Управление клубом' : 'Настройки клуба'?>: <?=\core\Security::escape($club['name'])?></div></div>
 </div>
 
-<?php if ($isBannedCs): ?>
-  <?=$core->renderBanNotice()?>
-<?php endif; ?>
-
-<?php if (!$isBannedCs && $myRole >= \core\Club::ROLE_CURATOR): ?>
+<?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
   <div class="msg mrg_msg1 mt10 mb5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr">
       <div class="tab_bar compact_tabs">
@@ -55,7 +51,7 @@
 <?php endif; ?>
 
 <!-- TAB CONTENT: MAIN -->
-<?php if ($tab === 'main' || $isBannedCs): ?>
+<?php if ($tab === 'main'): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
       <div class="cntr mb10">
@@ -97,7 +93,7 @@
 
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_budget_history?id=<?=$clubId?>" class="mb_ttl budget"><span>Казна и вклады</span></a></div></div></div>
-    <?php if (!$isBannedCs && $myRole >= \core\Club::ROLE_CURATOR): ?>
+    <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
       <div class="mbtn"><div class="mb_r"><div class="mb_c">
         <a href="/reception?id=<?=$clubId?>" class="mb_ttl reception">
           <span>Набор в клуб</span>
@@ -109,11 +105,11 @@
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=members" class="mb_ttl edit"><span>Управление участниками</span></a></div></div></div>
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=hint" class="mb_ttl hint"><span>Объявление клуба</span></a></div></div></div>
     <?php endif; ?>
-    <?php if (!$isBannedCs && $myRole >= \core\Club::ROLE_DEPUTY): ?>
+    <?php if ($myRole >= \core\Club::ROLE_DEPUTY): ?>
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=about" class="mb_ttl edit"><span>Описание и девиз клуба</span></a></div></div></div>
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="mb_ttl best"><span>Герб клуба</span></a></div></div></div>
     <?php endif; ?>
-    <?php if (!$isBannedCs && $myRole >= \core\Club::ROLE_DIRECTOR): ?>
+    <?php if ($myRole >= \core\Club::ROLE_DIRECTOR): ?>
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=rename" class="mb_ttl settings"><span>Переименовать клуб</span></a></div></div></div>
     <?php endif; ?>
     <?php if (!empty($canClaimLead)): ?>
@@ -178,6 +174,9 @@
 
 <!-- TAB CONTENT: ABOUT -->
 <?php elseif ($tab === 'about'): ?>
+  <?php if ($isBannedCs): ?>
+    <?=$core->renderBanNotice()?>
+  <?php else: ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
       <form action="/club_settings?id=<?=$clubId?>&amp;tab=about" method="POST">
@@ -194,6 +193,7 @@
       </form>
     </div></div></div></div></div>
   </div>
+  <?php endif; ?>
 
 <!-- TAB CONTENT: GERB -->
 <?php elseif ($tab === 'gerb'): ?>
@@ -243,6 +243,9 @@
 
 <!-- TAB CONTENT: HINT -->
 <?php elseif ($tab === 'hint'): ?>
+  <?php if ($isBannedCs): ?>
+    <?=$core->renderBanNotice()?>
+  <?php else: ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
       <form action="/club_settings?id=<?=$clubId?>&amp;tab=hint" method="POST">
@@ -258,9 +261,13 @@
       </form>
     </div></div></div></div></div>
   </div>
+  <?php endif; ?>
 
 <!-- TAB CONTENT: RENAME -->
 <?php elseif ($tab === 'rename'): ?>
+  <?php if ($isBannedCs): ?>
+    <?=$core->renderBanNotice()?>
+  <?php else: ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
       <form action="/club_settings?id=<?=$clubId?>&amp;tab=rename" method="POST">
@@ -277,6 +284,7 @@
       </form>
     </div></div></div></div></div>
   </div>
+  <?php endif; ?>
 <?php endif; ?>
 
 <!-- COMMON BACK BUTTON -->

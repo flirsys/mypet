@@ -7,10 +7,6 @@
 ?>
 <?php if (!empty($club)): ?>
 
-  <?php if ($core->isBanned()): ?>
-    <?=$core->renderBanNotice()?>
-  <?php endif; ?>
-
   <?php if (!empty($clubFlashErr)): ?>
     <div class="lplate warning mt10">
       <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
@@ -179,7 +175,7 @@
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="club_desc bold mb3 cntr">Состав клуба (<?=(int)$totalMembers?> из <?=(int)$maxMembers?>)</div>
       <div class="club_members_list">
-        <?php $showActionCol = !$core->isBanned() && $isMember && $myRole >= \core\Club::ROLE_CURATOR; ?>
+        <?php $showActionCol = $isMember && $myRole >= \core\Club::ROLE_CURATOR; ?>
         <?php foreach ($members as $m): ?>
           <?php
             $mUid = (int)$m['user_id'];
@@ -223,7 +219,7 @@
     </div></div></div></div></div>
   </div>
 
-  <?php if (!$core->isBanned() && !$isMember && !$userClub && $hasInviteHere && (int)$core->user['level'] >= $clubGateLvl): ?>
+  <?php if (!$isMember && !$userClub && $hasInviteHere && (int)$core->user['level'] >= $clubGateLvl): ?>
     <div class="confirm_actions mt10">
       <form method="POST" action="/club" class="inline_form">
         <?=\core\Security::csrfField()?>
@@ -240,7 +236,7 @@
         </button>
       </form>
     </div>
-  <?php elseif (!$core->isBanned() && !$isMember && !$userClub && (int)$core->user['level'] >= $clubGateLvl && $totalMembers < $maxMembers): ?>
+  <?php elseif (!$isMember && !$userClub && (int)$core->user['level'] >= $clubGateLvl && $totalMembers < $maxMembers): ?>
     <div class="cntr mt10">
       <form method="POST" action="/reception?id=<?=(int)$club['id']?>" class="inline_form">
         <?=\core\Security::csrfField()?>
@@ -261,10 +257,6 @@
     </div>
   </div>
 
-  <?php if ($core->isBanned()): ?>
-    <?=$core->renderBanNotice()?>
-  <?php endif; ?>
-
   <?php if (!empty($clubFlashErr)): ?>
     <div class="lplate warning mt10">
       <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4"><?=\core\Security::escape($clubFlashErr)?></div></div></div>
@@ -277,7 +269,7 @@
     </div>
   <?php endif; ?>
 
-  <?php if (!$core->isBanned() && !empty($pendingInvites)): ?>
+  <?php if (!empty($pendingInvites)): ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 p5">
         <div class="font_14 bold green_dark mb5 cntr">Вас пригласили в клуб!</div>
@@ -350,15 +342,13 @@
               </div>
               <div class="ui_row_sub">Уровень: <b><?=(int)$pc['level']?></b></div>
             </div>
-            <?php if (!$core->isBanned()): ?>
-              <div class="ui_row_act">
-                <form method="POST" action="/reception?id=<?=(int)$pc['id']?>" class="inline_form">
-                  <?=\core\Security::csrfField()?>
-                  <input type="hidden" name="apply" value="1">
-                  <button type="submit" class="btn_link_submit small c_green bold">Подать заявку</button>
-                </form>
-              </div>
-            <?php endif; ?>
+            <div class="ui_row_act">
+              <form method="POST" action="/reception?id=<?=(int)$pc['id']?>" class="inline_form">
+                <?=\core\Security::csrfField()?>
+                <input type="hidden" name="apply" value="1">
+                <button type="submit" class="btn_link_submit small c_green bold">Подать заявку</button>
+              </form>
+            </div>
           </div>
         <?php endforeach; ?>
       </div></div></div></div></div>
@@ -372,12 +362,10 @@
         Либо создайте свой собственный клуб и станьте его Директором!
       </span>
       <br>
-      <?php if (!$core->isBanned() && (int)$core->user['level'] >= 10): ?>
+      <?php if ((int)$core->user['level'] >= 10): ?>
         <a href="/add_club" class="bbtn_red mt7 mb5">
           <span class="br"><span class="bc">Создать клуб</span></span>
         </a>
-      <?php elseif ($core->isBanned()): ?>
-        <span class="warning ib pt5">Создание клуба недоступно во время блокировки.</span>
       <?php else: ?>
         <span class="warning ib pt5">
           Создание доступно с <img src="/view/image/icons/up.png" alt="">10 уровня.

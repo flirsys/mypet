@@ -15,11 +15,8 @@ $flash = \core\Core::getFlash('club_budget');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
-$isBanned = $core->isBanned();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if ($isBanned) {
-    \core\Core::setFlash('club_budget', ['error' => $core->getBanMessage()]);
-  } elseif (!\core\Security::verifyCsrfToken()) {
+  if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('club_budget', ['error' => 'Недействительный токен запроса.']);
   } else {
     $coin = max(0, (int)($_POST['coin'] ?? 0));
