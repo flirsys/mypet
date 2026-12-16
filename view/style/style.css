@@ -3223,20 +3223,28 @@ a.assign_role_btn {
   align-items: center;
   gap: 3px;
   padding: 2px 7px 2px 5px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #ffab2e 0%, #e16500 100%);
-  border: 1px solid #fff3cf;
-  box-shadow: 0 1px 3px rgba(108, 46, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  color: #ffffff !important;
-  font-size: 12px;
+  border-radius: 10px;
+  background-color: #fbe4b2;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffef7 0%, #f9dfa5 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-clip: padding-box;
+  border: 1px solid #df9b43;
+  box-shadow: 0 1px 2px rgba(128, 60, 4, 0.16);
+  color: #2b7a0b !important;
+  font-size: 12.5px;
   font-weight: bold;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   text-decoration: none !important;
 }
+.top_mail_badge:hover {
+  filter: brightness(1.03);
+}
 .top_mail_badge img {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
 }
 .form_field_group {
   display: flex;
