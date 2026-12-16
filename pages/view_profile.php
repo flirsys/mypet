@@ -120,9 +120,9 @@ if (!isset($canInvite)) {
           </div>
         </div>
         <div class="ui_row_act">
-          <span class="font_12 bold c_brown3"><?=(int)$houseLevel?> / 120</span>
+          <span class="stat_pair_item font_12 bold c_brown3"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$houseLevel?> / 120</span>
           <?php if ($houseExpBonus > 0): ?>
-            <span class="font_12 c_green bold">+<?=$houseExpBonus?>% опыта</span>
+            <span class="stat_pair_item font_12 c_green bold"><img class="price_img" src="/view/image/icons/expirience.png" alt="">+<?=$houseExpBonus?>%</span>
           <?php endif; ?>
         </div>
       </div>
@@ -141,7 +141,7 @@ if (!isset($canInvite)) {
         </span>
         <span class="prof_stat_val">
           <?=\core\Security::escape($user['name'])?>
-          <span class="lvl_badge"><?=(int)$user['level']?> ур.</span>
+          <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$user['level']?></span>
         </span>
       </div>
 
@@ -282,14 +282,14 @@ if (!isset($canInvite)) {
 <!-- PLAYER SECTIONS WITH RIGHT-ALIGNED COUNTERS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?id=<?=(int)$userId?>&amp;back=view_profile?pet_id=<?=(int)$userId?>" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta">Куплено: <?=(int)$foodPlayCount?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?id=<?=(int)$userId?>&amp;back=view_profile?pet_id=<?=(int)$userId?>" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/food_play.png" alt=""><?=(int)$foodPlayCount?></span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_train?pet_id=<?=(int)$userId?>" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=(int)$all_train?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_gifts?pet_id=<?=(int)$userId?>" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><?=(int)$all_gifts?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_assistants?pet_id=<?=(int)$userId?>" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta">Ур. <?=(int)$all_assi?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_jewels?pet_id=<?=(int)$userId?>" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta">Ур. <?=(int)$all_j?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_garden?pet_id=<?=(int)$userId?>" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta">Ур. <?=(int)$all_f?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_medals?pet_id=<?=(int)$userId?>" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><?=$all_medal?> / 9</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_cups?pet_id=<?=(int)$userId?>" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><?=(int)$all_cup?> / 33</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_collections?pet_id=<?=(int)$userId?>" class="mb_ttl collection"><span>Коллекции</span><span class="mbtn_meta">Арт. <?=(int)$all_collections?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_gifts?pet_id=<?=(int)$userId?>" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/gift.png" alt=""><?=(int)$all_gifts?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_assistants?pet_id=<?=(int)$userId?>" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_assi?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_jewels?pet_id=<?=(int)$userId?>" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_j?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_garden?pet_id=<?=(int)$userId?>" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_f?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_medals?pet_id=<?=(int)$userId?>" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/medal.png" alt=""><?=$all_medal?> / 9</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_cups?pet_id=<?=(int)$userId?>" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/achieve.png" alt=""><?=(int)$all_cup?> / 33</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_collections?pet_id=<?=(int)$userId?>" class="mb_ttl collection"><span>Коллекции</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/star3.png" alt=""><?=(int)$all_collections?></span></a></div></div></div>
   </div></div></div></div></div>
 </div>

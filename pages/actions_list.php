@@ -49,11 +49,11 @@
     <div class="stat_chips">
       <div class="stat_chip">
         <span class="stat_chip_lbl">Осталось</span>
-        <span class="stat_chip_val"><?=$timeFormatted?></span>
+        <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/calendar.png" alt=""><?=$timeFormatted?></span>
       </div>
       <div class="stat_chip">
         <span class="stat_chip_lbl">Ваши очки</span>
-        <span class="stat_chip_val"><?=$userScore?></span>
+        <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/star3.png" alt=""><?=$userScore?></span>
       </div>
       <div class="stat_chip">
         <span class="stat_chip_lbl">Место</span>
@@ -109,9 +109,9 @@
             <span class="c_brown4">
               <img class="price_img" src="/view/image/icons/coin.png" alt=""><b><?=(int)$tier['reward_coin']?></b>,
               <img class="price_img" src="/view/image/icons/heart.png" alt=""><b><?=$core->formatNumber($tierHearts)?></b>
-              <?php if (!empty($tier['has_jewel'])): ?> + <b>самоцвет</b><?php endif; ?>
-              <?php if (!empty($tier['has_part'])): ?> + <b>деталь</b><?php endif; ?>
-              <?php if (!empty($tier['has_chest'])): ?> + <b>вещь</b><?php endif; ?>
+              <?php if (!empty($tier['has_jewel'])): ?> <img class="price_img" src="/view/image/icons/jewels.png" alt="Самоцвет" title="Самоцвет"><?php endif; ?>
+              <?php if (!empty($tier['has_part'])): ?> <img class="price_img" src="/view/image/icons/collection.png" alt="Деталь" title="Деталь коллекции"><?php endif; ?>
+              <?php if (!empty($tier['has_chest'])): ?> <img class="price_img" src="/view/image/icons/chest.png" alt="Вещь" title="Случайная вещь"><?php endif; ?>
             </span>
             <?php if ($canClaim): ?>
               <form method="POST">

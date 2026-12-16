@@ -24,7 +24,7 @@
         <img class="fl" src="/view/image/item/vip2.png" height="48" width="48" alt="">
         <span class="txt">
           Бонусы
-          <span class="bl small c_brown4">Премиум: +80% опыта, +50% сердечек, -15% витаминки</span>
+          <span class="bl small c_brown4">Премиум: <img class="price_img" src="/view/image/icons/expirience.png" alt="">+80% <img class="price_img" src="/view/image/icons/heart.png" alt="">+50% <img class="price_img" src="/view/image/icons/coin.png" alt="">-15%</span>
         </span>
         <span class="bl clb"></span>
       </span>

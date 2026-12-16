@@ -103,7 +103,7 @@
     </div></div></div>
   <?php endif; ?>
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
-    <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><?=(int)$all_c?> / 6</span></a>
+    <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/slots.png" alt=""><?=(int)$all_c?> / 6</span></a>
   </div></div></div>
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
     <a href="/profile" class="mb_ttl back"><span>Назад</span></a>

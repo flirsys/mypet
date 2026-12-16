@@ -84,7 +84,7 @@
         <div class="ui_row_body">
           <div class="ui_row_title">
             <span><?=$sc['title']?></span>
-            <span class="lvl_badge">Ур. <?=(int)$d[0]?></span>
+            <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$d[0]?></span>
           </div>
           <div class="ui_row_sub"><?=$sc['desc']?></div>
         </div>

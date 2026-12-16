@@ -39,7 +39,7 @@
           <div class="ui_row_title">
             <span><?=\core\Security::escape($item['title'])?></span>
             <?php if ($a['level'] > 0): ?>
-              <span class="lvl_badge">Ур. <?=(int)$a['level']?></span>
+              <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$a['level']?></span>
             <?php else: ?>
               <span class="lvl_badge muted">Не нанят</span>
             <?php endif; ?>

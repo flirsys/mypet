@@ -61,8 +61,8 @@
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left">
     <ul class="ml15 ml2_price_img">
-      <li>Бонус домика: +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=(int)floor($rating) * 5?>% к опыту</li>
-      <li>Бонус предметов: +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=(int)$all_level * 10?> красоты</li>
+      <li>Бонус домика: <img src="/view/image/icons/expirience.png" class="price_img" alt=""><b>+<?=(int)floor($rating) * 5?>%</b></li>
+      <li>Бонус предметов: <img src="/view/image/icons/beauty.png" class="price_img" alt=""><b>+<?=(int)$all_level * 10?></b></li>
     </ul>
   </div></div></div></div></div>
 </div>

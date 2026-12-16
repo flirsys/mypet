@@ -69,7 +69,7 @@
           <div class="ui_row_title">
             <span><?=\core\Security::escape($j['name'])?></span>
             <?php if ($j['lvl'] > 0): ?>
-              <span class="lvl_badge">Ур. <?=(int)$j['lvl']?></span>
+              <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$j['lvl']?></span>
               <span class="orange_dark2 font_12 nowrap">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * (int)$j['lvl']?></span>
             <?php else: ?>
               <span class="lvl_badge muted">Не собран</span>

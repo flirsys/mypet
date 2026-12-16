@@ -111,7 +111,7 @@
 <?php if ($_my): ?>
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=(int)$all_chest?> / 20</span></a>
+      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/chest.png" alt=""><?=(int)$all_chest?> / 20</span></a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
       <a href="/sets" class="mb_ttl shop"><span>Магазин комплектов</span></a>

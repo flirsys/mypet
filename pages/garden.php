@@ -71,7 +71,7 @@
           <div class="ui_row_title">
             <span><?=\core\Security::escape($f['name'])?></span>
             <?php if ($f['lvl'] > 0): ?>
-              <span class="lvl_badge">Ур. <?=(int)$f['lvl']?></span>
+              <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$f['lvl']?></span>
               <span class="orange_dark2 font_12 nowrap">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * (int)$f['lvl']?></span>
             <?php else: ?>
               <span class="lvl_badge muted">Не выращен</span>

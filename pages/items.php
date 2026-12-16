@@ -69,7 +69,7 @@
               <?php endif; ?>
             <?php else: ?>
               <span class="bbtn_disabled">
-                <span class="br"><span class="bc">Ур. <?=(int)$sets_list[$c_id]['level']?></span></span>
+                <span class="br"><span class="bc"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$sets_list[$c_id]['level']?></span></span>
               </span>
             <?php endif; ?>
           </div>
@@ -129,7 +129,7 @@
               </form>
             <?php else: ?>
               <span class="bbtn_disabled">
-                <span class="br"><span class="bc">Ур. <?=(int)$nextStats['level']?></span></span>
+                <span class="br"><span class="bc"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$nextStats['level']?></span></span>
               </span>
             <?php endif; ?>
           </div>

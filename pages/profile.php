@@ -104,9 +104,9 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
           </div>
         </div>
         <div class="ui_row_act">
-          <span class="font_12 bold c_brown3"><?=(int)$all_level?> / 120</span>
+          <span class="stat_pair_item font_12 bold c_brown3"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_level?> / 120</span>
           <?php if ($houseExpBonus > 0): ?>
-            <span class="font_12 c_green bold">+<?=$houseExpBonus?>% опыта</span>
+            <span class="stat_pair_item font_12 c_green bold"><img class="price_img" src="/view/image/icons/expirience.png" alt="">+<?=$houseExpBonus?>%</span>
           <?php endif; ?>
         </div>
       </div>
@@ -125,7 +125,7 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
         </span>
         <span class="prof_stat_val">
           <a class="darkgreen_link" href="/avatars"><?=\core\Security::escape($user['name'])?></a>
-          <span class="lvl_badge"><?=$profLvl?> ур.</span>
+          <span class="lvl_badge"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=$profLvl?></span>
         </span>
       </div>
 
@@ -244,9 +244,9 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
       <a href="/messages" class="mb_ttl post">
         <span>Почта</span>
         <?php if ($unreadMail > 0): ?>
-          <span class="mbtn_meta ready"><img class="price_img" src="/view/image/icons/post_new.png" alt=""><?=$unreadMail?> новых</span>
+          <span class="mbtn_meta ready"><img class="price_img" src="/view/image/icons/post_new.png" alt=""><?=$unreadMail?></span>
         <?php else: ?>
-          <span class="mbtn_meta">Открыть</span>
+          <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/post.png" alt="">0</span>
         <?php endif; ?>
       </a>
     </div></div></div>
@@ -254,15 +254,15 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
       <a href="/friend_list" class="mb_ttl friends">
         <span>Друзья</span>
         <span class="mbtn_meta <?=$profFriendsOnline > 0 ? 'ready' : ''?>">
-          <?=$profFriendsCount?><?php if ($profFriendsOnline > 0): ?> (<?=$profFriendsOnline?> онлайн)<?php endif; ?>
+          <img class="price_img" src="/view/image/icons/happy.png" alt=""><?=$profFriendsCount?><?php if ($profFriendsOnline > 0): ?> <img class="price_img" src="/view/image/icons/online.png" alt=""><?=$profFriendsOnline?><?php endif; ?>
         </span>
       </a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><?=(int)$all_c?> / 6</span></a>
+      <a href="/gear" class="mb_ttl slots"><span>Одежда</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/slots.png" alt=""><?=(int)$all_c?> / 6</span></a>
     </div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
-      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><?=(int)$all_chest?> / 20</span></a>
+      <a href="/chest" class="mb_ttl chest"><span>Шкаф</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/chest.png" alt=""><?=(int)$all_chest?> / 20</span></a>
     </div></div></div>
   </div></div></div></div></div>
 </div>
@@ -270,26 +270,26 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
 <!-- ACHIEVEMENTS & GIFTS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=medals" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><?=$all_medal?> / 9</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=cups" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><?=$all_cup?> / 33</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/gifts" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><?=(int)$all_gifts?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=medals" class="mb_ttl medal"><span>Медали</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/medal.png" alt=""><?=$all_medal?> / 9</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/cups_medals?type=cups" class="mb_ttl achieve"><span>Награды</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/achieve.png" alt=""><?=$all_cup?> / 33</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/gifts" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/gift.png" alt=""><?=(int)$all_gifts?></span></a></div></div></div>
   </div></div></div></div></div>
 </div>
 
 <!-- PROGRESS SECTIONS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?back=profile" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta">Куплено: <?=(int)$u_food + (int)$u_play?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?back=profile" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/food_play.png" alt=""><?=(int)$u_food + (int)$u_play?></span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/train" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=(int)$all_train?></span></a></div></div></div>
     <?php if ($profLvl >= \core\Core::getLevelGate('assistants')): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assistants" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta">Ур. <?=(int)$all_assi?></span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/assistants" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_assi?></span></a></div></div></div>
     <?php endif; ?>
     <?php if ($profLvl >= \core\Core::getLevelGate('jewels')): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/jewels" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta">Ур. <?=(int)$all_j?></span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/jewels" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_j?></span></a></div></div></div>
     <?php endif; ?>
     <?php if ($profLvl >= \core\Core::getLevelGate('garden')): ?>
-      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/garden" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta">Ур. <?=(int)$all_f?></span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/garden" class="mb_ttl garden"><span>Зимний сад</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$all_f?></span></a></div></div></div>
     <?php endif; ?>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collections" class="mb_ttl collection"><span>Коллекции</span><span class="mbtn_meta">Арт. <?=(int)($all_collections ?? 0)?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collections" class="mb_ttl collection"><span>Коллекции</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/star3.png" alt=""><?=(int)($all_collections ?? 0)?></span></a></div></div></div>
   </div></div></div></div></div>
 </div>

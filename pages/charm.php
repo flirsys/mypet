@@ -91,7 +91,7 @@
         </div>
         <div class="stat_chip">
           <span class="stat_chip_lbl">Полных игр</span>
-          <span class="stat_chip_val"><?=$fullGamesLeft?> из 10</span>
+          <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$fullGamesLeft?> / 10</span>
         </div>
       </div>
 
@@ -252,15 +252,15 @@
   <div class="stat_chips mt7">
     <div class="stat_chip">
       <span class="stat_chip_lbl">Раунд</span>
-      <span class="stat_chip_val"><?=(int)$battle['round']?></span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/flag.png" alt=""><?=(int)$battle['round']?></span>
     </div>
     <div class="stat_chip">
       <span class="stat_chip_lbl">В игре</span>
-      <span class="stat_chip_val"><?=$aliveCount?> из 5</span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/online.png" alt=""><?=$aliveCount?> / 5</span>
     </div>
     <div class="stat_chip">
       <span class="stat_chip_lbl">Выбито</span>
-      <span class="stat_chip_val"><?=(int)($player['kills'] ?? 0)?></span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/event/snow.png" alt=""><?=(int)($player['kills'] ?? 0)?></span>
     </div>
   </div>
 

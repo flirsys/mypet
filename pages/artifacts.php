@@ -48,7 +48,7 @@
           <div class="ui_row_sub">
             <?php if ($art['isAssembled']): ?>
               <span class="stat_pair">
-                <span class="lvl_badge green">Ур. <?=(int)$art['level']?> / <?=(int)$art['maxLevel']?></span>
+                <span class="lvl_badge green"><img class="price_img" src="/view/image/icons/level.png" alt=""><?=(int)$art['level']?> / <?=(int)$art['maxLevel']?></span>
                 <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$art['beauty']?></b></span>
               </span>
             <?php else: ?>

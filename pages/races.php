@@ -78,11 +78,11 @@
         </div>
         <div class="stat_chip">
           <span class="stat_chip_lbl">Ловкость</span>
-          <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/glade.png" alt=""><?=$agilityLvl?> ур.</span>
+          <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/glade.png" alt=""><?=$agilityLvl?></span>
         </div>
         <div class="stat_chip">
           <span class="stat_chip_lbl">Полных игр</span>
-          <span class="stat_chip_val"><?=$fullGamesLeft?> из 10</span>
+          <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$fullGamesLeft?> / 10</span>
         </div>
       </div>
 
@@ -242,15 +242,15 @@
   <div class="stat_chips mt7">
     <div class="stat_chip">
       <span class="stat_chip_lbl">Раунд</span>
-      <span class="stat_chip_val"><?=(int)$race['round']?></span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/flag.png" alt=""><?=(int)$race['round']?></span>
     </div>
     <div class="stat_chip">
       <span class="stat_chip_lbl">Место</span>
-      <span class="stat_chip_val"><?=$myPlace?> из 5</span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/award-1.png" alt=""><?=$myPlace?> / 5</span>
     </div>
     <div class="stat_chip">
       <span class="stat_chip_lbl">Толчок</span>
-      <span class="stat_chip_val"><?=$pushCharge?>%</span>
+      <span class="stat_chip_val"><img class="price_img" src="/view/image/icons/hand.png" alt=""><?=$pushCharge?>%</span>
     </div>
   </div>
 
