@@ -1902,14 +1902,27 @@ div.text_action {display: block; font:14px Arial, Helvetica, sans-serif;}
   padding: 0 1px;
 }
 .pgn {
-  padding: 6px 0 3px;
-  line-height: 24px;
+  padding: 0;
+  line-height: 1.25;
 }
+.pgn a,
 .pgn a.page_link,
 .pgn a.page_link_current {
-  display: inline-block;
-  padding: 2px 7px;
-  margin: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 7px;
+  margin: 0;
+  border-radius: 5px;
+  line-height: 1.2;
+}
+.pgn .cur {
+  font-weight: bold;
+  border-radius: 5px;
+}
+.msg .wr_c4:has(> .pgn:only-child) {
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 input[type="text"],
 input[type="password"],
