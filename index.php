@@ -125,7 +125,7 @@
   	  <div class="mt5 mb5">
 			  <?=round($loadTime, 4)?> сек, <?=$currentTime?><br>
 			  <a href="https://github.com/flirsys/mypet" target="_blank">MyPet</a> © 2026<br>
-        v1.0.0
+        v1.1.0
 		  </div>
   	  <div class="mt10 mb5">
 			  <div class="mt10">

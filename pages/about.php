@@ -1,6 +1,6 @@
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc">Об игре MyPet v1.0.0</div>
+    <div class="tc">Об игре MyPet v1.1.0</div>
   </div>
 </div>
 

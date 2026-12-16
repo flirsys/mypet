@@ -1,11 +1,11 @@
 <div align="center">
 
-# 🐾 MyPet `v1.0.0`
+# 🐾 MyPet `v1.1.0`
 **Лёгкий open-source клон браузерной игры mpets.mobi на чистом PHP 8 + SQLite WAL**
 
 ![PHP](https://img.shields.io/badge/PHP-%3E%3D8.1-777BB4?style=flat-square&logo=php&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite%20WAL-003B57?style=flat-square&logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-236%20passed-2ea44f?style=flat-square)
+![Tests](https://img.shields.io/badge/Tests-244%20passed-2ea44f?style=flat-square)
 ![License](https://img.shields.io/github/license/flirsys/mypet?style=flat-square)
 ![Last Commit](https://img.shields.io/github/last-commit/flirsys/mypet?style=flat-square)
 
