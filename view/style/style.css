@@ -1291,19 +1291,20 @@ span.post_date{color: #999999; font-size: 11px;float: right; margin-top: 0px;}
 span.poster_date{color: #999999; font-size: 12px;}
 span.thread_name{color: #d57120;font-size: 14px;}
 
+.msg:has(.post_msg){
+	overflow: hidden;
+}
 .post_msg{
-	padding: 3px !important;
+	padding: 2px !important;
 	text-align: left;
 }
 .post_msg .post_title{
-	background-image: url("/view/img/bg-mbtn.png?v=2");
-	background-repeat: repeat-x;
-	background-position: 0px -3px;
+	background: linear-gradient(180deg, #fafef3 0%, #eef9d9 62%, #e1f3bc 100%);
 	height: 28px;
 	line-height: 28px;
-	border-radius: 9px 9px 0px 0px;
+	border-radius: 10px 10px 0px 0px;
 	padding: 0px 10px;
-	border-bottom: 1px solid rgba(151, 189, 86, 0.45);
+	border-bottom: 1px solid #c6df8e;
 }
 .post_msg .post_title > span:first-child{
 	display: inline-flex;
