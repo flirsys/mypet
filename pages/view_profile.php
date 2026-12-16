@@ -182,7 +182,6 @@ if (!isset($canInvite)) {
         </span>
         <span class="prof_stat_val">
           <?=number_format((int)$user['beauty'], 0, '', ' ')?>
-          <?php if ($totalGearUp > 0): ?><span class="c_green font_12">(+<?=(int)$totalGearUp?>)</span><?php endif; ?>
         </span>
       </div>
 

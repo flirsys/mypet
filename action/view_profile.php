@@ -124,7 +124,5 @@ if ($myId > 0 && $userId > 0 && $myId !== $userId) {
   $isFriend = (bool)$stmtFr->fetchColumn();
 }
 
-$totalGearUp = 0;
-for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($g_shop['c' . $gu . '_up'] ?? 0);
 $targetOnline = \core\Core::isUserOnline($user);
 $isOnline = $targetOnline;

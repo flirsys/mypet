@@ -4,9 +4,6 @@ $houseName = $houseInfo['name'];
 $rating = (float)$houseInfo['rating'];
 $houseExpBonus = (int)$houseInfo['stars'] * 5;
 
-$totalGearUp = 0;
-$gShopProf = $core->getAllG($user, 'shop') ?: [];
-for ($gu = 1; $gu <= 6; $gu++) $totalGearUp += (int)($gShopProf['c' . $gu . '_up'] ?? 0);
 $unreadMail = $mess->getUnreadCount((int)$core->user['id']);
 
 if (!isset($claimedMedalIds)) {
@@ -170,7 +167,6 @@ $profFriendsOnline = isset($friendsOnlineCount) ? (int)$friendsOnlineCount : 0;
         </span>
         <span class="prof_stat_val">
           <?=number_format((int)$user['beauty'], 0, '', ' ')?>
-          <?php if ($totalGearUp > 0): ?><span class="c_green font_12">(+<?=$totalGearUp?>)</span><?php endif; ?>
         </span>
       </div>
 
