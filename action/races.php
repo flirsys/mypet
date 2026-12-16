@@ -25,6 +25,9 @@ $raceFlash = \core\Core::getFlash('races');
 $raceNotice = is_array($raceFlash) ? ($raceFlash['notice'] ?? null) : null;
 $raceError = is_array($raceFlash) ? ($raceFlash['error'] ?? null) : null;
 $showHelp = isset($_GET['help']);
+$playerBeauty = max(15, (int)($core->user['beauty'] ?? 50));
+$gTrain = $core->getAllG($core->user, 'train') ?: [];
+$playerAgility = \core\Core::getAgilityBonuses((int)($gTrain['glade'] ?? 0));
 
 if (isset($_GET['claim_reward'])) {
   $res = $racesModel->claimDailyReward($myId);
@@ -56,11 +59,20 @@ if (isset($_GET['in_queue'])) {
 }
 
 $race = $_SESSION['race_session'] ?? null;
-$state = 'lobby';
+$state = 'lobby'; // 'lobby', 'starting', 'race', 'finished'
 
 if ($race !== null) {
-  if (!empty($race['ended'])) {
+  if (!empty($race['ended']) || ($race['status'] ?? '') === 'finished') {
     $state = 'finished';
+  } elseif (($race['status'] ?? '') === 'starting') {
+    if (time() >= (int)($race['start_time'] ?? 0)) {
+      $_SESSION['race_session']['status'] = 'race';
+      $_SESSION['race_session']['race_started_at'] = time();
+      $race = $_SESSION['race_session'];
+      $state = 'race';
+    } else {
+      $state = 'starting';
+    }
   } else {
     if (isset($_GET['go']) || isset($_GET['sprint'])) {
       $racesModel->doTurn($_SESSION['race_session'], 'sprint');

@@ -629,7 +629,15 @@ $racesEngine = new \core\Races();
 $core->set($userId2, 'level', 12);
 $raceUser = $core->getUser($userId2);
 $race = $racesEngine->createRace($raceUser);
-TestRunner::assert(count($race['participants']) === 5 && \core\Races::TRACK_DISTANCE === 1000 && $race['status'] === 'race', "Race initializes with 5 racers and 1000m track");
+TestRunner::assert(count($race['participants']) === 5 && \core\Races::TRACK_DISTANCE === 1000 && $race['status'] === 'starting' && (int)$race['start_time'] > time(), "Race initializes with 5 racers, 1000m track, and 5s pre-game countdown");
+// Verify opponent beauty scaling stays within a fair bracket around player's own beauty
+$racePlayerBeauty = max(15, (int)$race['participants'][0]['beauty']);
+$raceOppsFair = true;
+for ($ri = 1; $ri <= 4; $ri++) {
+  $ob = (int)$race['participants'][$ri]['beauty'];
+  if ($ob > (int)ceil($racePlayerBeauty * 1.2) + 5) $raceOppsFair = false;
+}
+TestRunner::assert($raceOppsFair, "Races opponents are scaled fairly to player beauty bracket");
 $turns = 0;
 while (!$race['ended'] && $turns < 40) {
   $racesEngine->doTurn($race, ($turns % 3 === 0) ? 'push' : 'sprint');

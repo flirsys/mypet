@@ -3469,3 +3469,386 @@ a.assign_role_btn {
   text-align: left;
   padding: 5px 8px;
 }
+
+/* Unified PvP Arena UI (Snowballs & Races) */
+.pvp_hero_banner {
+  margin: 2px auto 6px;
+  text-align: center;
+}
+.pvp_hero_banner img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+.pvp_cta_wrap {
+  margin: 10px 0 4px;
+  text-align: center;
+}
+.pvp_cta_wrap .bbtn {
+  min-width: 196px;
+}
+.pvp_league_line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #2b7a0b;
+  margin: 4px 0 2px;
+}
+.pvp_league_line img {
+  width: 16px;
+  height: 16px;
+  top: 0;
+  margin: 0;
+}
+.pvp_sub_note {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #7c4a16;
+  margin-top: 6px;
+}
+
+/* Unified 5-second Pre-Game Countdown Header */
+.pvp_wait_head {
+  text-align: center;
+  padding: 2px 2px 4px;
+}
+.pvp_wait_title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #2b7a0b;
+  margin-bottom: 6px;
+}
+.pvp_countdown_row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.pvp_pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background-color: #fbe4b2;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf4 0%, #fbe4b2 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-clip: padding-box;
+  border: 1px solid #df9b43;
+  font-size: 13px;
+  font-weight: bold;
+  color: #b14700;
+  font-variant-numeric: tabular-nums;
+}
+.pvp_pill.is_green {
+  background-color: #e6f4c7;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #f8fde8 0%, #e1f2bd 100%);
+  border-color: #7db41d;
+  color: #2b7a0b;
+}
+.pvp_pill img {
+  width: 15px;
+  height: 15px;
+  top: 0;
+  margin: 0;
+}
+.pvp_wait_actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pvp_wait_actions .bbtn,
+.pvp_wait_actions .bbtn_red {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto !important;
+  text-align: center;
+}
+
+/* Unified Participant Roster (Pre-Game & Results) */
+.pvp_section_ttl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: bold;
+  color: #b14700;
+  margin: 2px 0 6px;
+}
+.pvp_roster {
+  display: flex;
+  flex-direction: column;
+}
+.pvp_roster_row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 6px;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.14);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.pvp_roster_row:nth-child(even) {
+  background: rgba(249, 223, 165, 0.22);
+  border-radius: 5px;
+}
+.pvp_roster_row.is_me {
+  background: rgba(125, 180, 29, 0.18);
+  border-radius: 5px;
+}
+.pvp_roster_row:last-child {
+  border-bottom: 0;
+}
+.pvp_roster_left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.pvp_roster_ava {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.pvp_roster_name {
+  font-weight: bold;
+  color: #b14700;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.pvp_roster_name.is_me {
+  color: #2b7a0b;
+}
+.pvp_me_tag {
+  display: inline-block;
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #6da30f;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: bold;
+  line-height: 1.3;
+}
+.pvp_roster_stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: bold;
+  color: #7c4a16;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pvp_stat_item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.pvp_stat_item img {
+  width: 14px;
+  height: 14px;
+  top: 0;
+  margin: 0;
+}
+
+/* Unified Tactical Tips List */
+.pvp_tips_list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: #7c4a16;
+}
+.pvp_tip_row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pvp_tip_row img {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  top: 0;
+}
+
+/* Unified Daily Quest Card */
+.pvp_quest_head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.pvp_quest_title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: bold;
+  color: #b14700;
+}
+.pvp_quest_title img {
+  width: 16px;
+  height: 16px;
+  top: 0;
+  margin: 0;
+}
+.pvp_quest_prog {
+  font-size: 12px;
+  font-weight: bold;
+  color: #7c4a16;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pvp_quest_reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #7c4a16;
+}
+.pvp_reward_chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: bold;
+  color: #b14700;
+}
+.pvp_reward_chip img {
+  width: 15px;
+  height: 15px;
+  top: 0;
+  margin: 0;
+}
+
+/* Snowballs Compact Battlefield Target Grid */
+.pvp_targets_grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+.pvp_target_tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background-color: #fffaf0;
+  background-image: var(--noise-subtle);
+  background-size: 140px 140px;
+  background-clip: padding-box;
+  border: 1px solid #df9b43;
+  text-decoration: none !important;
+  text-align: left;
+  color: #7c4a16;
+}
+.pvp_target_tile.is_selected {
+  background-color: #fbe4b2;
+  border: 2px solid #c95800;
+  padding: 4px 6px;
+}
+.pvp_target_tile.is_ko {
+  opacity: 0.48;
+  background-color: #efe7d5;
+  border-color: #c8b698;
+}
+.pvp_target_tile_ava {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.pvp_target_tile_body {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pvp_target_tile_name {
+  font-size: 12px;
+  font-weight: bold;
+  color: #b14700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pvp_target_tile_hp {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.pvp_target_tile_hp img {
+  width: 12px;
+  height: 12px;
+  top: 0;
+  margin: 0;
+}
+.pvp_mini_bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 3px;
+  background: #e5cfa4;
+  overflow: hidden;
+  margin-top: 3px;
+}
+.pvp_mini_bar_fill {
+  height: 100%;
+  background: linear-gradient(90deg, #39a6e0 0%, #2486c2 100%);
+  border-radius: 3px;
+}
+.pvp_result_banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: bold;
+  color: #2b7a0b;
+  margin: 4px 0 6px;
+}
+.pvp_result_banner.is_loss {
+  color: #b14700;
+}
+.pvp_result_banner img {
+  width: 20px;
+  height: 20px;
+  top: 0;
+  margin: 0;
+}
+.pvp_race_charge_badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: bold;
+  color: #2b7a0b;
+  margin-top: 1px;
+}
+.pvp_race_charge_badge.is_low {
+  color: #b14700;
+}

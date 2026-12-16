@@ -113,7 +113,7 @@ class Races {
     $gTrain = $core->getAllG($user, 'train') ?: [];
     $agility = Core::getAgilityBonuses((int)($gTrain['glade'] ?? 0));
 
-    $opponents = $this->generateOpponents($userRating, (int)$user['id'], $userBeauty);
+    $opponents = $this->generateOpponents($userRating, (int)$user['id'], $userBeauty, (int)$agility['level']);
 
     $participants = [];
     $participants[0] = [
@@ -123,9 +123,10 @@ class Races {
       'level'      => max(1, (int)($user['level'] ?? 1)),
       'rating'     => $userRating,
       'beauty'     => $userBeauty,
-      'agility'    => $agility['level'],
+      'agility'    => (int)$agility['level'],
       'distance'   => 20, // starts at 2% just like mpets.mobi
       'finish_sec' => null,
+      'is_favorite'=> false,
       'is_player'  => true,
     ];
 
@@ -139,25 +140,38 @@ class Races {
         'agility'    => $opp['agility'],
         'distance'   => 20,
         'finish_sec' => null,
+        'is_favorite'=> false,
         'is_player'  => false,
       ];
     }
 
+    // Mark highest-rating racer as favorite (consistent with Snowballs)
+    $maxR = -1;
+    $favIdx = 0;
+    foreach ($participants as $idx => $p) {
+      if ((int)$p['rating'] > $maxR) {
+        $maxR = (int)$p['rating'];
+        $favIdx = $idx;
+      }
+    }
+    $participants[$favIdx]['is_favorite'] = true;
+
     return [
-      'id'           => uniqid('race_', true),
-      'start_time'   => time(),
-      'round'        => 1,
-      'status'       => 'race',
-      'target_index' => 1,
-      'push_charge'  => 100, // 100% ready; refills on Бежать, 50% after consecutive push
-      'participants' => $participants,
-      'log'          => [],
-      'ended'        => false,
-      'results'      => null,
+      'id'              => uniqid('race_', true),
+      'start_time'      => time() + 5,
+      'race_started_at' => null,
+      'round'           => 1,
+      'status'          => 'starting',
+      'target_index'    => 1,
+      'push_charge'     => 100, // 100% ready; refills on Бежать, 40% after consecutive push
+      'participants'    => $participants,
+      'log'             => [],
+      'ended'           => false,
+      'results'         => null,
     ];
   }
 
-  private function generateOpponents(int $centerRating, int $excludeUserId, int $playerBeauty): array {
+  private function generateOpponents(int $centerRating, int $excludeUserId, int $playerBeauty, int $playerAgility = 0): array {
     $core = new Core();
     $stmt = $this->db->prepare("
       SELECT u.id, u.name, u.pet, u.level, u.shop, u.train, COALESCE(r.rating, 1000) as rating
@@ -171,18 +185,46 @@ class Races {
     $realUsers = $stmt->fetchAll(PDO::FETCH_ASSOC);
     shuffle($realUsers);
 
+    // Fair competitive tiers around player's own beauty & agility so maxed DB accounts don't lap newcomers
+    $tiers = [
+      [0.78, 0.86],
+      [0.88, 0.96],
+      [0.95, 1.04],
+      [1.04, 1.13],
+    ];
+    shuffle($tiers);
+
+    $scaleBeauty = static function (int $rawBeauty, int $pBeauty, array $tier): int {
+      $minB = max(15, (int)round($pBeauty * $tier[0]));
+      $maxB = max($minB, (int)round($pBeauty * $tier[1]));
+      if ($rawBeauty >= $minB && $rawBeauty <= $maxB) {
+        return $rawBeauty;
+      }
+      return mt_rand($minB, $maxB);
+    };
+    $scaleAgility = static function (int $rawAgi, int $pAgi): int {
+      $minA = max(0, $pAgi - 3);
+      $maxA = $pAgi + 3;
+      if ($rawAgi >= $minA && $rawAgi <= $maxA) {
+        return $rawAgi;
+      }
+      return mt_rand($minA, $maxA);
+    };
+
     $opponents = [];
     foreach ($realUsers as $u) {
       if (count($opponents) >= 4) break;
-      $b = $core->getBeauty($u);
+      $slot = count($opponents);
+      $rawB = max(15, (int)$core->getBeauty($u));
       $gT = $core->getAllG($u, 'train') ?: [];
+      $rawA = (int)($gT['glade'] ?? 0);
       $opponents[] = [
         'id'      => (int)$u['id'],
         'name'    => $u['name'],
         'pet'     => (int)($u['pet'] ?? 1),
         'rating'  => (int)$u['rating'],
-        'beauty'  => max(15, $b),
-        'agility' => (int)($gT['glade'] ?? 0),
+        'beauty'  => $scaleBeauty($rawB, $playerBeauty, $tiers[$slot]),
+        'agility' => $scaleAgility($rawA, $playerAgility),
       ];
     }
 
@@ -198,14 +240,15 @@ class Races {
       shuffle($bots);
       $idx = 0;
       while (count($opponents) < 4) {
+        $slot = count($opponents);
         $b = $bots[$idx++] ?? ['name' => 'Жокей', 'pet' => 1];
         $opponents[] = [
-          'id'      => -(count($opponents) + 1),
+          'id'      => -($slot + 1),
           'name'    => $b['name'],
           'pet'     => $b['pet'],
           'rating'  => max(100, $centerRating + mt_rand(-120, 120)),
-          'beauty'  => max(15, (int)round($playerBeauty * (mt_rand(85, 115) / 100))),
-          'agility' => mt_rand(0, 15),
+          'beauty'  => $scaleBeauty(0, $playerBeauty, $tiers[$slot]),
+          'agility' => $scaleAgility(-1, $playerAgility),
         ];
       }
     }
@@ -226,19 +269,26 @@ class Races {
 
   public function doTurn(array &$race, string $action, ?int $targetOverride = null): void {
     if (!empty($race['ended'])) return;
+    if (($race['status'] ?? '') === 'starting') {
+      $race['status'] = 'race';
+      $race['race_started_at'] = time();
+    }
+    if (empty($race['race_started_at'])) {
+      $race['race_started_at'] = time();
+    }
     if ($targetOverride !== null && $targetOverride > 0 && isset($race['participants'][$targetOverride])) {
       $race['target_index'] = $targetOverride;
     }
 
     $player = &$race['participants'][0];
     $targetIdx = (int)$race['target_index'];
-    $speedScale = 1 + min(0.6, log(max(10, $player['beauty']), 10) * 0.12) + min(0.2, $player['agility'] * 0.005);
-    $elapsed = max(3 * (int)$race['round'], time() - (int)($race['start_time'] ?? time()));
+    $speedScale = 1 + min(0.55, log(max(10, $player['beauty']), 10) * 0.11) + min(0.22, $player['agility'] * 0.0055);
+    $elapsed = max(3 * (int)$race['round'], time() - (int)$race['race_started_at']);
 
     if ($action === 'push' && isset($race['participants'][$targetIdx])) {
-      $chargeMult = ((int)($race['push_charge'] ?? 100) >= 100) ? 1.0 : 0.65;
-      $step = (int)round(mt_rand(65, 105) * $speedScale);
-      $pushSlow = (int)round(mt_rand(55, 95) * $chargeMult * (1 + min(0.25, $player['agility'] * 0.006)));
+      $chargeMult = ((int)($race['push_charge'] ?? 100) >= 100) ? 1.0 : 0.60;
+      $step = (int)round(mt_rand(112, 148) * $speedScale);
+      $pushSlow = (int)round(mt_rand(85, 125) * $chargeMult * (1 + min(0.25, $player['agility'] * 0.006)));
       $player['distance'] += $step;
       $race['participants'][$targetIdx]['distance'] = max(20, $race['participants'][$targetIdx]['distance'] - $pushSlow);
       $race['push_charge'] = 40;
@@ -247,12 +297,15 @@ class Races {
         'text'  => 'Вы толкнули ' . $race['participants'][$targetIdx]['name'] . ' (-' . $pushSlow . ') и пробежали ' . $step,
       ];
     } else {
-      $step = (int)round(mt_rand(115, 165) * $speedScale);
+      $isBurst = (mt_rand(1, 100) <= 14);
+      $step = (int)round(mt_rand(130, 168) * $speedScale) + ($isBurst ? 22 : 0);
       $player['distance'] += $step;
       $race['push_charge'] = 100;
       $race['log'][] = [
         'color' => 'green',
-        'text'  => 'Вы пришпорили лошадку на ' . $step,
+        'text'  => $isBurst
+          ? 'Отличный рывок! Ваша лошадка промчалась на ' . $step
+          : 'Вы пришпорили лошадку на ' . $step,
       ];
     }
 
@@ -260,7 +313,7 @@ class Races {
       $player['finish_sec'] = $elapsed;
     }
 
-    // Bots advance and occasionally push the leader
+    // Bots advance; cap leader-push to at most 1 bot per round so player is never gang-pushed
     $leaderIdx = 0;
     $maxD = -1;
     foreach ($race['participants'] as $i => $p) {
@@ -270,13 +323,15 @@ class Races {
       }
     }
 
+    $leaderPushedThisRound = false;
     for ($i = 1; $i <= 4; $i++) {
       $bot = &$race['participants'][$i];
       if ($bot['distance'] >= self::TRACK_DISTANCE) continue;
-      $bScale = 1 + min(0.6, log(max(10, $bot['beauty']), 10) * 0.12) + min(0.2, $bot['agility'] * 0.005);
-      if ($leaderIdx !== $i && mt_rand(1, 100) <= 22) {
-        $bStep = (int)round(mt_rand(70, 110) * $bScale);
-        $bSlow = mt_rand(35, 65);
+      $bScale = 1 + min(0.55, log(max(10, $bot['beauty']), 10) * 0.11) + min(0.22, $bot['agility'] * 0.0055);
+      if (!$leaderPushedThisRound && $leaderIdx !== $i && mt_rand(1, 100) <= 16) {
+        $leaderPushedThisRound = true;
+        $bStep = (int)round(mt_rand(85, 120) * $bScale);
+        $bSlow = mt_rand(25, 45);
         $bot['distance'] += $bStep;
         if ($race['participants'][$leaderIdx]['distance'] < self::TRACK_DISTANCE) {
           $race['participants'][$leaderIdx]['distance'] = max(20, $race['participants'][$leaderIdx]['distance'] - $bSlow);
@@ -288,7 +343,7 @@ class Races {
           }
         }
       } else {
-        $bot['distance'] += (int)round(mt_rand(105, 150) * $bScale);
+        $bot['distance'] += (int)round(mt_rand(120, 158) * $bScale);
       }
       if ($bot['distance'] >= self::TRACK_DISTANCE && $bot['finish_sec'] === null) {
         $bot['finish_sec'] = $elapsed;
@@ -315,7 +370,7 @@ class Races {
     $race['ended'] = true;
     $race['status'] = 'finished';
 
-    $baseElapsed = max(18, (int)$race['round'] * 3, time() - (int)($race['start_time'] ?? time()));
+    $baseElapsed = max(12, (int)$race['round'] * 3, time() - (int)($race['race_started_at'] ?? time()));
 
     $order = [];
     foreach ($race['participants'] as $idx => $p) {
@@ -338,11 +393,11 @@ class Races {
     }
     usort($order, fn($a, $b) => ($b['distance'] <=> $a['distance']) ?: ($a['sec'] <=> $b['sec']) ?: ($b['rating'] <=> $a['rating']));
 
-    // Ensure non-decreasing display finish seconds matching standing order
+    // Ensure strictly increasing display finish seconds matching standing order
     $prevSec = 0;
     foreach ($order as &$row) {
-      if ($row['sec'] < $prevSec) {
-        $row['sec'] = $prevSec + mt_rand(1, 3);
+      if ($prevSec > 0 && $row['sec'] <= $prevSec) {
+        $row['sec'] = $prevSec + mt_rand(1, 2);
       }
       $prevSec = $row['sec'];
     }

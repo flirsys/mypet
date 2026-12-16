@@ -25,6 +25,10 @@ if (isset($_SESSION['charm_battle'])) {
 $page_title = 'Игра в снежки';
 $userCharm = $charmModel->getUserCharm($myId);
 $league = $charmModel->getLeague((int)$userCharm['rating']);
+$playerBeauty = max(10, (int)($core->user['beauty'] ?? 50));
+$gTrain = $core->getAllG($core->user, 'train') ?: [];
+$playerAgility = \core\Core::getAgilityBonuses((int)($gTrain['glade'] ?? 0));
+$showHelp = isset($_GET['help']);
 
 // Out queue action (blocked during active battle to prevent rating-dodge exploit)
 if (isset($_GET['out_queue'])) {
@@ -38,34 +42,42 @@ if (isset($_GET['out_queue'])) {
 
 // In queue action
 if (isset($_GET['in_queue'])) {
-  if (!isset($_SESSION['charm_battle']) || $_SESSION['charm_battle']['ended']) {
+  if (!isset($_SESSION['charm_battle']) || !empty($_SESSION['charm_battle']['ended'])) {
     $_SESSION['charm_battle'] = $charmModel->createBattle($core->user);
-    $_SESSION['charm_queue'] = 4; // Simulated 4/5 queue
+    $_SESSION['charm_queue'] = 5;
   }
-  header('Location: /charm');
+  header('Location: /charm?r=' . mt_rand(100, 999));
   exit;
 }
 
-$state = 'lobby'; // 'lobby', 'queue', 'starting', 'battle', 'finished'
+$state = 'lobby'; // 'lobby', 'starting', 'battle', 'finished'
 $battle = $_SESSION['charm_battle'] ?? null;
 
 if ($battle !== null) {
-  if ($battle['ended'] || $battle['status'] === 'finished') {
+  if (!empty($battle['ended']) || ($battle['status'] ?? '') === 'finished') {
     $state = 'finished';
-  } elseif ($battle['status'] === 'starting') {
-    if (time() >= $battle['start_time']) {
+  } elseif (($battle['status'] ?? '') === 'starting') {
+    if (time() >= (int)($battle['start_time'] ?? 0)) {
       $_SESSION['charm_battle']['status'] = 'battle';
       $battle = $_SESSION['charm_battle'];
       $state = 'battle';
     } else {
       $state = 'starting';
     }
-  } elseif ($battle['status'] === 'battle') {
-    if (isset($_GET['change'])) {
+  } elseif (($battle['status'] ?? '') === 'battle') {
+    if (isset($_GET['target'])) {
+      $charmModel->selectTarget($_SESSION['charm_battle'], (int)$_GET['target']);
+      header('Location: /charm?r=' . mt_rand(100, 999));
+      exit;
+    } elseif (isset($_GET['change'])) {
       $charmModel->cycleTarget($_SESSION['charm_battle']);
       header('Location: /charm?r=' . mt_rand(100, 999));
       exit;
     } elseif (isset($_GET['attack'])) {
+      $atkTarget = (int)$_GET['attack'];
+      if ($atkTarget >= 1 && $atkTarget <= 4) {
+        $charmModel->selectTarget($_SESSION['charm_battle'], $atkTarget);
+      }
       $charmModel->doRound($_SESSION['charm_battle'], 'attack');
       \core\Event::addScore($myId, 'snowball', 2);
       header('Location: /charm?r=' . mt_rand(100, 999));
@@ -76,7 +88,7 @@ if ($battle !== null) {
       header('Location: /charm?r=' . mt_rand(100, 999));
       exit;
     }
-    $state = $_SESSION['charm_battle']['ended'] ? 'finished' : 'battle';
+    $state = !empty($_SESSION['charm_battle']['ended']) ? 'finished' : 'battle';
     $battle = $_SESSION['charm_battle'];
   }
 }

@@ -10,6 +10,15 @@ class Charm {
     $this->db = DB::get();
   }
 
+  public static function getSmallAvatar(int $pet): string {
+    $petId = max(0, $pet);
+    $candidate = '/view/image/avatar_s' . $petId . '.png';
+    if (defined('DIR') && file_exists(DIR . $candidate)) {
+      return $candidate . '?v=2';
+    }
+    return '/view/image/avatar_s1.png?v=2';
+  }
+
   public function getUserCharm(int $userId): array {
     $today = (int)date('Ymd');
     $stmt = $this->db->prepare("SELECT * FROM user_charm WHERE user_id = :uid LIMIT 1");
@@ -135,7 +144,8 @@ class Charm {
         'alive' => true,
         'kills' => 0,
         'is_favorite' => false,
-        'is_player' => false
+        'is_player' => false,
+        'is_real_player' => !empty($opp['is_real_player'])
       ];
     }
 
@@ -156,7 +166,7 @@ class Charm {
       'status' => 'starting',
       'start_time' => time() + 5,
       'target_index' => 1,
-      'dodge_chance' => 50 + $agility['dodge_pct'],
+      'dodge_chance' => 60 + $agility['dodge_pct'],
       'consec_dodges' => 0,
       'participants' => $participants,
       'log' => [],
@@ -184,15 +194,34 @@ class Charm {
 
     $opponents = [];
     $needed = 4;
+    // Fair competitive beauty tiers around player's own beauty so high-level DB accounts never one-shot newcomers
+    $tiers = [
+      [0.78, 0.86],
+      [0.88, 0.96],
+      [0.95, 1.04],
+      [1.04, 1.13],
+    ];
+    shuffle($tiers);
+
+    $scaleBeauty = static function (int $rawBeauty, int $pBeauty, array $tier): int {
+      $minB = max(15, (int)round($pBeauty * $tier[0]));
+      $maxB = max($minB, (int)round($pBeauty * $tier[1]));
+      if ($rawBeauty >= $minB && $rawBeauty <= $maxB) {
+        return $rawBeauty;
+      }
+      return mt_rand($minB, $maxB);
+    };
+
     foreach ($realUsers as $u) {
       if (count($opponents) >= $needed) break;
-      $beauty = $core->getBeauty($u);
+      $slot = count($opponents);
+      $rawBeauty = max(15, (int)$core->getBeauty($u));
       $opponents[] = [
         'id' => (int)$u['id'],
         'name' => $u['name'],
         'pet' => (int)($u['pet'] ?? 1),
         'rating' => (int)$u['rating'],
-        'beauty' => max(15, $beauty),
+        'beauty' => $scaleBeauty($rawBeauty, $playerBeauty, $tiers[$slot]),
         'is_real_player' => true
       ];
     }
@@ -212,12 +241,13 @@ class Charm {
       shuffle($fallbackPool);
       $fbIdx = 0;
       while (count($opponents) < $needed) {
+        $slot = count($opponents);
         $fb = $fallbackPool[$fbIdx++] ?? ['name' => 'Снежок', 'pet' => 1];
-        $ratingOffset = mt_rand(-150, 150);
+        $ratingOffset = mt_rand(-120, 120);
         $oppRating = max(100, $centerRating + $ratingOffset);
-        $oppBeauty = max(15, (int)round($playerBeauty * (mt_rand(85, 115) / 100)));
+        $oppBeauty = $scaleBeauty(0, $playerBeauty, $tiers[$slot]);
         $opponents[] = [
-          'id' => -(count($opponents) + 1),
+          'id' => -($slot + 1),
           'name' => $fb['name'],
           'pet' => $fb['pet'],
           'rating' => $oppRating,
@@ -245,10 +275,21 @@ class Charm {
       return;
     }
 
+    // Clear per-round damage indicators before executing the round
+    foreach ($battle['participants'] as &$part) {
+      $part['last_damage'] = 0;
+    }
+    unset($part);
+
     $player = &$battle['participants'][0];
     if (!$player['alive']) {
       $this->finishBattle($battle);
       return;
+    }
+
+    // Ensure target is alive before attacking
+    if (!isset($battle['participants'][$battle['target_index']]) || !$battle['participants'][$battle['target_index']]['alive']) {
+      $this->cycleTarget($battle);
     }
 
     $playerDodging = ($playerAction === 'dodge');
@@ -259,14 +300,16 @@ class Charm {
       $battle['consec_dodges'] = 0;
     }
     $effectiveDodge = $playerDodging && ((int)$battle['consec_dodges'] <= 2);
-    $dodgeChance = min(80, max(50, (int)($battle['dodge_chance'] ?? 55)));
+    $dodgeChance = min(85, max(60, (int)($battle['dodge_chance'] ?? 60)));
 
     // 1. Player attack
     if ($playerAction === 'attack') {
       if (isset($battle['participants'][$targetIdx]) && $battle['participants'][$targetIdx]['alive']) {
         $target = &$battle['participants'][$targetIdx];
-        $baseDmg = 40 + (int)round(($player['beauty'] / 7) * 3 * 0.12);
-        $dmg = max(15, (int)round($baseDmg * mt_rand(85, 115) / 100));
+        $baseDmg = 60 + (int)round(($player['beauty'] / 7) * 3 * 0.15);
+        $isCrit = (mt_rand(1, 100) <= 16);
+        $critMult = $isCrit ? 1.35 : 1.0;
+        $dmg = max(24, (int)round($baseDmg * $critMult * mt_rand(90, 112) / 100));
         $target['shield'] -= $dmg;
         $target['last_damage'] = $dmg;
 
@@ -274,7 +317,9 @@ class Charm {
         $battle['log'][] = [
           'type' => 'hit',
           'color' => '#2b7a0b',
-          'text' => "Вы бросили в {$targetLabel} снежком на {$dmg}"
+          'text' => $isCrit
+            ? "Точный бросок! Вы попали в {$targetLabel} снежком на {$dmg}"
+            : "Вы бросили в {$targetLabel} снежком на {$dmg}"
         ];
 
         if ($target['shield'] <= 0) {
@@ -291,16 +336,27 @@ class Charm {
         }
       }
     } elseif ($playerDodging) {
-      $battle['log'][] = [
-        'type' => 'dodge',
-        'color' => '#666',
-        'text' => $effectiveDodge
-          ? "Вы приготовились к увороту (шанс {$dodgeChance}%)"
-          : "Соперники разгадали ваш постоянный уворот — пора атаковать!"
-      ];
+      if ($effectiveDodge) {
+        $healShield = (int)round($player['max_shield'] * 0.04);
+        $beforeShield = $player['shield'];
+        $player['shield'] = min($player['max_shield'], $player['shield'] + $healShield);
+        $gained = $player['shield'] - $beforeShield;
+        $healNote = $gained > 0 ? " и укрепили защиту (+{$gained})" : '';
+        $battle['log'][] = [
+          'type' => 'dodge',
+          'color' => '#2b7a0b',
+          'text' => "Вы ушли в уворот (шанс {$dodgeChance}%){$healNote}"
+        ];
+      } else {
+        $battle['log'][] = [
+          'type' => 'dodge',
+          'color' => '#666',
+          'text' => "Соперники разгадали ваш постоянный уворот — пора атаковать!"
+        ];
+      }
     }
 
-    // 2. Bots actions
+    // 2. Bots actions (cap incoming player focus-fire to at most 2 bots per round when others are alive)
     $aliveBots = [];
     foreach ($battle['participants'] as $idx => $p) {
       if ($idx > 0 && $p['alive']) {
@@ -308,39 +364,68 @@ class Charm {
       }
     }
 
+    $hitsTargetedAtPlayer = 0;
     foreach ($aliveBots as $bIdx) {
       $bot = &$battle['participants'][$bIdx];
       if (!$bot['alive']) continue;
 
       $possibleTargets = [];
+      $otherBotTargets = [];
       foreach ($battle['participants'] as $pIdx => $p) {
         if ($pIdx !== $bIdx && $p['alive']) {
           $possibleTargets[] = $pIdx;
+          if ($pIdx > 0) $otherBotTargets[] = $pIdx;
         }
       }
       if (empty($possibleTargets)) break;
 
       $botTargetIdx = $possibleTargets[array_rand($possibleTargets)];
+      if ($botTargetIdx === 0 && $hitsTargetedAtPlayer >= 2 && !empty($otherBotTargets)) {
+        $botTargetIdx = $otherBotTargets[array_rand($otherBotTargets)];
+      }
+      if ($botTargetIdx === 0) {
+        $hitsTargetedAtPlayer++;
+      }
+
       $botTarget = &$battle['participants'][$botTargetIdx];
 
-      $baseDmg = 35 + (int)round(($bot['beauty'] / 7) * 3 * 0.11);
-      $dmg = max(10, (int)round($baseDmg * mt_rand(85, 115) / 100));
+      $baseDmg = 28 + (int)round(($bot['beauty'] / 7) * 3 * 0.09);
+      $dmg = max(12, (int)round($baseDmg * mt_rand(88, 112) / 100));
 
       $botLabel = $this->renderParticipantLabel($bot);
       $safeBotName = Security::escape((string)($bot['name'] ?? 'Питомец'));
       $safeBotTargetName = Security::escape((string)($botTarget['name'] ?? 'Питомец'));
 
       if ($botTargetIdx === 0 && $effectiveDodge && mt_rand(1, 100) <= $dodgeChance) {
+        // Successful dodge fires a quick counter-snowball back at the attacker
+        $counterBase = 60 + (int)round(($player['beauty'] / 7) * 3 * 0.15);
+        $counterDmg = max(16, (int)round($counterBase * 0.55 * mt_rand(90, 110) / 100));
+        $bot['shield'] -= $counterDmg;
+        $bot['last_damage'] = ($bot['last_damage'] ?? 0) + $counterDmg;
         $battle['log'][] = [
           'type' => 'miss',
           'color' => '#2b7a0b',
-          'text' => "{$botLabel} бросил(а) в Вас снежком, но Вы увернулись!"
+          'text' => "Вы увернулись от {$botLabel} и ответили снежком на {$counterDmg}!"
         ];
+        if ($bot['shield'] <= 0) {
+          $bot['shield'] = 0;
+          $bot['alive'] = false;
+          $player['kills']++;
+          $botKoLabel = $this->renderParticipantLabel($bot, '#0F64C3');
+          $battle['log'][] = [
+            'type' => 'knockout',
+            'color' => '#0F64C3',
+            'text' => "Вы выбили {$botKoLabel} ответным броском!"
+          ];
+          if ($bIdx === $battle['target_index']) {
+            $this->cycleTarget($battle);
+          }
+        }
         continue;
       }
 
       $botTarget['shield'] -= $dmg;
-      $botTarget['last_damage'] = $dmg;
+      $botTarget['last_damage'] = ($botTarget['last_damage'] ?? 0) + $dmg;
 
       if ($botTargetIdx === 0) {
         $botRedLabel = $this->renderParticipantLabel($bot, '#F00');
@@ -383,6 +468,12 @@ class Charm {
 
     if ($aliveCount <= 1 || !$battle['participants'][0]['alive']) {
       $this->finishBattle($battle);
+    }
+  }
+
+  public function selectTarget(array &$battle, int $targetIdx): void {
+    if ($targetIdx > 0 && isset($battle['participants'][$targetIdx]) && !empty($battle['participants'][$targetIdx]['alive'])) {
+      $battle['target_index'] = $targetIdx;
     }
   }
 
@@ -431,6 +522,9 @@ class Charm {
         'pet' => $p['pet'],
         'rating_change' => $ratingChange,
         'new_rating' => $newRating,
+        'kills' => (int)($p['kills'] ?? 0),
+        'alive' => !empty($p['alive']),
+        'shield' => (int)($p['shield'] ?? 0),
         'is_favorite' => $p['is_favorite'],
         'is_player' => ($idx === 0),
         'is_real_player' => !empty($p['is_real_player'])
