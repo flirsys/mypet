@@ -60,23 +60,47 @@
   <div class="msg mrg_msg1 mt10 c_brown3">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_small">
       <img src="/view/image/action/travel.jpg" alt="Прогулки">
-      <div class="travel mt5">
-        <a href="/travel?go=1" class="bbtn mt5 travel_btn">
-          <span class="br"><span class="bc">В парк</span></span>
-        </a>
-        <div>2 часа</div>
-        <a href="/travel?go=2" class="bbtn mt5 travel_btn">
-          <span class="br"><span class="bc">В город</span></span>
-        </a>
-        <div>3 часа</div>
-        <a href="/travel?go=3" class="bbtn mt5 travel_btn">
-          <span class="br"><span class="bc">На пикник</span></span>
-        </a>
-        <div>4 часа &bull; шанс самоцвета</div>
-        <a href="/travel?go=4" class="bbtn mt5 travel_btn">
-          <span class="br"><span class="bc">На озеро</span></span>
-        </a>
-        <div>8 часов &bull; 100% редкая деталь</div>
+      <div class="travel_route_list">
+        <div class="travel_route_card">
+          <div class="travel_route_info">
+            <div class="travel_route_title">В парк</div>
+            <div class="travel_route_meta">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/expirience.png" alt="">2 часа</span>
+              <span class="c_gray">Быстрый опыт</span>
+            </div>
+          </div>
+          <a href="/travel?go=1" class="bbtn"><span class="br"><span class="bc">Отправить</span></span></a>
+        </div>
+        <div class="travel_route_card">
+          <div class="travel_route_info">
+            <div class="travel_route_title">В город</div>
+            <div class="travel_route_meta">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/expirience.png" alt="">3 часа</span>
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/coin.png" alt="">Монеты</span>
+            </div>
+          </div>
+          <a href="/travel?go=2" class="bbtn"><span class="br"><span class="bc">Отправить</span></span></a>
+        </div>
+        <div class="travel_route_card">
+          <div class="travel_route_info">
+            <div class="travel_route_title">На пикник</div>
+            <div class="travel_route_meta">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/expirience.png" alt="">4 часа</span>
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/diamond.png" alt="">Шанс самоцвета</span>
+            </div>
+          </div>
+          <a href="/travel?go=3" class="bbtn"><span class="br"><span class="bc">Отправить</span></span></a>
+        </div>
+        <div class="travel_route_card">
+          <div class="travel_route_info">
+            <div class="travel_route_title">На озеро</div>
+            <div class="travel_route_meta">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/expirience.png" alt="">8 часов</span>
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/collection.png" alt="">100% деталь</span>
+            </div>
+          </div>
+          <a href="/travel?go=4" class="bbtn"><span class="br"><span class="bc">Отправить</span></span></a>
+        </div>
       </div>
     </div></div></div></div></div>
   </div>

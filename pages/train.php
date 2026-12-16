@@ -65,7 +65,11 @@
       'title' => 'Ловкость',
       'img'   => '/view/image/item/present12.png',
       'data'  => $glade,
-      'desc'  => 'Поляна <b>+' . (int)$glade[3][0] . '%</b> &middot; Снежки уворот <b>+' . (int)$glade[3][1] . '%</b> &middot; Скачки ускорение',
+      'desc'  => '<div class="bonus_list">'
+        . '<div class="bonus_item"><img class="price_img" src="/view/image/icons/glade.png" width="14" height="14" alt=""><span>Поляна: <b>+' . (int)$glade[3][0] . '%</b> к шансу</span></div>'
+        . '<div class="bonus_item"><img class="price_img" src="/view/image/event/snow.png" width="14" height="14" alt=""><span>Снежки: <b>+' . (int)$glade[3][1] . '%</b> уворот</span></div>'
+        . '<div class="bonus_item"><img class="price_img" src="/view/image/icons/horse.png" width="14" height="14" alt=""><span>Скачки: ускорение</span></div>'
+        . '</div>',
     ],
   ];
 ?>
@@ -79,9 +83,8 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=$sc['title']?>
-            <span class="c_green font_12 nowrap">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=(int)$d[1]?></span>
-            <span class="c_gray font_12 nowrap">(ур. <?=(int)$d[0]?>)</span>
+            <span><?=$sc['title']?></span>
+            <span class="lvl_badge">Ур. <?=(int)$d[0]?></span>
           </div>
           <div class="ui_row_sub"><?=$sc['desc']?></div>
         </div>

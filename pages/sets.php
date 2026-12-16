@@ -14,9 +14,9 @@
         <a class="c_orange4 bold font_15" href="/items?category=cloth&amp;id=<?=$i?>">
           <?=htmlspecialchars($sets_list[$i]['name'])?>
         </a>
-        <span class="font_12 c_brown3">
-          +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><b><?=$sets_list[$i]['beauty']?></b>/вещь
-          &middot; <img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$sets_list[$i]['price']?></b>
+        <span class="stat_pair font_12 c_brown3">
+          <span class="stat_pair_item">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><b><?=$sets_list[$i]['beauty']?></b>/вещь</span>
+          <span class="stat_pair_item"><img src="/view/image/icons/coin.png" class="price_img" alt=""><b><?=$sets_list[$i]['price']?></b></span>
         </span>
       </div>
       <?php if ($locked): ?>

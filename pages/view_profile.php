@@ -139,7 +139,10 @@ if (!isset($canInvite)) {
           <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)$user['pet'])?>" alt="">
           <span>Питомец</span>
         </span>
-        <span class="prof_stat_val"><?=\core\Security::escape($user['name'])?> &middot; <?=(int)$user['level']?> ур.</span>
+        <span class="prof_stat_val">
+          <?=\core\Security::escape($user['name'])?>
+          <span class="lvl_badge"><?=(int)$user['level']?> ур.</span>
+        </span>
       </div>
 
       <div class="prof_stat_row">
@@ -149,7 +152,7 @@ if (!isset($canInvite)) {
         </span>
         <span class="prof_stat_val">
           <?php if ($targetIsOnline): ?>
-            <span class="prof_online_dot">&bull; Онлайн</span>
+            <span class="prof_online_dot ico_btn_inline"><img class="price_img" src="/view/image/icons/online.png" alt=""> Онлайн</span>
           <?php else: ?>
             <span class="c_gray"><?=!empty($user['online_time']) ? $core->formatDate((int)$user['online_time']) : 'недавно'?></span>
           <?php endif; ?>
@@ -219,9 +222,10 @@ if (!isset($canInvite)) {
             <span>Вклад в клуб</span>
           </span>
           <span class="prof_stat_val">
-            <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)($club['coin_contributed'] ?? 0))?>
-            &middot;
-            <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)($club['heart_contributed'] ?? 0))?>
+            <span class="stat_pair">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)($club['coin_contributed'] ?? 0))?></span>
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)($club['heart_contributed'] ?? 0))?></span>
+            </span>
           </span>
         </div>
       <?php endif; ?>
@@ -279,8 +283,8 @@ if (!isset($canInvite)) {
 <!-- PLAYER SECTIONS WITH RIGHT-ALIGNED COUNTERS -->
 <div class="marea mt5">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?id=<?=(int)$userId?>&amp;back=view_profile?pet_id=<?=(int)$userId?>" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta"><?=(int)$foodPlayCount?></span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_train?pet_id=<?=(int)$userId?>" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta">Гламур <?=(int)$all_train?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/food_play?id=<?=(int)$userId?>&amp;back=view_profile?pet_id=<?=(int)$userId?>" class="mb_ttl food_play"><span>Еда и игры</span><span class="mbtn_meta">Куплено: <?=(int)$foodPlayCount?></span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_train?pet_id=<?=(int)$userId?>" class="mb_ttl train"><span>Тренировка</span><span class="mbtn_meta"><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=(int)$all_train?></span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_gifts?pet_id=<?=(int)$userId?>" class="mb_ttl gifts"><span>Подарки</span><span class="mbtn_meta"><?=(int)$all_gifts?></span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_assistants?pet_id=<?=(int)$userId?>" class="mb_ttl assistants"><span>Работники</span><span class="mbtn_meta">Ур. <?=(int)$all_assi?></span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/view_jewels?pet_id=<?=(int)$userId?>" class="mb_ttl jewels"><span>Драгоценности</span><span class="mbtn_meta">Ур. <?=(int)$all_j?></span></a></div></div></div>

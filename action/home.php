@@ -348,11 +348,11 @@
   $menuMeta = [
     'charm'  => $charmReady ? 'Награда!' : (string)$charmRating,
     'races'  => $racesReady ? 'Награда!' : (string)$racesRating,
-    'glade'  => $gladeLabel,
+    'glade'  => $gladeReady ? ('Попыток: ' . $gladeLabel) : $gladeLabel,
     'travel' => $travelLabel,
-    'train'  => 'Гламур ' . $homeGlamour,
+    'train'  => (string)$homeGlamour,
     'assi'   => 'Ур. ' . $homeAssiLvl,
     'jewels' => $jewelsReady ? 'Собрать!' : ('Ур. ' . $totalJewelsLvl),
-    'house'  => $homeHouseStars . ' / 5 ★',
+    'house'  => $homeHouseStars . ' из 5',
     'garden' => $gardenReady ? 'Посадить!' : ('Ур. ' . $totalGardenLvl),
   ];

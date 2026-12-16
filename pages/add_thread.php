@@ -59,7 +59,8 @@
 
         <span class="thread_name">Содержание</span><br>
         <div class="small mb3 c_brown3">
-          BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы и BB-коды</a>
+          BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...]
+          (<a href="/smiles" class="darkgreen_link td_un">Смайлы и справка</a>)
         </div>
 
         <textarea class="thread_text" name="thread_text" rows="5" required><?=\core\Security::escape($thread_text)?></textarea>

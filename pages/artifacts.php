@@ -8,7 +8,7 @@
   $okMsg = !empty($success) ? $success : $artFlashOk;
   $errMsg = !empty($error) ? $error : $artFlashErr;
 ?>
-<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=$artIsOther ? ('Артефакты — ' . \core\Security::escape($targetUser['name'])) : 'Мои артефакты'?></div></div></div>
+<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=$artIsOther ? ('Артефакты: ' . \core\Security::escape($targetUser['name'])) : 'Мои артефакты'?></div></div></div>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar">
@@ -43,16 +43,17 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title green_dark">
-            <?=\core\Security::escape($art['name'])?>
-            <?php if ($art['isAssembled']): ?>
-              <span class="orange_dark2 font_12"> (<?=(int)$art['level']?>/<?=(int)$art['maxLevel']?>)</span>
-            <?php endif; ?>
+            <span><?=\core\Security::escape($art['name'])?></span>
           </div>
           <div class="ui_row_sub">
             <?php if ($art['isAssembled']): ?>
-              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$art['beauty']?></b> к красоте
+              <span class="stat_pair">
+                <span class="lvl_badge green">Ур. <?=(int)$art['level']?> / <?=(int)$art['maxLevel']?></span>
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$art['beauty']?></b></span>
+              </span>
             <?php else: ?>
-              Из «<?=\core\Security::escape($art['collName'])?>» &middot; <span class="c_gray">не собран</span>
+              <div class="mb2"><span class="lvl_badge muted">Не собран</span></div>
+              <div>Коллекция: <?=\core\Security::escape($art['collName'])?></div>
             <?php endif; ?>
           </div>
         </div>
@@ -62,9 +63,9 @@
               <span class="br"><span class="bc"><?=$art['isAssembled'] ? 'Улучшить' : 'Собрать'?></span></span>
             </a>
           <?php elseif ($art['isAssembled'] && $art['level'] >= $art['maxLevel']): ?>
-            <span class="c_green bold font_12">Макс.</span>
+            <span class="lvl_badge green">Макс.</span>
           <?php elseif (!$artIsOther): ?>
-            <a href="/collection?id=<?=(int)$cid?>" class="ui_row_link">Коллекция &raquo;</a>
+            <a href="/collection?id=<?=(int)$cid?>" class="ui_row_link"><span>К коллекции</span><img src="/view/image/icons/right.png" width="12" height="12" alt=""></a>
           <?php endif; ?>
         </div>
       </div>

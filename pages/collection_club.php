@@ -1,4 +1,4 @@
-<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">Поиск частей</div></div></div>
+<div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc">В клубе: <?=\core\Security::escape($partName)?></div></div></div>
 
 <?php if (empty($members)): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
@@ -7,11 +7,13 @@
     </div></div></div></div></div>
   </div>
 <?php else: ?>
-  <?php foreach ($members as $m): ?>
+  <?php foreach ($members as $m):
+    $isSelfMember = ((int)$m['user_id'] === (int)$core->user['id']);
+  ?>
     <div class="msg mrg_msg1 mt5 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
         <div class="ui_row">
-          <div class="ui_row_ico">
+          <div class="ui_row_ico ico_plain">
             <span class="collection_part_slot">
               <span class="collection_item" style="background-image:url('<?=$partImg?>');"></span>
               <span class="collection_count"><?=(int)$m['count']?></span>
@@ -19,12 +21,17 @@
           </div>
           <div class="ui_row_body">
             <div class="ui_row_title">
-              <a class="orange_dark2" href="/view_profile?pet_id=<?=(int)$m['user_id']?>"><?=\core\Security::escape($m['name'])?></a>
+              <a class="orange_dark2" href="<?=$isSelfMember ? '/profile' : ('/view_profile?pet_id=' . (int)$m['user_id'])?>"><?=\core\Security::escape($m['name'])?></a>
+              <?php if ($isSelfMember): ?><span class="lvl_badge green">Вы</span><?php endif; ?>
             </div>
-            <div class="ui_row_sub">Количество: <b><?=(int)$m['count']?></b></div>
+            <div class="ui_row_sub">В наличии: <b><?=(int)$m['count']?></b> шт.</div>
           </div>
           <div class="ui_row_act">
-            <a href="/send?id=<?=(int)$m['user_id']?>" class="bbtn"><span class="br"><span class="bc">Написать</span></span></a>
+            <?php if (!$isSelfMember): ?>
+              <a href="/send?id=<?=(int)$m['user_id']?>" class="bbtn"><span class="br"><span class="bc">Написать</span></span></a>
+            <?php else: ?>
+              <span class="c_gray font_12">Ваши части</span>
+            <?php endif; ?>
           </div>
         </div>
       </div></div></div></div></div>

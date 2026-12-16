@@ -26,23 +26,26 @@
 <?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14 p5">
     <form action="/save" method="POST">
       <?=\core\Security::csrfField()?>
-      <div class="mb3">Имя</div>
-      <input class="login_input mb10" type="text" name="name" value="<?=$saveNameVal?>">
-      <br>
-      <div class="mb3">Пароль</div>
-      <input class="login_input mb10" type="password" name="password" value="">
-      <br>
-      <div class="mb3">E-mail</div>
-      <input class="login_input mb10" type="text" name="email" value="<?=$saveEmailVal?>">
-      <br>
-      <div class="mb3 font_13">
-        Введите <span class="text_red">правильный</span> e-mail, иначе вы не сможете восстановить вашего питомца!
+      <div class="form_field_group">
+        <label for="save_name">Имя питомца</label>
+        <input id="save_name" class="login_input" type="text" name="name" value="<?=$saveNameVal?>" autocomplete="username">
       </div>
-      <div class="mt5">
-        <button type="submit" class="bbtn_submit compact">
+      <div class="form_field_group">
+        <label for="save_password">Пароль</label>
+        <input id="save_password" class="login_input" type="password" name="password" value="" autocomplete="new-password">
+      </div>
+      <div class="form_field_group">
+        <label for="save_email">E-mail</label>
+        <input id="save_email" class="login_input" type="text" name="email" value="<?=$saveEmailVal?>" autocomplete="email">
+      </div>
+      <div class="mb10 font_12 c_brown3">
+        Укажите <span class="text_red bold">действующий</span> e-mail, чтобы при необходимости восстановить питомца.
+      </div>
+      <div class="mt5 mb5">
+        <button type="submit" class="bbtn_submit">
           <span class="bbtn"><span class="br"><span class="bc plr5">Сохранить</span></span></span>
         </button>
       </div>

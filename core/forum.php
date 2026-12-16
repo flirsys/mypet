@@ -59,6 +59,31 @@ class Forum {
     return $res ?: null;
   }
 
+  public function hasUnreadInCategory(int $userId, int $categoryId, int $clubId = 0): bool {
+    if ($userId <= 0 || $categoryId <= 0) return false;
+    if ($clubId > 0) {
+      $stmt = $this->db->prepare("
+        SELECT 1
+        FROM forum_threads ft
+        WHERE ft.club_id = :club_id AND ft.category_id = :cat_id
+          AND COALESCE((SELECT fr.last_read_at FROM forum_reads fr WHERE fr.user_id = :uid AND fr.thread_id = ft.id), 0) < ft.updated_at
+        LIMIT 1
+      ");
+      $stmt->execute([':club_id' => $clubId, ':cat_id' => $categoryId, ':uid' => $userId]);
+      return (bool)$stmt->fetchColumn();
+    }
+    $stmt = $this->db->prepare("
+      SELECT 1
+      FROM forum_threads ft
+      WHERE ft.club_id = 0
+        AND (ft.category_id = :cat_id OR ft.category_id IN (SELECT id FROM forum_categories WHERE parent_id = :cat_id2))
+        AND COALESCE((SELECT fr.last_read_at FROM forum_reads fr WHERE fr.user_id = :uid AND fr.thread_id = ft.id), 0) < ft.updated_at
+      LIMIT 1
+    ");
+    $stmt->execute([':cat_id' => $categoryId, ':cat_id2' => $categoryId, ':uid' => $userId]);
+    return (bool)$stmt->fetchColumn();
+  }
+
   public function getThreads(int $categoryId, int $page = 1, int $perPage = 15, int $clubId = 0, string $filter = 'all', int $currentUserId = 0, ?string $search = null): array {
     $offset = max(0, ($page - 1) * $perPage);
     $conditions = [];

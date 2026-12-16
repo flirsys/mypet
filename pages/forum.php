@@ -3,11 +3,14 @@
 <?php if ($clubId > 0 && $clubSection === 0): ?>
   <!-- CLUB FORUM 3-SECTION ROOT (Общее / Клубное / Для директора) -->
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <?php foreach ($clubSectionsList as $sec): $tc = (int)$sec['threads_count']; ?>
-      <div class="mbtn orange"><div class="mb_r"><div class="mb_c">
-        <a href="/forum?club_id=<?=(int)$clubId?>&amp;section=<?=(int)$sec['id']?>" class="font_14 c_brown3 mb_ttl chat">
+    <?php foreach ($clubSectionsList as $sec):
+      $tc = (int)$sec['threads_count'];
+      $secUnread = !empty($sec['has_unread']);
+    ?>
+      <div class="mbtn <?=$secUnread ? 'orange' : 'read_item'?>"><div class="mb_r"><div class="mb_c">
+        <a href="/forum?club_id=<?=(int)$clubId?>&amp;section=<?=(int)$sec['id']?>" class="font_14 mb_ttl <?=$secUnread ? 'chat c_brown3 bold' : 'chat_read c_gray'?>">
           <span><?=\core\Security::escape($sec['title'])?></span>
-          <span class="mbtn_meta"><?=$tc?> <?=\core\Core::numWord($tc, 'тема', 'темы', 'тем')?></span>
+          <span class="mbtn_meta <?=$secUnread ? 'ready' : ''?>"><?=$tc?> <?=\core\Core::numWord($tc, 'тема', 'темы', 'тем')?></span>
         </a>
       </div></div></div>
     <?php endforeach; ?>
@@ -49,8 +52,8 @@
       ];
     ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
-      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar font_13">
-        <?php $fIdx = 0; foreach ($filters as $k => $label): if ($fIdx++ > 0): ?><span class="tab_sep">|</span><?php endif; ?>
+      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar compact_tabs">
+        <?php $fIdx = 0; foreach ($filters as $k => $label): if ($fIdx++ > 0): ?><img src="/view/img/ico16-separator.png" width="12" height="12" alt=""><?php endif; ?>
           <a class="<?=$filter === $k ? 'online_link1' : 'online_link0'?>" href="<?=$baseFilterUrl?><?=!empty($baseParams) ? '&amp;' : ''?>filter=<?=$k?>"><?=$label?></a>
         <?php endforeach; ?>
       </div></div></div></div></div>
@@ -61,7 +64,7 @@
     <div class="msg mrg_msg1 mt5 c_brown3">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
         Поиск «<b><?=\core\Security::escape($searchQuery)?></b>»: найдено <b><?=(int)$totalThreads?></b>
-        &nbsp;<a href="<?=$clubId > 0 ? "/forum?club_id={$clubId}&amp;section={$clubSection}" : ($parentId > 0 ? "/forum?parent_id={$parentId}" : "/forum")?>" class="c_gray">[сбросить]</a>
+        &nbsp;<a href="<?=$clubId > 0 ? "/forum?club_id={$clubId}&amp;section={$clubSection}" : ($parentId > 0 ? "/forum?parent_id={$parentId}" : "/forum")?>" class="darkgreen_link">Сбросить</a>
       </div></div></div></div></div>
     </div>
   <?php endif; ?>
@@ -69,11 +72,14 @@
   <?php if ((!empty($categories) && empty($searchQuery)) || !empty($threads)): ?>
     <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <?php if (!empty($categories) && empty($searchQuery)): ?>
-        <?php foreach ($categories as $cat): $cCount = (int)($cat['threads_count'] ?? 0); ?>
-          <div class="mbtn orange"><div class="mb_r"><div class="mb_c">
-            <a href="/forum?parent_id=<?=(int)$cat['id']?>" class="font_14 c_brown3 mb_ttl chat">
+        <?php foreach ($categories as $cat):
+          $cCount = (int)($cat['threads_count'] ?? 0);
+          $catUnread = !empty($cat['has_unread']);
+        ?>
+          <div class="mbtn <?=$catUnread ? 'orange' : 'read_item'?>"><div class="mb_r"><div class="mb_c">
+            <a href="/forum?parent_id=<?=(int)$cat['id']?>" class="font_14 mb_ttl <?=$catUnread ? 'chat c_brown3 bold' : 'chat_read c_gray'?>">
               <span><?=\core\Security::escape($cat['title'])?></span>
-              <span class="mbtn_meta"><?=$cCount?> <?=\core\Core::numWord($cCount, 'тема', 'темы', 'тем')?></span>
+              <span class="mbtn_meta <?=$catUnread ? 'ready' : ''?>"><?=$cCount?> <?=\core\Core::numWord($cCount, 'тема', 'темы', 'тем')?></span>
             </a>
           </div></div></div>
         <?php endforeach; ?>
@@ -85,18 +91,18 @@
           $isUnread = !empty($t['is_unread']);
           $isPinned = !empty($t['is_pinned']);
           $isClosed = !empty($t['is_closed']);
-          $iconCls = $isUnread ? 'talk_new' : 'talk';
-          $colorCls = ($isUnread || $isPinned) ? 'c_brown3' : 'c_gray';
+          $iconCls = $isUnread ? 'talk_new' : 'talk_read';
+          $colorCls = $isUnread ? 'c_brown3 bold' : 'c_gray';
           $pinCls = $isPinned ? 'attached' : '';
         ?>
-          <div class="mbtn orange"><div class="mb_r"><div class="mb_c">
+          <div class="mbtn <?=$isUnread ? 'orange' : 'read_item'?>"><div class="mb_r"><div class="mb_c">
             <a href="/thread?id=<?=(int)$t['id']?>" class="font_14 mb_ttl <?=$iconCls?> <?=$colorCls?> <?=$pinCls?>">
               <span>
                 <?php if (!empty($t['has_poll'])): ?><img class="price_img" src="/view/image/icons/vote2.png" alt=""><?php endif; ?>
                 <?=\core\Security::escape($cleanTitle)?>
-                <?php if ($isClosed): ?><span class="small c_gray">[закрыта]</span><?php endif; ?>
+                <?php if ($isClosed): ?><img class="price_img" src="/view/img/icons/forum-locked.png" width="14" height="14" alt="Закрыта" title="Тема закрыта"><?php endif; ?>
               </span>
-              <span class="mbtn_meta"><?=(int)$t['posts_count']?></span>
+              <span class="mbtn_meta <?=$isUnread ? 'ready' : ''?>"><img class="price_img" src="/view/image/icons/talk_read.png" alt=""><?=(int)$t['posts_count']?></span>
             </a>
           </div></div></div>
         <?php endforeach; ?>
@@ -148,9 +154,9 @@
         <div class="mbtn"><div class="mb_r"><div class="mb_c">
           <a href="/add_thread?forum_id=<?=(int)$targetCatForAdd?>&amp;club_id=<?=(int)$clubId?><?=$clubId > 0 ? '&amp;section=' . (int)$clubSection : ''?>&amp;vote=1" class="mb_ttl vote"><span>Создать опрос</span></a>
         </div></div></div>
-      <?php else: ?>
-        <div class="mbtn"><div class="mb_r"><div class="mb_c">
-          <a href="/add_thread?forum_id=<?=(int)$targetCatForAdd?>&amp;club_id=<?=(int)$clubId?><?=$clubId > 0 ? '&amp;section=' . (int)$clubSection : ''?>" class="mb_ttl talk_add c_gray"><span>Создать тему (с 10 ур.)</span></a>
+      <?php elseif (!($clubId === 0 && $parentId === 1)): ?>
+        <div class="mbtn read_item"><div class="mb_r"><div class="mb_c">
+          <span class="mb_ttl talk_add c_gray"><span>Создать тему (с 10 ур.)</span></span>
         </div></div></div>
       <?php endif; ?>
       <div class="mbtn"><div class="mb_r"><div class="mb_c">

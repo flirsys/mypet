@@ -58,7 +58,12 @@
           <img class="item_icon" src="/view/image/item/herb<?=(int)$club['gerb']?>.png" alt="Герб"><br>
         <?php endif; ?>
         <span class="bold c_brown3 font_16"><?=\core\Security::escape($club['name'])?></span><br>
-        <span class="font_12 c_gray">Уровень клуба: <?=(int)$club['level']?> &bull; Участников: <?=(int)$club['members_count']?></span>
+        <div class="font_12 c_brown3 mt3">
+          <span class="stat_pair">
+            <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/level.png" alt="">Уровень: <b><?=(int)$club['level']?></b></span>
+            <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/club2.png" alt="">Участников: <b><?=(int)$club['members_count']?></b></span>
+          </span>
+        </div>
       </div>
 
       <div class="prof_stats_list">
@@ -75,9 +80,10 @@
         <div class="prof_stat_row">
           <span class="prof_stat_key">В казне</span>
           <span class="prof_stat_val">
-            <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)$club['coin'])?>
-            &middot;
-            <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?>
+            <span class="stat_pair">
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber((int)$club['coin'])?></span>
+              <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber((int)$club['heart'])?></span>
+            </span>
           </span>
         </div>
       </div>

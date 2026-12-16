@@ -32,9 +32,14 @@
     </span>
   </div>
 
-  <div class="mail_flex">
-    <a class="post_btn_top <?=$topUnread > 0 ? '' : 'muted'?>" href="/messages" title="<?=$topUnread > 0 ? 'Непрочитанные сообщения (' . $topUnread . ')' : 'Почта'?>"></a>
-  </div>
+  <?php if ($topUnread > 0): ?>
+    <div class="mail_flex">
+      <a class="top_mail_badge" href="/messages" title="Новые сообщения (<?=(int)$topUnread?>)">
+        <img src="/view/image/icons/post_new.png" width="20" height="20" alt="Почта">
+        <span><?=(int)$topUnread?></span>
+      </a>
+    </div>
+  <?php endif; ?>
 </div>
 
 <div class="rplate" title="Уровень <?=$topUserLvl?> | Опыт: <?=number_format((int)$core->user['exp'], 0, '', ' ')?> / <?=number_format((int)$core->user['exp_max'], 0, '', ' ')?>">

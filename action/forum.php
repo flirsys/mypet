@@ -29,10 +29,12 @@ if ($clubId > 0) {
   }
 
   foreach ($accessible as $secId => $secTitle) {
+    $tCnt = $forumModel->getThreadsCount($secId, $clubId);
     $clubSectionsList[] = [
       'id'            => $secId,
       'title'         => $secTitle,
-      'threads_count' => $forumModel->getThreadsCount($secId, $clubId),
+      'threads_count' => $tCnt,
+      'has_unread'    => $tCnt > 0 && $forumModel->hasUnreadInCategory($currentUserId, $secId, $clubId),
     ];
   }
 }
@@ -87,12 +89,20 @@ if ($clubId > 0 && $clubSection === 0) {
 } elseif ($parentId > 0) {
   $page_title = $currentCategory['title'] ?? 'Форум';
   $categories = $forumModel->getCategories($parentId);
+  foreach ($categories as &$cRow) {
+    $cRow['has_unread'] = $forumModel->hasUnreadInCategory($currentUserId, (int)$cRow['id'], 0);
+  }
+  unset($cRow);
   $totalThreads = $forumModel->getThreadsCount($parentId, 0, $filter, $currentUserId, $searchQuery ?: null);
   $threads = $forumModel->getThreads($parentId, $page_num, $perPage, 0, $filter, $currentUserId, $searchQuery ?: null);
   $maxPage = max(1, (int)ceil($totalThreads / $perPage));
 } else {
   $page_title = 'Форум';
   $categories = $forumModel->getCategories(0);
+  foreach ($categories as &$cRow) {
+    $cRow['has_unread'] = $forumModel->hasUnreadInCategory($currentUserId, (int)$cRow['id'], 0);
+  }
+  unset($cRow);
   $threads = [];
   $totalThreads = 0;
   $maxPage = 1;

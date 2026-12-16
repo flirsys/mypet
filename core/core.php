@@ -266,7 +266,7 @@ class Core {
     }
     $html = '<div class="pgn">';
     if ($pageNum > 1) {
-      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . '1') . '">&lt;&lt;</a>';
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . '1') . '" title="В начало"><img src="/view/image/icons/back.png" width="14" height="14" class="vm" alt="В начало"></a>';
     }
     if ($pageNum >= 2) {
       $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . ($pageNum - 1)) . '">' . ($pageNum - 1) . '</a>';
@@ -276,7 +276,7 @@ class Core {
       $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . ($pageNum + 1)) . '">' . ($pageNum + 1) . '</a>';
     }
     if ($pageNum < $maxPage) {
-      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . $maxPage) . '">&gt;&gt;</a>';
+      $html .= '<a class="page_link" href="' . htmlspecialchars($prefix . $maxPage) . '" title="В конец"><img src="/view/image/icons/right.png" width="14" height="14" class="vm" alt="В конец"></a>';
     }
     $html .= '</div>';
     return $html;

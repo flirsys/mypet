@@ -38,11 +38,14 @@
     <div class="msg mrg_msg1 mt5 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
         <div class="ui_row">
+          <div class="ui_row_ico">
+            <img src="/view/image/icons/heart.png" width="28" height="28" alt="">
+          </div>
           <div class="ui_row_body">
             <div class="ui_row_title">
-              <img class="price_img" src="/view/image/icons/heart.png" alt="">
               <span class="pay_coin"><?=$pack['hearts']?></span>
             </div>
+            <div class="ui_row_sub">Курс 1 : 500</div>
           </div>
           <div class="ui_row_act">
             <form method="POST" action="/paylist?type=heart" class="inline_form">
@@ -99,10 +102,16 @@
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/paylist?type=heart" class="mb_ttl heart"><span>Купить сердечки</span><span class="mbtn_meta">Монеты &rarr; Сердечки</span></a>
+        <a href="/paylist?type=heart" class="mb_ttl heart">
+          <span>Купить сердечки</span>
+          <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/coin.png" alt=""><img class="price_img" src="/view/image/icons/forward.png" width="12" height="12" alt=""><img class="price_img" src="/view/image/icons/heart.png" alt=""></span>
+        </a>
       </div></div></div>
       <div class="mbtn"><div class="mb_r"><div class="mb_c">
-        <a href="/paylist?type=coin" class="mb_ttl coin"><span>Обменник выставок</span><span class="mbtn_meta">Сердечки &rarr; Монеты</span></a>
+        <a href="/paylist?type=coin" class="mb_ttl coin">
+          <span>Обменник выставок</span>
+          <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/heart.png" alt=""><img class="price_img" src="/view/image/icons/forward.png" width="12" height="12" alt=""><img class="price_img" src="/view/image/icons/coin.png" alt=""></span>
+        </a>
       </div></div></div>
     </div></div></div></div></div>
   </div>

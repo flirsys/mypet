@@ -31,22 +31,15 @@
       <li><b>Обновлённый форум и почта:</b> опросы, лайки, поиск тем, фильтры, цитирование, BB-коды, смайлы и чёрный список.</li>
     </ul>
 
-    <div class="rules_b">
-      <img class="price_img" height="14" src="/view/image/icons/rules.png" alt="">
-      <span>Полезные ссылки</span>
-    </div>
-    <div class="mt5 td_un">
-      <a href="/rules">Правила общения</a> &middot;
-      <a href="/smiles">Смайлы и BB-коды</a> &middot;
-      <a href="/races?help=1">Правила скачек</a> &middot;
-      <a href="https://github.com/flirsys/mypet" target="_blank">GitHub (AGPL-3.0)</a>
-    </div>
-
   </div></div></div></div></div>
 </div>
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/" class="mb_ttl back">На главную</a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/rules" class="mb_ttl rules"><span>Правила общения</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы и BB-коды</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/races?help=1" class="mb_ttl races_ico"><span>Правила скачек</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="https://github.com/flirsys/mypet" target="_blank" class="mb_ttl document"><span>GitHub (AGPL-3.0)</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/" class="mb_ttl back"><span>На главную</span></a></div></div></div>
   </div></div></div></div></div>
 </div>

@@ -32,10 +32,10 @@
 <?php if ($confirmLogout): ?>
   <div class="lplate mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
-      <div class="orange_dark2 bold mb5">Выйти из игры?</div>
+      <div class="orange_dark2 bold font_15 mb5">Выйти из игры?</div>
       <?php if ($isUnsavedAcc): ?>
         <div class="warning bold mb5">
-          Внимание! Ваш аккаунт не сохранён — при выходе вы навсегда потеряете питомца!
+          Внимание! Ваш аккаунт не сохранён. При выходе вы навсегда потеряете питомца!
         </div>
         <div class="mb5">
           <a href="/save" class="bbtn"><span class="br"><span class="bc plr5">Сохранить питомца</span></span></a>
@@ -53,34 +53,49 @@
       </div>
     </div></div></div>
   </div>
-<?php endif; ?>
-
-<?php if ($type == false || (int)$core->user['level'] < 5): ?>
-  <div class="msg mrg_msg1 mt10 c_brown4">
+  <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <a href="/settings_game" class="bbtn mt5 mb10 btn_set">
-        <span class="br"><span class="bc center">Настройки игры</span></span>
-      </a>
-      <br>
-      <?php if ($isUnsavedAcc): ?>
-        <a href="/save" class="bbtn mt5 mb10 btn_set">
-          <span class="br"><span class="bc center">Сохранить питомца</span></span>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/settings" class="mb_ttl back"><span>Назад в настройки</span></a>
+      </div></div></div>
+    </div></div></div></div></div>
+  </div>
+<?php elseif ($type == false || (int)$core->user['level'] < 5): ?>
+  <div class="marea mt10">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/settings_game" class="mb_ttl settings">
+          <span>Настройки игры</span>
+          <span class="mbtn_meta">Интерфейс</span>
         </a>
-        <br>
+      </div></div></div>
+      <?php if ($isUnsavedAcc): ?>
+        <div class="mbtn orange"><div class="mb_r"><div class="mb_c">
+          <a href="/save" class="mb_ttl ok">
+            <span>Сохранить питомца</span>
+            <span class="mbtn_meta ready">+<img class="price_img" src="/view/image/icons/coin.png" alt="">15</span>
+          </a>
+        </div></div></div>
       <?php endif; ?>
       <?php if ((int)$core->user['level'] >= 5): ?>
-        <a href="/settings?change_name" class="bbtn mt5 mb10 btn_set">
-          <span class="br"><span class="bc center">Изменить имя</span></span>
-        </a>
-        <br>
-        <a href="/settings?change_pw" class="bbtn mt5 mb10 btn_set">
-          <span class="br"><span class="bc center">Изменить пароль</span></span>
-        </a>
-        <br>
+        <div class="mbtn"><div class="mb_r"><div class="mb_c">
+          <a href="/settings?change_name" class="mb_ttl name_ico">
+            <span>Изменить имя</span>
+            <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/coin.png" alt="">1 000</span>
+          </a>
+        </div></div></div>
+        <div class="mbtn"><div class="mb_r"><div class="mb_c">
+          <a href="/settings?change_pw" class="mb_ttl pass_ico">
+            <span>Изменить пароль</span>
+            <span class="mbtn_meta">Безопасность</span>
+          </a>
+        </div></div></div>
       <?php endif; ?>
-      <a href="/settings?confirm_logout=1" class="bbtn_red mt5 mb5 btn_set">
-        <span class="br"><span class="bc center">Выйти из игры</span></span>
-      </a>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/settings?confirm_logout=1" class="mb_ttl error">
+          <span class="c_red">Выйти из игры</span>
+        </a>
+      </div></div></div>
     </div></div></div></div></div>
   </div>
   <div class="marea mt10">

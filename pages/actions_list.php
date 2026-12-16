@@ -44,7 +44,7 @@
 <!-- COMPACT MARATHON HEADER -->
 <div class="msg mrg_msg1 mt10 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
-    <div class="orange_dark2 bold font_15 mb3">&laquo;<?=htmlspecialchars($event['title'])?>&raquo;</div>
+    <div class="orange_dark2 bold font_15 mb3"><?=htmlspecialchars($event['title'])?></div>
     <div class="c_brown4 mb5"><?=htmlspecialchars($event['description'])?></div>
     <div class="stat_chips">
       <div class="stat_chip">
@@ -57,7 +57,13 @@
       </div>
       <div class="stat_chip">
         <span class="stat_chip_lbl">Место</span>
-        <span class="stat_chip_val c_green"><?=$myRank > 0 ? ('#' . $myRank) : '&mdash;'?></span>
+        <span class="stat_chip_val c_green">
+          <?php if ($myRank > 0): ?>
+            <img class="price_img" src="/view/image/icons/award-1.png" alt=""><?=(int)$myRank?>
+          <?php else: ?>
+            нет
+          <?php endif; ?>
+        </span>
       </div>
     </div>
   </div></div></div></div></div>
@@ -145,7 +151,8 @@
         </div>
       </div>
       <div class="cntr font_12 c_brown3 mb5">
-        4&ndash;10 места: <b>250</b> монет, <b>1.5к</b> сердечек &middot; 11+ места: <b>100</b> монет, <b>500</b> сердечек
+        <div>4–10 места: <img class="price_img" src="/view/image/icons/coin.png" alt=""><b>250</b>, <img class="price_img" src="/view/image/icons/heart.png" alt=""><b>1.5к</b></div>
+        <div>11+ места: <img class="price_img" src="/view/image/icons/coin.png" alt=""><b>100</b>, <img class="price_img" src="/view/image/icons/heart.png" alt=""><b>500</b></div>
       </div>
       <div class="hr4 mb5"></div>
 
@@ -153,7 +160,7 @@
         <table class="players tlist font_14 td_un" style="width:100%;">
           <tbody>
             <tr class="c_black tlheader">
-              <td style="width:42px;">#</td>
+              <td style="width:48px;">Место</td>
               <td class="left">Питомец</td>
               <td style="width:65px;">Очки</td>
             </tr>
@@ -179,7 +186,7 @@
           </tbody>
         </table>
       <?php else: ?>
-        <div class="cntr font_13 c_gray p5">Пока нет участников — наберите первые очки!</div>
+        <div class="cntr font_13 c_gray p5">Пока нет участников, наберите первые очки!</div>
       <?php endif; ?>
     </div></div></div></div></div>
   </div>

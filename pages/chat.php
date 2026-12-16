@@ -1,6 +1,6 @@
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><?=$isClubChat ? 'Чат клуба &laquo;' . \core\Security::escape($club['name']) . '&raquo;' : 'Игровой чат'?></div>
+    <div class="tc"><?=$isClubChat ? 'Чат клуба: ' . \core\Security::escape($club['name']) : 'Игровой чат'?></div>
   </div>
 </div>
 
@@ -34,7 +34,7 @@
                   <button type="submit" class="bbtn_submit compact">
                     <span class="bbtn"><span class="br"><span class="bc plr5">Отправить</span></span></span>
                   </button>
-                  <a class="refresh_link_nofl small" href="<?=$chatBaseUrl?>">Обновить</a>
+                  <a class="refresh_link_nofl small ico_btn_inline" href="<?=$chatBaseUrl?>"><img src="/view/image/icons/refresh.png" width="14" height="14" alt=""><span>Обновить</span></a>
                 </div>
               </form>
             <?php else: ?>
@@ -70,7 +70,7 @@
                   <div class="post_chat">
                     <?php if ($u_id > 0): ?>
                       <img src="<?=$u_ava?>" class="pet_icon" alt="">
-                      <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name"><?=\core\Security::escape($u_name)?></a><?php if ($u_isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?><a class="chat_reply_link" href="<?=$replyHref?>">(»)</a><span class="c_brown3">:</span>
+                      <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name"><?=\core\Security::escape($u_name)?></a><?php if ($u_isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?><a class="reply_ico_link" href="<?=$replyHref?>" title="Ответить"><img src="/view/image/icons/forward.png" alt="Ответить"></a><span class="c_brown3">:</span>
                     <?php else: ?>
                       <img src="<?=$u_ava?>" class="pet_icon" alt="">
                       <span class="pet_name bold"><?=\core\Security::escape($u_name)?></span><span class="c_brown3">:</span>

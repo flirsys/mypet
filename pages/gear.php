@@ -47,14 +47,18 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=($pet_c == 0 ? '<span class="c_gray">Пустой слот</span>' : \core\Security::escape($sets_list[$pet_c][$i]['ru']))?>
-            <?php if ($upLvl > 0): ?><span class="c_green"> +<?=$upLvl?></span><?php endif; ?>
+            <span><?=($pet_c == 0 ? '<span class="c_gray">Пустой слот</span>' : \core\Security::escape($sets_list[$pet_c][$i]['ru']))?></span>
+            <?php if ($upLvl > 0): ?><span class="lvl_badge green">+<?=$upLvl?></span><?php endif; ?>
           </div>
           <div class="ui_row_sub">
-            <?=$type?>
-            <?php if ($pet_c != 0): ?>
-              &middot; +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$slotTotalB?></b>
-              <?php if ($upBonus > 0): ?><span class="c_green">(+<?=$upBonus?>)</span><?php endif; ?>
+            <span class="stat_pair">
+              <span class="c_gray"><?=$type?></span>
+              <?php if ($pet_c != 0): ?>
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=$slotTotalB?></b></span>
+              <?php endif; ?>
+            </span>
+            <?php if ($pet_c != 0 && $upBonus > 0): ?>
+              <div class="font_11 c_green">Заточка: +<?=$upBonus?> к красоте</div>
             <?php endif; ?>
           </div>
           <?php if ($_my && $pet_c != 0): ?>
@@ -74,11 +78,15 @@
                 <?=\core\Security::csrfField()?>
                 <input type="hidden" name="upgrade_slot" value="<?=$i?>">
                 <button type="submit" class="bbtn_submit compact">
-                  <span class="bbtn"><span class="br"><span class="bc">Улучшить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=(int)$upStats['coin']?> <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($upStats['heart'])?></span></span></span>
+                  <span class="bbtn"><span class="br"><span class="bc">Улучшить</span></span></span>
                 </button>
               </form>
+              <div class="gear_price_sub">
+                <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/coin.png" alt=""><?=(int)$upStats['coin']?></span>
+                <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($upStats['heart'])?></span>
+              </div>
             <?php else: ?>
-              <span class="c_green bold font_12">Макс. +<?=(int)$upStats['max']?></span>
+              <span class="lvl_badge green">Макс. +<?=(int)$upStats['max']?></span>
             <?php endif; ?>
           <?php elseif ($_my): ?>
             <a href="/sets" class="bbtn"><span class="br"><span class="bc">Купить</span></span></a>

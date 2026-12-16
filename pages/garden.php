@@ -22,7 +22,7 @@
 
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc"><span class="orange_dark"><?=$_my ? 'Зимний сад' : ('Сад — ' . \core\Security::escape($user['name']))?></span></div>
+    <div class="tc"><span class="orange_dark"><?=$_my ? 'Зимний сад' : ('Сад: ' . \core\Security::escape($user['name']))?></span></div>
   </div>
 </div>
 
@@ -69,10 +69,12 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=\core\Security::escape($f['name'])?>
-            <span class="orange_dark2 font_12"> +<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * (int)$f['lvl']?></span>
+            <span><?=\core\Security::escape($f['name'])?></span>
             <?php if ($f['lvl'] > 0): ?>
-              <span class="c_gray font_12">(ур. <?=(int)$f['lvl']?>)</span>
+              <span class="lvl_badge">Ур. <?=(int)$f['lvl']?></span>
+              <span class="orange_dark2 font_12 nowrap">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=2 * (int)$f['lvl']?></span>
+            <?php else: ?>
+              <span class="lvl_badge muted">Не выращен</span>
             <?php endif; ?>
           </div>
           <?php if ($f['lvl'] > 1): ?>
@@ -84,10 +86,16 @@
               <?php endfor; ?>
             </div>
           <?php endif; ?>
-          <div class="ui_row_sub">
-            <img src="<?=$f['seed']?>" class="price_img" height="14" alt="">
-            Семена: <b class="<?=$f['need_parts'] ? 'c_green' : ''?>"><?=(int)$f['parts']?> / 5</b>
-          </div>
+          <?php if ($_my): ?>
+            <div class="ui_row_sub">
+              <img src="<?=$f['seed']?>" class="price_img" height="14" alt="">
+              Семена: <b class="<?=$f['need_parts'] ? 'c_green' : ''?>"><?=(int)$f['parts']?> / 5</b>
+            </div>
+          <?php else: ?>
+            <div class="ui_row_sub">
+              Выращено цветков: <b><?=(int)$f['lvl']?></b>
+            </div>
+          <?php endif; ?>
         </div>
         <?php if ($_my): ?>
           <div class="ui_row_act">
@@ -108,11 +116,13 @@
   </div>
 <?php endforeach; ?>
 
-<div class="msg mrg_msg1 mt5 c_brown3">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
-    Из каждых 5 семян можно вырастить цветок (+2 красоты). Семена добываются на <a href="/glade" class="darkgreen_link">Поляне</a>.
-  </div></div></div></div></div>
-</div>
+<?php if ($_my): ?>
+  <div class="msg mrg_msg1 mt5 c_brown3">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
+      Из каждых 5 семян можно вырастить цветок (+2 красоты). Семена добываются на <a href="/glade" class="darkgreen_link">Поляне</a>.
+    </div></div></div></div></div>
+  </div>
+<?php endif; ?>
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">

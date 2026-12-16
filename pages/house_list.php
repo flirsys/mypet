@@ -28,9 +28,11 @@
 <?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 mb5 c_brown3">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13">
-    Бонус предметов: +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$beauty?></b> красоты
-    &middot; Уровень: <b><?=(int)$all_level?> / 120</b>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_13 cntr">
+    <span class="stat_pair">
+      <span class="stat_pair_item">Бонус: +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$beauty?></b></span>
+      <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/myhome.png" alt="">Уровень: <b><?=(int)$all_level?> / 120</b></span>
+    </span>
   </div></div></div></div></div>
 </div>
 
@@ -49,18 +51,23 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=\core\Security::escape($item)?>
-            <span class="orange_dark2 font_12"> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$lvl * 10?></span>
+            <span><?=\core\Security::escape($item)?></span>
+            <span class="lvl_badge <?=$lvl >= 10 ? 'green' : ($lvl === 0 ? 'muted' : '')?>">Ур. <?=$lvl?>/10</span>
           </div>
           <div class="ui_row_sub">
-            <span class="nowrap">
-              <?php for ($ii = 1; $ii <= 5; $ii++):
-                $s = 1;
-                if ($itemRating >= $ii) $s = 3;
-                elseif ($itemRating > $ii - 1 && $itemRating < $ii) $s = 2;
-              ?>
-                <img class="price_img" src="/view/image/icons/star<?=$s?>.png" alt="">
-              <?php endfor; ?>
+            <span class="stat_pair">
+              <span class="nowrap">
+                <?php for ($ii = 1; $ii <= 5; $ii++):
+                  $s = 1;
+                  if ($itemRating >= $ii) $s = 3;
+                  elseif ($itemRating > $ii - 1 && $itemRating < $ii) $s = 2;
+                ?>
+                  <img class="price_img" src="/view/image/icons/star<?=$s?>.png" alt="">
+                <?php endfor; ?>
+              </span>
+              <?php if ($lvl > 0): ?>
+                <span class="stat_pair_item orange_dark2 bold">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$lvl * 10?></span>
+              <?php endif; ?>
             </span>
           </div>
         </div>

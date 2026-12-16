@@ -8,11 +8,11 @@
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar">
     <a class="<?=$tab === 'pets' ? 'online_link1' : 'online_link0'?>" href="/best">Питомцы</a>
-    <span class="tab_sep">|</span>
+    <img src="/view/img/ico16-separator.png" width="14" height="14" alt="">
     <a class="<?=$tab === 'club' ? 'online_link1' : 'online_link0'?>" href="/best?club=true">Клубы</a>
-    <span class="tab_sep">|</span>
+    <img src="/view/img/ico16-separator.png" width="14" height="14" alt="">
     <a class="<?=$tab === 'charm' ? 'online_link1' : 'online_link0'?>" href="/best?charm=true">Снежки</a>
-    <span class="tab_sep">|</span>
+    <img src="/view/img/ico16-separator.png" width="14" height="14" alt="">
     <a class="<?=$tab === 'races' ? 'online_link1' : 'online_link0'?>" href="/best?races=true">Скачки</a>
   </div></div></div></div></div>
 </div>

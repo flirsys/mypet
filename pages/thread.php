@@ -7,19 +7,19 @@
 
 <?php if ($canModerate): ?>
   <div class="msg mrg_msg1 mt5 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr small">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar compact_tabs">
       <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="toggle_pin" value="1">
         <button type="submit" class="forum_inline_btn c_brown3"><?=!empty($thread['is_pinned']) ? 'Открепить' : 'Закрепить'?></button>
       </form>
-      <span class="plr5">|</span>
+      <img src="/view/img/ico16-separator.png" width="12" height="12" alt="">
       <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="inline_form">
         <?=\core\Security::csrfField()?>
         <input type="hidden" name="toggle_lock" value="1">
         <button type="submit" class="forum_inline_btn c_brown3"><?=!empty($thread['is_closed']) ? 'Открыть' : 'Закрыть'?></button>
       </form>
-      <span class="plr5">|</span>
+      <img src="/view/img/ico16-separator.png" width="12" height="12" alt="">
       <a href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;confirm_delete_thread=1" class="c_red">Удалить</a>
     </div></div></div></div></div>
   </div>
@@ -147,7 +147,7 @@
             <img src="<?=$petAva?>" class="pet_icon mb3" alt="">
             <a href="/view_profile?pet_id=<?=(int)$p['author_id']?>" class="orange_dark2 bold"><?=\core\Security::escape($p['author_name'])?></a><?php if ($isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?>
             <?php if (empty($thread['is_closed']) && $canPost): ?>
-              <a class="chat_reply_link" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;reply_to=<?=(int)$p['author_id']?>">(»)</a>
+              <a class="reply_ico_link" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;reply_to=<?=(int)$p['author_id']?>" title="Ответить"><img src="/view/image/icons/forward.png" alt="Ответить"></a>
             <?php endif; ?>
             <span class="post_date nowrap"><?=$core->formatDate((int)$p['created_at'])?></span>
           </div>
@@ -214,7 +214,8 @@
   <?php else: ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 small c_brown3">
-        BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...] &middot; <a href="/smiles" class="darkgreen_link td_un">Смайлы и BB-коды</a>
+        <div>BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...]</div>
+        <div class="mt3"><a href="/smiles" class="darkgreen_link td_un">Смайлы и подробная справка</a></div>
       </div></div></div></div></div>
     </div>
 

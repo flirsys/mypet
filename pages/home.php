@@ -232,7 +232,7 @@
                       <img class="price_img" height="20" src="/view/image/item/access51.png" alt="">
                       <span>Снежки</span>
                       <span class="mbtn_meta <?=!empty($plusFlags['charm']) ? 'ready' : ''?>">
-                        <?=\core\Security::escape($menuMeta['charm'] ?? '')?>
+                        <img class="price_img" src="/view/image/event/snow.png" width="14" height="14" alt=""><?=\core\Security::escape($menuMeta['charm'] ?? '')?>
                         <?php if (!empty($plusFlags['charm'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
                       </span>
                     </a>
@@ -249,7 +249,7 @@
                       <img class="price_img" height="20" width="20" src="/view/image/icons/horse.png" alt="">
                       <span>Скачки</span>
                       <span class="mbtn_meta <?=!empty($plusFlags['races']) ? 'ready' : ''?>">
-                        <?=\core\Security::escape($menuMeta['races'] ?? '')?>
+                        <img class="price_img" src="/view/image/icons/horse.png" width="14" height="14" alt=""><?=\core\Security::escape($menuMeta['races'] ?? '')?>
                         <?php if (!empty($plusFlags['races'])): ?><img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"><?php endif; ?>
                       </span>
                     </a>
@@ -295,7 +295,7 @@
                 <div class="mb_c">
                   <a href="/train" class="mb_ttl train">
                     <span>Тренировка</span>
-                    <span class="mbtn_meta"><?=\core\Security::escape($menuMeta['train'] ?? '')?></span>
+                    <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/glamour.png" alt=""><?=\core\Security::escape($menuMeta['train'] ?? '')?></span>
                   </a>
                 </div>
               </div>
@@ -336,7 +336,7 @@
                   <div class="mb_c">
                     <a href="/house" class="mb_ttl myhome">
                       <span>Домик</span>
-                      <span class="mbtn_meta"><?=\core\Security::escape($menuMeta['house'] ?? '')?></span>
+                      <span class="mbtn_meta"><img class="price_img" src="/view/image/icons/star2.png" alt=""><?=\core\Security::escape($menuMeta['house'] ?? '')?></span>
                     </a>
                   </div>
                 </div>
@@ -380,7 +380,7 @@
                   <a href="/task" class="mb_ttl quest">
                     <span>Задания</span>
                     <?php if ($claimableTasksCount > 0): ?>
-                      <span class="mbtn_meta ready">+<?=(int)$claimableTasksCount?> <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
+                      <span class="mbtn_meta ready">Наград: <?=(int)$claimableTasksCount?> <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
                     <?php else: ?>
                       <span class="mbtn_meta">Медали и цели</span>
                     <?php endif; ?>
@@ -394,7 +394,7 @@
                   <a href="/collections" class="mb_ttl collection">
                     <span>Коллекции</span>
                     <?php if ($canAssembleCol): ?>
-                      <span class="mbtn_meta ready">+ Собрать! <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
+                      <span class="mbtn_meta ready">Собрать! <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
                     <?php else: ?>
                       <span class="mbtn_meta">Артефакты</span>
                     <?php endif; ?>

@@ -49,14 +49,16 @@
             <img src="/view/image/item/<?=$i['icon']?>.png" alt="">
           </div>
           <div class="ui_row_body">
-            <div class="ui_row_title"><?=\core\Security::escape($i['name'])?></div>
+            <div class="ui_row_title">
+              <span><?=\core\Security::escape($i['name'])?></span>
+              <?php if ($pet_item === $itemTier): ?>
+                <span class="lvl_badge green">Надето</span>
+              <?php elseif ($pet_item > $itemTier): ?>
+                <span class="lvl_badge muted">Есть лучше</span>
+              <?php endif; ?>
+            </div>
             <div class="ui_row_sub">
               +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$i['beauty']?></b> красоты
-              <?php if ($pet_item > $itemTier): ?>
-                &middot; <span class="c_gray">текущая лучше</span>
-              <?php elseif ($pet_item === $itemTier): ?>
-                &middot; <span class="c_green bold">Надето</span>
-              <?php endif; ?>
             </div>
           </div>
           <div class="ui_row_act">

@@ -37,17 +37,18 @@
         </div>
         <div class="ui_row_body">
           <div class="ui_row_title">
-            <?=\core\Security::escape($item['title'])?>
+            <span><?=\core\Security::escape($item['title'])?></span>
             <?php if ($a['level'] > 0): ?>
-              <span class="c_green font_12"> +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$a['beauty']?>%</span>
+              <span class="lvl_badge">Ур. <?=(int)$a['level']?></span>
+            <?php else: ?>
+              <span class="lvl_badge muted">Не нанят</span>
             <?php endif; ?>
           </div>
           <div class="ui_row_sub">
             <?php if ($a['level'] > 0): ?>
               <?=sprintf($item['desc'], (int)$a['beauty'])?> <img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$item['unit']?>
-              &middot; <b class="nowrap">Ур. <?=(int)$a['level']?></b>
             <?php else: ?>
-              <span class="c_gray">Не нанят</span> &middot; <?=$item['empty_desc']?>
+              <?=$item['empty_desc']?>
             <?php endif; ?>
           </div>
         </div>

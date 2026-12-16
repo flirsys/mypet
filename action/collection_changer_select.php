@@ -2,7 +2,7 @@
 $collModel = new \core\Collection();
 $myId = (int)($core->user['id'] ?? 0);
 
-$type = isset($_GET['type']) ? (int)$_GET['type'] : 0; // 0 = want, 1 = give
+$type = (isset($_GET['type']) && (int)$_GET['type'] === 1) ? 1 : 0; // 0 = want, 1 = give
 $page_title = $type === 0 ? 'Хочу получить' : 'Отдам взамен';
 
 // If user selected a part

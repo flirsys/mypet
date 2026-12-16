@@ -44,7 +44,10 @@
           <div class="ui_row_body">
             <div class="ui_row_title"><?=\core\Security::escape($sets_list[$c_id][$i]['ru'])?></div>
             <div class="ui_row_sub">
-              <?=$slotType?> &middot; +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$sets_list[$c_id]['beauty']?></b>
+              <span class="stat_pair">
+                <span class="c_gray"><?=$slotType?></span>
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><b><?=(int)$sets_list[$c_id]['beauty']?></b></span>
+              </span>
             </div>
           </div>
           <div class="ui_row_act">
@@ -106,9 +109,11 @@
           <div class="ui_row_body">
             <div class="ui_row_title"><?=\core\Security::escape($nextItem['ru_name'])?></div>
             <div class="ui_row_sub">
-              +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$nextStats['beauty']?>
-              &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$nextStats['exp']?>
-              &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$nextStats['heart']?>
+              <span class="stat_pair">
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$nextStats['beauty']?></span>
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$nextStats['exp']?></span>
+                <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$nextStats['heart']?></span>
+              </span>
             </div>
           </div>
           <div class="ui_row_act">
@@ -140,11 +145,16 @@
           <img src="/view/image/item/<?=$curItem['name']?>.png" alt="">
         </div>
         <div class="ui_row_body">
-          <div class="ui_row_title c_gray"><?=\core\Security::escape($curItem['ru_name'])?> <span class="font_12">(используется)</span></div>
+          <div class="ui_row_title c_gray">
+            <span><?=\core\Security::escape($curItem['ru_name'])?></span>
+            <span class="lvl_badge green">Текущее</span>
+          </div>
           <div class="ui_row_sub">
-            +<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$curStats['beauty']?>
-            &middot; +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$curStats['exp']?>
-            &middot; +<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$curStats['heart']?>
+            <span class="stat_pair">
+              <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=(int)$curStats['beauty']?></span>
+              <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/expirience.png" alt=""><?=(int)$curStats['exp']?></span>
+              <span class="stat_pair_item">+<img class="price_img" src="/view/image/icons/heart.png" alt=""><?=(int)$curStats['heart']?></span>
+            </span>
           </div>
         </div>
         <div class="ui_row_act">
@@ -176,11 +186,14 @@
           <img src="/view/image/item/vip1.png" alt="">
         </div>
         <div class="ui_row_body">
-          <div class="ui_row_title green_dark">Премиум-аккаунт (24 часа)</div>
-          <div class="ui_row_sub">
-            +<img class="price_img" src="/view/image/icons/expirience.png" alt=""><b>80%</b> опыта &middot;
-            +<img class="price_img" src="/view/image/icons/heart.png" alt=""><b>50%</b> сердечек &middot;
-            -<img class="price_img" src="/view/image/icons/coin.png" alt=""><b>15%</b> витаминки
+          <div class="ui_row_title green_dark">
+            <span>Премиум</span>
+            <span class="lvl_badge">24 часа</span>
+          </div>
+          <div class="bonus_list">
+            <div class="bonus_item"><img class="price_img" src="/view/image/icons/expirience.png" alt=""><span><b>+80%</b> опыта за действия</span></div>
+            <div class="bonus_item"><img class="price_img" src="/view/image/icons/heart.png" alt=""><span><b>+50%</b> сердечек за действия</span></div>
+            <div class="bonus_item"><img class="price_img" src="/view/image/icons/coin.png" alt=""><span><b>-15%</b> к цене витаминок</span></div>
           </div>
           <?php if ($isVipActive): ?>
             <div class="font_12 c_green bold">Действует до <?=$core->formatDate($core->user['premium_time'])?></div>
