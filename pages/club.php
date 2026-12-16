@@ -163,11 +163,6 @@
         <div class="mbtn"><div class="mb_r"><div class="mb_c">
           <a href="/club_history?id=<?=(int)$club['id']?>" class="mb_ttl history"><span>История клуба</span></a>
         </div></div></div>
-        <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
-          <div class="mbtn"><div class="mb_r"><div class="mb_c">
-            <a href="/club_settings?id=<?=(int)$club['id']?>&amp;tab=hint" class="mb_ttl hint"><span>Объявления</span></a>
-          </div></div></div>
-        <?php endif; ?>
         <div class="mbtn"><div class="mb_r"><div class="mb_c">
           <a href="/club_settings?id=<?=(int)$club['id']?>" class="mb_ttl settings"><span>Настройки клуба</span></a>
         </div></div></div>
@@ -175,48 +170,50 @@
     </div>
   <?php endif; ?>
 
-  <!-- MEMBERS LIST (.ui_row) -->
+  <!-- MEMBERS LIST (compact single-row) -->
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="club_desc bold mb5 cntr">Состав клуба (<?=(int)$totalMembers?> из <?=(int)$maxMembers?>)</div>
-      <?php foreach ($members as $idx => $m): ?>
-        <?php
-          $mUid = (int)$m['user_id'];
-          $mRole = (int)$m['role'];
-          $roleClass = ($mRole >= \core\Club::ROLE_DEPUTY) ? 'c_green' : 'c_gray5';
-          $roleLabel = \core\Club::$roleNames[$mRole] ?? 'Участник';
-          $petAva = \core\Races::getSmallAvatar(isset($m['pet']) ? (int)$m['pet'] : 1);
-          $lastOnline = (int)($m['online_time'] ?? 0);
-          $isOnline = \core\Core::isUserOnline($m);
-          $isInactive = $lastOnline > 0 && (time() - $lastOnline) > 7 * 86400;
-          $canEditRole = $isMember && $myRole >= \core\Club::ROLE_CURATOR && $mUid !== (int)$core->user['id'] && ($myRole > $mRole || $myRole === \core\Club::ROLE_DIRECTOR);
-        ?>
-        <?php if ($idx > 0): ?><div class="hr mar4tb"></div><?php endif; ?>
-        <div class="ui_row">
-          <div class="ui_row_body">
-            <div class="ui_row_title">
+      <div class="club_desc bold mb3 cntr">Состав клуба (<?=(int)$totalMembers?> из <?=(int)$maxMembers?>)</div>
+      <div class="club_members_list">
+        <?php $showActionCol = $isMember && $myRole >= \core\Club::ROLE_CURATOR; ?>
+        <?php foreach ($members as $m): ?>
+          <?php
+            $mUid = (int)$m['user_id'];
+            $mRole = (int)$m['role'];
+            $roleClass = ($mRole >= \core\Club::ROLE_DEPUTY) ? 'c_green bold' : (($mRole === \core\Club::ROLE_CURATOR) ? 'c_green' : 'c_gray5');
+            $roleLabel = \core\Club::$roleNames[$mRole] ?? 'Участник';
+            $petAva = \core\Races::getSmallAvatar(isset($m['pet']) ? (int)$m['pet'] : 1);
+            $lastOnline = (int)($m['online_time'] ?? 0);
+            $isOnline = \core\Core::isUserOnline($m);
+            $isInactive = $lastOnline > 0 && (time() - $lastOnline) > 7 * 86400;
+            $canEditRole = $showActionCol && $mUid !== (int)$core->user['id'] && ($myRole > $mRole || $myRole === \core\Club::ROLE_DIRECTOR);
+          ?>
+          <div class="club_member_row">
+            <div class="club_member_left">
               <?php if ($isInactive): ?>
-                <img class="price_img" src="/view/img/icons/excl.png" height="16" alt="Неактивен" title="Не заходил более 7 дней">
+                <img class="club_member_ava" src="/view/img/icons/excl.png" alt="Неактивен" title="Не заходил более 7 дней">
               <?php else: ?>
-                <img class="price_img" src="<?=$petAva?>" alt="">
+                <img class="club_member_ava" src="<?=$petAva?>" alt="">
               <?php endif; ?>
-              <a href="/view_profile?pet_id=<?=$mUid?>"><?=\core\Security::escape($m['name'])?></a>
+              <a href="/view_profile?pet_id=<?=$mUid?>" class="club_member_name"><?=\core\Security::escape($m['name'])?></a>
               <?php if ($isOnline): ?>
-                <img class="price_img" src="/view/image/icons/online.png" alt="">
+                <img class="club_member_online" src="/view/image/icons/online.png" alt="Онлайн">
               <?php endif; ?>
             </div>
-            <div class="ui_row_sub">
-              <span class="<?=$roleClass?>"><?=$roleLabel?></span> &middot;
-              Опыт: <b><?=$core->formatNumber((int)$m['exp_contributed'])?></b>
+            <div class="club_member_right">
+              <span class="club_member_role <?=$roleClass?>"><?=$roleLabel?></span>
+              <span class="club_member_exp" title="Вклад в опыт клуба">
+                <img src="/view/image/icons/expirience.png" alt=""><?=$core->formatNumber((int)$m['exp_contributed'])?>
+              </span>
+              <?php if ($canEditRole): ?>
+                <a href="/assign?pet_id=<?=$mUid?>" class="club_member_act">Звание</a>
+              <?php elseif ($showActionCol): ?>
+                <span class="club_member_act_spacer"></span>
+              <?php endif; ?>
             </div>
           </div>
-          <?php if ($canEditRole): ?>
-            <div class="ui_row_act">
-              <a href="/assign?pet_id=<?=$mUid?>" class="ui_row_link">Звание</a>
-            </div>
-          <?php endif; ?>
-        </div>
-      <?php endforeach; ?>
+        <?php endforeach; ?>
+      </div>
 
       <?=\core\Core::renderPagination($page_num, $maxPage, '/club?id=' . (int)$club['id'])?>
     </div></div></div></div></div>
@@ -248,12 +245,6 @@
           <span class="bbtn mt7 mb5"><span class="br"><span class="bc plr5">Подать заявку в клуб</span></span></span>
         </button>
       </form>
-    </div>
-  <?php elseif ($isMember && $myRole < \core\Club::ROLE_DIRECTOR): ?>
-    <div class="cntr mt10 mb10">
-      <a href="/leave_club?id=<?=(int)$club['id']?>" class="small c_gray td_un">
-        Покинуть клуб
-      </a>
     </div>
   <?php endif; ?>
 

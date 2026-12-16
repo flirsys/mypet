@@ -16,30 +16,38 @@
     <?php if (empty($history)): ?>
       <div class="cntr font_14 c_gray">Записей пока нет</div>
     <?php else: ?>
-      <?php foreach ($history as $h): ?>
-        <div class="mb2">
-          <span class="c_gray"><?=date('d.m H:i', (int)$h['created_at'])?></span>
-          <?php if (!empty($h['actor_id']) && !empty($h['actor_name'])): ?>
-            <a href="/view_profile?pet_id=<?=(int)$h['actor_id']?>" class="pet_name"><?=\core\Security::escape($h['actor_name'])?></a>
-          <?php endif; ?>
-
-          <?php if ($type === 2): ?>
-            <span class="orange_dark2"> <?=\core\Security::escape($h['text'])?></span>
-          <?php else: ?>
-            <?php if ($h['action'] === 'accept'): ?>
-              <span class="succes"> принял </span><a href="/view_profile?pet_id=<?=(int)$h['target_id']?>" class="pet_name"><?=\core\Security::escape($h['target_name'] ?: 'Игрока')?></a>
-            <?php elseif ($h['action'] === 'kick'): ?>
-              <span class="warning"> исключил </span><a href="/view_profile?pet_id=<?=(int)$h['target_id']?>" class="pet_name"><?=\core\Security::escape($h['target_name'] ?: 'Игрока')?></a><span class="warning"> из клуба</span>
-            <?php elseif ($h['action'] === 'leave'): ?>
-              <span class="warning"> покинул клуб</span>
-            <?php elseif ($h['action'] === 'promote'): ?>
-              <span class="succes"> <?=\core\Security::escape($h['text'])?></span>
-            <?php else: ?>
-              <span class="orange_dark2"> <?=\core\Security::escape($h['text'])?></span>
+      <div class="club_members_list">
+        <?php foreach ($history as $h):
+          $actorName = (string)($h['actor_name'] ?? '');
+          $bodyText = trim((string)($h['text'] ?? ''));
+          if ($actorName !== '' && mb_stripos($bodyText, $actorName . ' ', 0, 'UTF-8') === 0) {
+            $bodyText = ltrim(mb_substr($bodyText, mb_strlen($actorName, 'UTF-8'), null, 'UTF-8'));
+          }
+        ?>
+          <div class="club_member_row" style="display: block; padding: 5px 2px;">
+            <span class="c_gray font_12"><?=date('d.m H:i', (int)$h['created_at'])?></span>
+            <?php if (!empty($h['actor_id']) && $actorName !== ''): ?>
+              <a href="/view_profile?pet_id=<?=(int)$h['actor_id']?>" class="pet_name bold"><?=\core\Security::escape($actorName)?></a>
             <?php endif; ?>
-          <?php endif; ?>
-        </div>
-      <?php endforeach; ?>
+
+            <?php if ($type === 2): ?>
+              <span class="orange_dark2"> <?=\core\Security::escape($bodyText)?></span>
+            <?php else: ?>
+              <?php if ($h['action'] === 'accept'): ?>
+                <span class="succes"> принял </span><a href="/view_profile?pet_id=<?=(int)$h['target_id']?>" class="pet_name bold"><?=\core\Security::escape($h['target_name'] ?: 'Игрока')?></a>
+              <?php elseif ($h['action'] === 'kick'): ?>
+                <span class="warning"> исключил </span><a href="/view_profile?pet_id=<?=(int)$h['target_id']?>" class="pet_name bold"><?=\core\Security::escape($h['target_name'] ?: 'Игрока')?></a><span class="warning"> из клуба</span>
+              <?php elseif ($h['action'] === 'leave'): ?>
+                <span class="warning"> покинул клуб</span>
+              <?php elseif ($h['action'] === 'promote'): ?>
+                <span class="succes"> <?=\core\Security::escape($bodyText)?></span>
+              <?php else: ?>
+                <span class="orange_dark2"> <?=\core\Security::escape($bodyText)?></span>
+              <?php endif; ?>
+            <?php endif; ?>
+          </div>
+        <?php endforeach; ?>
+      </div>
     <?php endif; ?>
 
     <?php if ($totalPages > 1): ?>

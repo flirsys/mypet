@@ -47,19 +47,21 @@
         <span class="span1_gift c_orange4">
           От
           <?php if ((int)$from['id'] > 0): ?>
-            <a class="pet_name ib c_orange4 font_15 bold" href="/view_profile?pet_id=<?=(int)$from['id']?>">
-              <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)$from['pet'])?>" alt="">
-              <?=\core\Security::escape($from['name'])?>
-            </a>
+            <img class="price_img" src="<?=\core\Races::getSmallAvatar((int)$from['pet'])?>" alt="">
+            <a class="pet_name ib c_orange4 font_15 bold" href="/view_profile?pet_id=<?=(int)$from['id']?>"><?=\core\Security::escape($from['name'])?></a>
           <?php else: ?>
             <span class="pet_name ib c_orange4 font_15 bold"><?=\core\Security::escape($from['name'])?></span>
           <?php endif; ?>
         </span>
         <span class="c_gray font_12 nowrap"><?=$core->formatDate($gift['time'])?></span>
       </div>
-      <div class="center m-gift" style="background-color: <?=$gifts->getGradientColor($gift['rare'] * 100)?>;">
+      <?php
+        $rareVal = (float)($gift['rare'] ?? 0);
+        $rareFmt = $rareVal > 0 ? rtrim(rtrim(number_format($rareVal, 3, '.', ''), '0'), '.') : '0';
+      ?>
+      <div class="center m-gift" style="background-color: <?=$gifts->getGradientColor($rareVal * 100)?>;">
         <img src="/view/image/item/present<?=(int)$gift['giftid']?>.png" style="width: 60px;" alt="">
-        <br><span>Редкость: <?=(int)$gift['rare']?></span>
+        <br><span>Редкость: <?=$rareFmt?></span>
         <?=$gift['text'] != '' ? '<div>' . $core->lowBB($gift['text']) . '</div>' : ''?>
       </div>
       <?php if ($controlMode): ?>

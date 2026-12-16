@@ -83,8 +83,8 @@
 <div class="msg mrg_msg1 mt5 c_brown3">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_12">
     Дополнительно <?=(int)$club['level']?> уровень клуба даёт
-    +<img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$bonuses['level_hearts']?>% к сердечкам
-    и +<img src="/view/image/icons/expirience.png" class="price_img" alt=""><?=(int)$bonuses['level_exp']?>% к опыту.
+    <span class="nowrap">+<img src="/view/image/icons/heart.png" class="price_img" alt=""><b><?=(int)$bonuses['level_hearts']?>%</b> к сердечкам</span>
+    и <span class="nowrap">+<img src="/view/image/icons/expirience.png" class="price_img" alt=""><b><?=(int)$bonuses['level_exp']?>%</b> к опыту.</span>
   </div></div></div></div></div>
 </div>
 

@@ -70,10 +70,10 @@ $formAction = ($type === 'all') ? '/task' : ('/task?type=' . htmlspecialchars($t
             <div class="ui_row_body">
               <div class="ui_row_title">
                 <a href="/task_detail?id=<?=$tid?>"><?=htmlspecialchars($t['title'])?></a>
-                <?php if (!empty($t['bonus_text'])): ?>
-                  <span class="succes font_12"> &middot; <?=htmlspecialchars($t['bonus_text'])?></span>
-                <?php endif; ?>
               </div>
+              <?php if (!empty($t['bonus_text'])): ?>
+                <div class="succes font_12 bold"><?=htmlspecialchars($t['bonus_text'])?></div>
+              <?php endif; ?>
               <?php if (!$claimed): ?>
                 <div class="prg pdark blue mt2 mb2">
                   <div class="end"><div class="rate" style="width:<?=$medalPct?>%;"><div class="rr"><div class="rl"></div></div></div></div>

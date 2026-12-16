@@ -145,9 +145,9 @@
         <div class="thread_msg" id="post-<?=(int)$p['id']?>">
           <div class="thread_title">
             <img src="<?=$petAva?>" class="pet_icon mb3" alt="">
-            <a href="/view_profile?pet_id=<?=(int)$p['author_id']?>" class="orange_dark2"><?=\core\Security::escape($p['author_name'])?></a><?php if ($isOnline): ?><img class="price_img" src="/view/image/icons/online.png" alt=""><?php endif; ?>
+            <a href="/view_profile?pet_id=<?=(int)$p['author_id']?>" class="orange_dark2 bold"><?=\core\Security::escape($p['author_name'])?></a><?php if ($isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?>
             <?php if (empty($thread['is_closed']) && $canPost): ?>
-              <a class="c_blue3" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;reply_to=<?=(int)$p['author_id']?>">(»)</a>
+              <a class="chat_reply_link" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;reply_to=<?=(int)$p['author_id']?>">(»)</a>
             <?php endif; ?>
             <span class="post_date nowrap"><?=$core->formatDate((int)$p['created_at'])?></span>
           </div>

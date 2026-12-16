@@ -45,7 +45,7 @@
           <div class="ui_row_sub">
             <?php if ($a['level'] > 0): ?>
               <?=sprintf($item['desc'], (int)$a['beauty'])?> <img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$item['unit']?>
-              &middot; <b>Ур. <?=(int)$a['level']?></b>
+              &middot; <b class="nowrap">Ур. <?=(int)$a['level']?></b>
             <?php else: ?>
               <span class="c_gray">Не нанят</span> &middot; <?=$item['empty_desc']?>
             <?php endif; ?>

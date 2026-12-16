@@ -69,13 +69,11 @@
   <?php if ((!empty($categories) && empty($searchQuery)) || !empty($threads)): ?>
     <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <?php if (!empty($categories) && empty($searchQuery)): ?>
-        <?php foreach ($categories as $cat): ?>
+        <?php foreach ($categories as $cat): $cCount = (int)($cat['threads_count'] ?? 0); ?>
           <div class="mbtn orange"><div class="mb_r"><div class="mb_c">
             <a href="/forum?parent_id=<?=(int)$cat['id']?>" class="font_14 c_brown3 mb_ttl chat">
               <span><?=\core\Security::escape($cat['title'])?></span>
-              <?php if (!empty($cat['threads_count'])): ?>
-                <span class="mbtn_meta"><?=(int)$cat['threads_count']?></span>
-              <?php endif; ?>
+              <span class="mbtn_meta"><?=$cCount?> <?=\core\Core::numWord($cCount, 'тема', 'темы', 'тем')?></span>
             </a>
           </div></div></div>
         <?php endforeach; ?>

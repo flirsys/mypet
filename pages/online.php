@@ -36,15 +36,16 @@
 
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14 left cntr">
-    <table class="tlist mt5 mb10">
+    <table class="tlist mt5 mb5">
       <tbody>
         <tr class="c_black tlheader">
-          <td class="left">Имя</td>
-          <td><?=$isClubOnly ? 'Красота' : 'Уровень'?></td>
+          <td class="left">Питомец</td>
+          <td>Красота</td>
+          <td>Уровень</td>
         </tr>
         <?php if (empty($list)): ?>
           <tr>
-            <td colspan="2" class="cntr p10 c_gray">Игроков не найдено</td>
+            <td colspan="3" class="cntr p10 c_gray">Игроков не найдено</td>
           </tr>
         <?php else: ?>
           <?php foreach ($list as $pet):
@@ -53,7 +54,7 @@
             <tr>
               <td class="left best_name">
                 <img class="price_img" src="<?=$petAva?>" alt="">
-                <a class="c_brown3 td_un" href="/view_profile?pet_id=<?=(int)$pet['id']?>"><?=\core\Security::escape($pet['name'])?></a>
+                <a class="c_brown3 bold td_un" href="/view_profile?pet_id=<?=(int)$pet['id']?>"><?=\core\Security::escape($pet['name'])?></a>
                 <?php if ($canInvite && $isClubOnly && (int)$pet['id'] !== (int)$myId): ?>
                   <form method="POST" action="/invite" class="inline_form">
                     <?=\core\Security::csrfField()?>
@@ -66,7 +67,10 @@
                 <?php endif; ?>
               </td>
               <td class="cntr">
-                <?=$isClubOnly ? (int)($pet['beauty'] ?? $pet['level']) : (int)$pet['level']?>
+                <img class="price_img" src="/view/image/icons/beauty.png" alt=""><?=$core->formatNumber((int)($pet['beauty'] ?? 0))?>
+              </td>
+              <td class="cntr">
+                <img class="price_img" src="/view/image/icons/level.png" alt=""><b><?=(int)$pet['level']?></b>
               </td>
             </tr>
           <?php endforeach; ?>

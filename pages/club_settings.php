@@ -10,27 +10,27 @@
   $canLeaveClub = !($myRole === \core\Club::ROLE_DIRECTOR && (int)($club['members_count'] ?? 1) > 1);
 ?>
 <div class="ttl lgreen mrg_ttl mt10">
-  <div class="tr"><div class="tc">Управление клубом: <?=\core\Security::escape($club['name'])?></div></div>
+  <div class="tr"><div class="tc"><?=$myRole >= \core\Club::ROLE_CURATOR ? 'Управление клубом' : 'Настройки клуба'?>: <?=\core\Security::escape($club['name'])?></div></div>
 </div>
 
-<div class="msg mrg_msg1 mt10 mb5 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
-    <div class="tab_bar">
-      <a href="/club_settings?id=<?=$clubId?>&amp;tab=main" class="<?=$tab === 'main' ? 'online_link1' : 'online_link0'?>">Общие</a>
-      <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+<?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+  <div class="msg mrg_msg1 mt10 mb5 c_brown4">
+    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr">
+      <div class="tab_bar compact_tabs">
+        <a href="/club_settings?id=<?=$clubId?>&amp;tab=main" class="<?=$tab === 'main' ? 'online_link1' : 'online_link0'?>">Общие</a>
         <a href="/club_settings?id=<?=$clubId?>&amp;tab=members" class="<?=$tab === 'members' ? 'online_link1' : 'online_link0'?>">Участники</a>
         <a href="/club_settings?id=<?=$clubId?>&amp;tab=hint" class="<?=$tab === 'hint' ? 'online_link1' : 'online_link0'?>">Объявление</a>
-      <?php endif; ?>
-      <?php if ($myRole >= \core\Club::ROLE_DEPUTY): ?>
-        <a href="/club_settings?id=<?=$clubId?>&amp;tab=about" class="<?=$tab === 'about' ? 'online_link1' : 'online_link0'?>">О клубе</a>
-        <a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="<?=$tab === 'gerb' ? 'online_link1' : 'online_link0'?>">Герб</a>
-      <?php endif; ?>
-      <?php if ($myRole >= \core\Club::ROLE_DIRECTOR): ?>
-        <a href="/club_settings?id=<?=$clubId?>&amp;tab=rename" class="<?=$tab === 'rename' ? 'online_link1' : 'online_link0'?>">Имя</a>
-      <?php endif; ?>
-    </div>
-  </div></div></div></div></div>
-</div>
+        <?php if ($myRole >= \core\Club::ROLE_DEPUTY): ?>
+          <a href="/club_settings?id=<?=$clubId?>&amp;tab=about" class="<?=$tab === 'about' ? 'online_link1' : 'online_link0'?>">О клубе</a>
+          <a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="<?=$tab === 'gerb' ? 'online_link1' : 'online_link0'?>">Герб</a>
+        <?php endif; ?>
+        <?php if ($myRole >= \core\Club::ROLE_DIRECTOR): ?>
+          <a href="/club_settings?id=<?=$clubId?>&amp;tab=rename" class="<?=$tab === 'rename' ? 'online_link1' : 'online_link0'?>">Имя</a>
+        <?php endif; ?>
+      </div>
+    </div></div></div></div></div>
+  </div>
+<?php endif; ?>
 
 <!-- NOTICES -->
 <?php if (!empty($errText)): ?>
@@ -66,6 +66,12 @@
           <span class="prof_stat_key">Ваша должность</span>
           <span class="prof_stat_val"><?=\core\Security::escape($member['role_name'] ?? 'Участник')?></span>
         </div>
+        <?php if (!empty($roleDesc)): ?>
+          <div class="prof_stat_row">
+            <span class="prof_stat_key">Права</span>
+            <span class="prof_stat_val" style="font-weight: normal;"><?=\core\Security::escape($roleDesc)?></span>
+          </div>
+        <?php endif; ?>
         <div class="prof_stat_row">
           <span class="prof_stat_key">В казне</span>
           <span class="prof_stat_val">
@@ -81,7 +87,23 @@
   <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_budget_history?id=<?=$clubId?>" class="mb_ttl budget"><span>Казна и вклады</span></a></div></div></div>
     <?php if ($myRole >= \core\Club::ROLE_CURATOR): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c">
+        <a href="/reception?id=<?=$clubId?>" class="mb_ttl reception">
+          <span>Набор в клуб</span>
+          <?php if (!empty($pendingRequestsCount)): ?>
+            <span class="mbtn_meta ready"><?=(int)$pendingRequestsCount?> <img src="/view/img/ico16-plus.png" width="16" height="16" alt="+"></span>
+          <?php endif; ?>
+        </a>
+      </div></div></div>
       <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=members" class="mb_ttl edit"><span>Управление участниками</span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=hint" class="mb_ttl hint"><span>Объявление клуба</span></a></div></div></div>
+    <?php endif; ?>
+    <?php if ($myRole >= \core\Club::ROLE_DEPUTY): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=about" class="mb_ttl edit"><span>Описание и девиз клуба</span></a></div></div></div>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=gerb" class="mb_ttl best"><span>Герб клуба</span></a></div></div></div>
+    <?php endif; ?>
+    <?php if ($myRole >= \core\Club::ROLE_DIRECTOR): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/club_settings?id=<?=$clubId?>&amp;tab=rename" class="mb_ttl settings"><span>Переименовать клуб</span></a></div></div></div>
     <?php endif; ?>
     <?php if (!empty($canClaimLead)): ?>
       <form method="POST" action="/club_settings?id=<?=$clubId?>" class="block_form">
@@ -97,40 +119,46 @@
     <?php endif; ?>
   </div></div></div></div></div></div>
 
+  <?php if (!$canLeaveClub): ?>
+    <div class="msg mrg_msg1 mt5 c_brown4">
+      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_12 c_gray">
+        Чтобы покинуть клуб, сначала передайте звание Директора другому участнику в разделе «Участники».
+      </div></div></div></div></div>
+    </div>
+  <?php endif; ?>
+
 <!-- TAB CONTENT: MEMBERS -->
 <?php elseif ($tab === 'members' && $myRole >= \core\Club::ROLE_CURATOR): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-      <div class="bold mb5 cntr">Управление участниками</div>
-      <?php
-        $manageableCount = 0;
-        foreach (($clubMembers ?? []) as $cm):
-          $cmUid = (int)$cm['user_id'];
-          if ($cmUid === (int)$core->user['id']) continue;
-          $cmRole = (int)$cm['role'];
-          $canManage = ($myRole > $cmRole || $myRole === \core\Club::ROLE_DIRECTOR);
-          $petAva = \core\Races::getSmallAvatar(isset($cm['pet']) ? (int)$cm['pet'] : 1);
-          $roleName = \core\Club::$roleNames[$cmRole] ?? 'Участник';
-          $manageableCount++;
-      ?>
-        <?php if ($manageableCount > 1): ?><div class="hr mar4tb"></div><?php endif; ?>
-        <div class="ui_row">
-          <div class="ui_row_body">
-            <div class="ui_row_title">
-              <img class="price_img" src="<?=$petAva?>" alt="">
-              <a href="/view_profile?pet_id=<?=$cmUid?>"><?=\core\Security::escape($cm['name'])?></a>
+      <div class="bold mb3 cntr">Управление участниками</div>
+      <div class="club_members_list">
+        <?php
+          $manageableCount = 0;
+          foreach (($clubMembers ?? []) as $cm):
+            $cmUid = (int)$cm['user_id'];
+            if ($cmUid === (int)$core->user['id']) continue;
+            $cmRole = (int)$cm['role'];
+            $canManage = ($myRole > $cmRole || $myRole === \core\Club::ROLE_DIRECTOR);
+            $petAva = \core\Races::getSmallAvatar(isset($cm['pet']) ? (int)$cm['pet'] : 1);
+            $roleName = \core\Club::$roleNames[$cmRole] ?? 'Участник';
+            $roleClass = ($cmRole >= \core\Club::ROLE_DEPUTY) ? 'c_green bold' : (($cmRole === \core\Club::ROLE_CURATOR) ? 'c_green' : 'c_gray5');
+            $manageableCount++;
+        ?>
+          <div class="club_member_row">
+            <div class="club_member_left">
+              <img class="club_member_ava" src="<?=$petAva?>" alt="">
+              <a href="/view_profile?pet_id=<?=$cmUid?>" class="club_member_name"><?=\core\Security::escape($cm['name'])?></a>
             </div>
-            <div class="ui_row_sub"><?=$roleName?> &middot; Опыт: <?=$core->formatNumber((int)($cm['exp_contributed'] ?? 0))?></div>
+            <div class="club_member_right">
+              <span class="club_member_role <?=$roleClass?>"><?=$roleName?></span>
+              <?php if ($canManage): ?>
+                <a href="/assign?pet_id=<?=$cmUid?>" class="club_member_act">Звание</a>
+              <?php endif; ?>
+            </div>
           </div>
-          <div class="ui_row_act">
-            <?php if ($canManage): ?>
-              <a href="/assign?pet_id=<?=$cmUid?>" class="bbtn"><span class="br"><span class="bc">Звание</span></span></a>
-            <?php else: ?>
-              <span class="c_gray font_12"><?=$roleName?></span>
-            <?php endif; ?>
-          </div>
-        </div>
-      <?php endforeach; ?>
+        <?php endforeach; ?>
+      </div>
       <?php if ($manageableCount === 0): ?>
         <div class="marea_empty">Других участников в клубе пока нет.</div>
       <?php endif; ?>

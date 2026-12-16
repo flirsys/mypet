@@ -33,15 +33,15 @@
       </div>
       <form class="pt5" action="/club_budget?id=<?=(int)$club['id']?>" method="POST">
         <?=\core\Security::csrfField()?>
-        <div class="mt5 mb5" style="padding-right: 18px;">
-          <img class="price_img ib" src="/view/image/icons/coin.png" alt="">
-          <input type="number" min="0" class="login_input" name="coin" style="text-align: left;" placeholder="Монеты (у вас: <?=(int)$core->user['coin']?>)"><br>
+        <div class="budget_input_row">
+          <img class="price_img" src="/view/image/icons/coin.png" alt="">
+          <input type="number" min="0" class="login_input" name="coin" placeholder="Монеты (у вас: <?=$core->formatNumber((int)$core->user['coin'])?>)">
         </div>
-        <div class="mt5 mb10" style="padding-right: 18px;">
-          <img class="price_img ib" src="/view/image/icons/heart.png" alt="">
-          <input type="number" min="0" class="login_input" name="heart" style="text-align: left;" placeholder="Сердечки (у вас: <?=$core->formatNumber((int)$core->user['heart'])?>)"><br>
+        <div class="budget_input_row">
+          <img class="price_img" src="/view/image/icons/heart.png" alt="">
+          <input type="number" min="0" class="login_input" name="heart" placeholder="Сердечки (у вас: <?=$core->formatNumber((int)$core->user['heart'])?>)">
         </div>
-        <div class="mt5 cntr">
+        <div class="mt10 cntr">
           <button type="submit" class="bbtn_submit compact">
             <span class="bbtn"><span class="br"><span class="bc plr5">Пополнить казну</span></span></span>
           </button>

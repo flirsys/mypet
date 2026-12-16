@@ -11,12 +11,14 @@
           <div class="wr_c4 font_14">
             <img src="/view/image/welcome.png" alt="Мой питомец"><br>
             <div class="mb10">
-              <a href="/start" class="bbtn mt5 mb5" style="width: 120px">
-                <span class="br">
-                  <span class="bc">Начать игру</span>
-                </span>
-              </a>
-              <br>Привет! Я твой питомец, люби и ухаживай за мной, и я отплачу тебе любовью, преданностью и победами на выставках!
+              <div class="mt7 mb10">
+                <a href="/start" class="bbtn" style="width: 140px">
+                  <span class="br">
+                    <span class="bc">Начать игру</span>
+                  </span>
+                </a>
+              </div>
+              Привет! Я твой питомец, люби и ухаживай за мной, и я отплачу тебе любовью, преданностью и победами на выставках!
             </div>
           </div>
         </div>

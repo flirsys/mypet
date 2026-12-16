@@ -75,11 +75,11 @@
               <span class="c_gray font_12">(ур. <?=(int)$f['lvl']?>)</span>
             <?php endif; ?>
           </div>
-          <?php if ($f['lvl'] > 0): ?>
+          <?php if ($f['lvl'] > 1): ?>
             <div class="shelf_slots">
               <?php for ($slot = 0; $slot < 4; $slot++): ?>
                 <?php if ($f[$slot] > 0): ?>
-                  <img src="/view/image/glade/flower<?=(int)$idx?>_<?=(int)round(min(max($f[$slot] / 4, 1), 5))?>.png" height="<?=min(38, 22 + $f[$slot] * 2)?>" alt="">
+                  <img src="/view/image/glade/flower<?=(int)$idx?>_<?=(int)round(min(max($f[$slot] / 4, 1), 5))?>.png" height="<?=min(32, 20 + $f[$slot] * 2)?>" alt="">
                 <?php endif; ?>
               <?php endfor; ?>
             </div>

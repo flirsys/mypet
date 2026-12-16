@@ -16,13 +16,26 @@ if (!$member) {
   exit;
 }
 
-$member['role_name'] = \core\Club::$roleNames[(int)$member['role']] ?? 'Участник';
+$myRole = (int)$member['role'];
+$member['role_name'] = \core\Club::$roleNames[$myRole] ?? 'Участник';
+$roleRankNum = \core\Club::$roleToRank[$myRole] ?? 6;
+$roleDesc = \core\Club::$rankDescriptions[$roleRankNum] ?? '';
 $club['members_count'] = $clubModel->getMembersCount((int)$club['id']);
+$pendingRequestsCount = ($myRole >= \core\Club::ROLE_CURATOR) ? $clubModel->getPendingRequestsCount((int)$club['id']) : 0;
 
 $page_title = 'Настройки клуба';
 $tab = $_GET['tab'] ?? 'main';
-$allowedTabs = ['main', 'members', 'about', 'hint', 'gerb', 'rename'];
-if (!in_array($tab, $allowedTabs, true)) $tab = 'main';
+$tabMinRole = [
+  'main' => \core\Club::ROLE_NOVICE,
+  'members' => \core\Club::ROLE_CURATOR,
+  'hint' => \core\Club::ROLE_CURATOR,
+  'about' => \core\Club::ROLE_DEPUTY,
+  'gerb' => \core\Club::ROLE_DEPUTY,
+  'rename' => \core\Club::ROLE_DIRECTOR,
+];
+if (!isset($tabMinRole[$tab]) || $myRole < $tabMinRole[$tab]) {
+  $tab = 'main';
+}
 
 $flash = \core\Core::getFlash('club_settings');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
@@ -109,9 +122,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $clubMembers = [];
 if ($tab === 'members') {
-  if ((int)$member['role'] < \core\Club::ROLE_CURATOR) {
-    header('Location: /club_settings?id=' . (int)$club['id']);
-    exit;
-  }
   $clubMembers = $clubModel->getMembers((int)$club['id'], 1, 100);
 }

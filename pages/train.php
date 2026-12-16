@@ -80,8 +80,8 @@
         <div class="ui_row_body">
           <div class="ui_row_title">
             <?=$sc['title']?>
-            <span class="c_green font_12">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=(int)$d[1]?></span>
-            <span class="c_gray font_12">(ур. <?=(int)$d[0]?>)</span>
+            <span class="c_green font_12 nowrap">+<img src="/view/image/icons/beauty.png" class="price_img" alt=""><?=(int)$d[1]?></span>
+            <span class="c_gray font_12 nowrap">(ур. <?=(int)$d[0]?>)</span>
           </div>
           <div class="ui_row_sub"><?=$sc['desc']?></div>
         </div>

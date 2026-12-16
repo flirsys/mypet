@@ -90,16 +90,12 @@
   </div>
 </div>
 
-<div class="cntr mt5">
-  <div class="hr2"></div>
-  <?php $curEv = \core\Event::getCurrentEvent(); ?>
-  <a href="/actions_list" class="ib tdn font_14">
-    <div class="marathon_banner_title mb3 mt3">
-      Марафон: «<?=\core\Security::escape($curEv['title'])?>»
-    </div>
-    <div class="green_dark mb3 font_12 marathon_banner_sub">
-      Награды и призы для каждого участника!
-    </div>
-  </a>
-  <div class="hr2"></div>
-</div>
+<?php $curEv = \core\Event::getCurrentEvent(); ?>
+<a href="/actions_list" class="marathon_banner_box">
+  <div class="marathon_banner_title">
+    Марафон: «<?=\core\Security::escape($curEv['title'])?>»
+  </div>
+  <div class="green_dark font_12 marathon_banner_sub mt2">
+    Награды и призы для каждого участника!
+  </div>
+</a>

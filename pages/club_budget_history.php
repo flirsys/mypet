@@ -19,13 +19,9 @@
 <div class="msg mrg_msg1 mt10 mb5 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_13">
     <div class="tab_bar">
-      <?php if (!$isAll): ?>
-        <span class="bold c_green">[За текущий период]</span>
-        <a href="/club_budget_history?id=<?=$clubId?>&amp;sort=<?=(int)$sort?>&amp;all=1" class="c_brown3">За всё время</a>
-      <?php else: ?>
-        <a href="/club_budget_history?id=<?=$clubId?>&amp;sort=<?=(int)$sort?>" class="c_brown3">За текущий период</a>
-        <span class="bold c_green">[За всё время]</span>
-      <?php endif; ?>
+      <a class="<?=!$isAll ? 'online_link1' : 'online_link0'?>" href="/club_budget_history?id=<?=$clubId?>&amp;sort=<?=(int)$sort?>">За текущий период</a>
+      <img src="/view/img/ico16-separator.png" width="16" height="16" alt="|">
+      <a class="<?=$isAll ? 'online_link1' : 'online_link0'?>" href="/club_budget_history?id=<?=$clubId?>&amp;sort=<?=(int)$sort?>&amp;all=1">За всё время</a>
     </div>
   </div></div></div></div></div>
 </div>
@@ -43,30 +39,47 @@
   </div></div></div></div></div>
 </div>
 
-<div class="msg mrg_msg1 mt5 c_brown4"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left p10">
+<div class="msg mrg_msg1 mt5 c_brown4"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left">
   <?php if (empty($rankings)): ?>
-    <div class="cntr font_14 c_gray">Вкладов пока не было</div>
+    <div class="cntr font_14 c_gray p5">Вкладов пока не было</div>
   <?php else: ?>
-    <?php foreach ($rankings as $idx => $r): ?>
-      <?php if ($idx > 0): ?><div class="hr mar4tb"></div><?php endif; ?>
-      <div class="ui_row">
-        <div class="ui_row_body">
-          <div class="ui_row_title">
-            <a href="/view_profile?pet_id=<?=(int)$r['user_id']?>" class="bold c_brown3"><?=\core\Security::escape($r['name'])?></a>
+    <div class="club_members_list">
+      <?php foreach ($rankings as $r): ?>
+        <div class="club_member_row">
+          <div class="club_member_left">
+            <a href="/view_profile?pet_id=<?=(int)$r['user_id']?>" class="club_member_name"><?=\core\Security::escape($r['name'])?></a>
+          </div>
+          <div class="club_member_right">
+            <span class="club_member_exp">
+              <img src="/view/image/icons/<?=$currentIcon?>.png" alt=""><?=$core->formatNumber((int)$r['amount'])?>
+            </span>
           </div>
         </div>
-        <div class="ui_row_act">
-          <span class="font_14 bold"><img class="price_img" src="/view/image/icons/<?=$currentIcon?>.png" alt=""><?=(int)$r['amount']?></span>
-        </div>
-      </div>
-    <?php endforeach; ?>
+      <?php endforeach; ?>
+    </div>
   <?php endif; ?>
 </div></div></div></div></div></div>
 
 <div class="msg mrg_msg1 mt5 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left font_14">
-    <div class="pl5 td_un">
-      <span class="orange_dark2 mb3">Мой вклад (<?=$isAll ? 'за всё время' : 'за период'?>)</span>: <img class="price_img" src="/view/image/icons/<?=$currentIcon?>.png" alt=""> <b><?=(int)$myContribution?></b>
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="prof_stats_list">
+      <div class="prof_stat_row">
+        <span class="prof_stat_key">Мой вклад (<?=$isAll ? 'за всё время' : 'за период'?>)</span>
+        <span class="prof_stat_val">
+          <img class="price_img" src="/view/image/icons/<?=$currentIcon?>.png" alt=""><?=$core->formatNumber((int)$myContribution)?>
+        </span>
+      </div>
+      <?php if (!$isAll): ?>
+        <div class="prof_stat_row">
+          <span class="prof_stat_key">Последнее обнуление</span>
+          <span class="prof_stat_val" style="font-weight: normal;">
+            <?=\core\Security::escape($lastResetDate)?>
+            <?php if ($resetUserName): ?>
+              (<a href="/view_profile?pet_id=<?=(int)$club['last_reset_user']?>"><?=\core\Security::escape($resetUserName)?></a>)
+            <?php endif; ?>
+          </span>
+        </div>
+      <?php endif; ?>
     </div>
   </div></div></div></div></div>
 </div>
@@ -78,14 +91,6 @@
 <?php endif; ?>
 
 <?php if (!$isAll): ?>
-  <div class="msg mrg_msg1 mt10 c_brown4">
-    <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 td_un font_13">
-      Последнее обнуление: <?=\core\Security::escape($lastResetDate)?>
-      <?php if ($resetUserName): ?>
-        (<a href="/view_profile?pet_id=<?=(int)$club['last_reset_user']?>"><?=\core\Security::escape($resetUserName)?></a>)
-      <?php endif; ?>
-    </div></div></div></div></div>
-  </div>
 
   <?php if ($isDirector): ?>
     <?php if ($askReset): ?>

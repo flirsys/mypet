@@ -187,31 +187,28 @@
     <div class="msg mrg_msg1 mt5 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 post_msg">
         <div class="post_title">
-          <?php if ($_me): ?>
-            <a href="/profile">
-              <img src="<?=\core\Races::getSmallAvatar((int)($from['pet'] ?? 1))?>" class="pet_icon mb3" alt="">Я
-            </a>
-          <?php elseif ($fromId > 0): ?>
-            <a href="/view_profile?pet_id=<?=$fromId?>">
-              <img src="<?=\core\Races::getSmallAvatar((int)($from['pet'] ?? 1))?>" class="pet_icon mb3" alt="">
-              <?=\core\Security::escape($from['name'])?>
-              <?php if ($fromOnline): ?><img class="price_img" src="/view/image/icons/online.png" alt=""><?php endif; ?>
-            </a>
-          <?php else: ?>
-            <span class="bold c_brown3">
-              <img src="<?=\core\Races::getSmallAvatar((int)($from['pet'] ?? 1))?>" class="pet_icon mb3" alt="">
-              <?=\core\Security::escape($from['name'])?>
-            </span>
-          <?php endif; ?>
+          <span class="bold">
+            <img src="<?=\core\Races::getSmallAvatar((int)($from['pet'] ?? 1))?>" class="pet_icon mb3" alt="">
+            <?php if ($_me): ?>
+              <a href="/profile">Я</a>
+            <?php elseif ($fromId > 0): ?>
+              <a href="/view_profile?pet_id=<?=$fromId?>"><?=\core\Security::escape($from['name'])?></a><?php if ($fromOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?>
+            <?php else: ?>
+              <span class="c_brown3"><?=\core\Security::escape($from['name'])?></span>
+            <?php endif; ?>
+          </span>
           <span class="post_date nowrap"><?=$core->formatDate($m['time'])?></span>
         </div>
         <div class="post_content">
           <?php if ($m['gift'] !== null && !is_array($msgGift)): ?>
             <div class="center m-gift">Подарок удалён</div>
-          <?php elseif (is_array($msgGift)): ?>
-            <div class="center m-gift" style="background-color: <?=$gifts->getGradientColor($msgGift['rare'] * 100)?>;">
+          <?php elseif (is_array($msgGift)):
+            $msgRareVal = (float)($msgGift['rare'] ?? 0);
+            $msgRareFmt = $msgRareVal > 0 ? rtrim(rtrim(number_format($msgRareVal, 3, '.', ''), '0'), '.') : '0';
+          ?>
+            <div class="center m-gift" style="background-color: <?=$gifts->getGradientColor($msgRareVal * 100)?>;">
               <img src="/view/image/item/present<?=(int)$msgGift['giftid']?>.png" style="width: 60px;" alt="">
-              <br><span>Редкость: <?=(int)$msgGift['rare']?></span>
+              <br><span>Редкость: <?=$msgRareFmt?></span>
               <?=$msgGift['text'] != '' ? '<div>' . $core->lowBB($msgGift['text']) . '</div>' : ''?>
             </div>
           <?php endif; ?>

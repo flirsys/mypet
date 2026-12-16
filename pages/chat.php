@@ -67,30 +67,20 @@
                   ], 150);
                   $replyHref = $isClubChat ? "/chat?id={$clubId}&amp;to={$u_id}" : "/chat?to={$u_id}";
                 ?>
-                  <div class="mb5">
-                    <div class="post_chat">
-                      <?php if ($u_id > 0): ?>
-                        <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name">
-                          <img src="<?=$u_ava?>" class="pet_icon" alt="">
-                          <?=\core\Security::escape($u_name)?>
-                        </a>
-                        <?php if ($u_isOnline): ?>
-                          <img class="price_img" src="/view/image/icons/online.png" alt="">
-                        <?php endif; ?>
-                        <a class="c_blue3" href="<?=$replyHref?>">(»)</a><span class="c_blue3">:</span>
-                      <?php else: ?>
-                        <span class="pet_name bold">
-                          <img src="<?=$u_ava?>" class="pet_icon" alt="">
-                          <?=\core\Security::escape($u_name)?>
-                        </span><span class="c_blue3">:</span>
-                      <?php endif; ?>
-                      <span class="<?=$m['for'] == -1 ? 'c_blue3' : ''?> <?=$m['for'] == $id ? 'pet_msg_violet' : 'pet_msg'?>">
-                        <?=$m['for'] == -1 ? $core->BB($m['text']) : $core->smiles($m['text'])?>
-                      </span>
-                      <span class="small c_gray fr pt1">
-                        <?=$core->formatDate((int)$m['time'])?>
-                      </span>
-                    </div>
+                  <div class="post_chat">
+                    <?php if ($u_id > 0): ?>
+                      <img src="<?=$u_ava?>" class="pet_icon" alt="">
+                      <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name"><?=\core\Security::escape($u_name)?></a><?php if ($u_isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?><a class="chat_reply_link" href="<?=$replyHref?>">(»)</a><span class="c_brown3">:</span>
+                    <?php else: ?>
+                      <img src="<?=$u_ava?>" class="pet_icon" alt="">
+                      <span class="pet_name bold"><?=\core\Security::escape($u_name)?></span><span class="c_brown3">:</span>
+                    <?php endif; ?>
+                    <span class="<?=$m['for'] == -1 ? 'c_blue3' : ''?> <?=$m['for'] == $id ? 'pet_msg_violet' : 'pet_msg'?>">
+                      <?=$m['for'] == -1 ? $core->BB($m['text']) : $core->smiles($m['text'])?>
+                    </span>
+                    <span class="small c_gray fr pt1">
+                      <?=$core->formatDate((int)$m['time'])?>
+                    </span>
                   </div>
                 <?php endforeach; ?>
               <?php endif; ?>
