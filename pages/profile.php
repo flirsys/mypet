@@ -15,7 +15,7 @@ $all_medal = count($claimedMedalIds);
 
 $all_cup = (int)$all_cup;
 $cupsExpanded = isset($_GET['cups']) && $_GET['cups'] === '1';
-$profShowTitle = $showTitle ?? ($cup_list[$all_cup]['ru'] ?? 'Новичок');
+$profShowTitle = $showTitle ?? ($cup_list[$all_cup]['title'] ?? $cup_list[$all_cup]['ru'] ?? 'Новичок');
 $profLvl = (int)$user['level'];
 
 $profFriendsCount = isset($friendsCount) ? (int)$friendsCount : 0;

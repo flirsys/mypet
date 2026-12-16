@@ -86,7 +86,7 @@ if ($club) {
 $daysInGame = max(1, (int)floor((time() - (int)($user['reg_time'] ?? time())) / 86400));
 
 // Title from cups
-$showTitle = $cup_list[$userCupLvl]['ru'] ?? 'Новичок';
+$showTitle = $cup_list[$userCupLvl]['title'] ?? $cup_list[$userCupLvl]['ru'] ?? 'Новичок';
 
 // Sub-counts
 $all_train = ($g_train['cloth'] ?? 0) + ($g_train['accessory'] ?? 0) + ($g_train['style'] ?? 0) + ($g_train['glade'] ?? 0);

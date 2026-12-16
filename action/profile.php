@@ -41,7 +41,7 @@
   $claimedMedalIds = $tm->getClaimedMedalIds((int)$user['id']);
   $all_medal = count($claimedMedalIds);
   $all_cup = (int)$core->getG($user, 'shop', 'cup');
-  $showTitle = $cup_list[$all_cup]['ru'] ?? 'Новичок';
+  $showTitle = $cup_list[$all_cup]['title'] ?? $cup_list[$all_cup]['ru'] ?? 'Новичок';
   $cupsExpanded = isset($_GET['cups']) && $_GET['cups'] == '1';
 
   $u_food = $core->getG($user, 'shop', 'food');
