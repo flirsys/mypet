@@ -28,13 +28,8 @@
         header('Location: /items?category=cloth&id=' . $c_id);
         exit;
       }
-      if (isset($_POST['slot'])) {
-        $itemSlot = (int)$_POST['slot'];
-        $targetSetId = isset($_POST['buy_item']) && isset($sets_list[(int)$_POST['buy_item']]) ? (int)$_POST['buy_item'] : $c_id;
-      } else {
-        $itemSlot = (int)$_POST['buy_item'];
-        $targetSetId = $c_id;
-      }
+      $targetSetId = isset($_POST['set_id']) ? (int)$_POST['set_id'] : $c_id;
+      $itemSlot = isset($_POST['slot']) ? (int)$_POST['slot'] : (int)($_POST['buy_item'] ?? 0);
 
       if ($itemSlot >= 1 && $itemSlot <= 6 && isset($sets_list[$targetSetId])) {
         $c = $sets_list[$targetSetId];

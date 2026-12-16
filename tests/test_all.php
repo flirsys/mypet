@@ -940,6 +940,11 @@ foreach ($publishingActions as $sf) {
 }
 TestRunner::assert(empty($missingBanGuard), "All 9 publishing controllers enforce Core::isBanned() (missing: " . implode(', ', $missingBanGuard) . ")");
 
+// 13. Cloth shop purchase uses explicit set_id + slot (never confuses slot with set ID)
+$itemsPageSrc = file_get_contents(DIR . '/pages/items.php');
+$itemsActSrc = file_get_contents(DIR . '/action/items.php');
+TestRunner::assert(str_contains($itemsPageSrc, 'name="set_id"') && !str_contains($itemsActSrc, '$targetSetId = isset($_POST[\'buy_item\'])'), "Cloth purchase passes explicit set_id and never maps buy_item slot to set_id");
+
 // Summary
 TestRunner::summary();
 

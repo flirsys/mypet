@@ -56,8 +56,8 @@
                 <form method="POST" action="/items?category=cloth&amp;id=<?=(int)$c_id?>" class="inline_form">
                   <?=\core\Security::csrfField()?>
                   <input type="hidden" name="cat" value="cloth">
+                  <input type="hidden" name="set_id" value="<?=(int)$c_id?>">
                   <input type="hidden" name="slot" value="<?=$i?>">
-                  <input type="hidden" name="buy_item" value="<?=$i?>">
                   <button type="submit" class="bbtn_submit compact">
                     <span class="bbtn"><span class="br"><span class="bc">Купить <img src="/view/image/icons/coin.png" class="price_img" alt=""><?=(int)$sets_list[$c_id]['price']?></span></span></span>
                   </button>
