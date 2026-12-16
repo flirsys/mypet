@@ -10,6 +10,10 @@
   </div>
 </div>
 
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderBanNotice()?>
+<?php endif; ?>
+
 <?php if (!empty($msgFlashErr)): ?>
   <div class="lplate warning mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4"><?=\core\Security::escape($msgFlashErr)?></div></div></div>

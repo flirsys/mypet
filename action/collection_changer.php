@@ -17,8 +17,14 @@ if (!$clubId) {
 }
 
 $backParam = (($_REQUEST['back'] ?? '') === 'club') ? '?back=club' : '';
+$isBanned = $core->isBanned();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if ($isBanned) {
+    $_SESSION['ex_error'] = $core->getBanMessage();
+    header('Location: /collection_changer' . $backParam);
+    exit;
+  }
   if (!\core\Security::verifyCsrfToken()) {
     $_SESSION['ex_error'] = 'Недействительный токен запроса.';
     header('Location: /collection_changer' . $backParam);

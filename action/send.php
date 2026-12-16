@@ -14,7 +14,13 @@
   }
 
   include DIR . '/icl/gifts.php';
-  $is_gift = isset($_GET['gifts']);
+  $isBanned = $core->isBanned();
+  $is_gift = !$isBanned && isset($_GET['gifts']);
+  if ($isBanned && (isset($_GET['gifts']) || isset($_GET['gift']))) {
+    \core\Core::setFlash('send_' . (int)$user['id'], $core->getBanMessage());
+    header('Location: /send?id=' . (int)$user['id']);
+    exit;
+  }
   if (!$is_gift) {
     $page_num = isset($_GET['page']) ? (int)$_GET['page'] : 1;
     $page_num = max(1, $page_num);
@@ -67,8 +73,8 @@
           \core\Core::setFlash('send_' . (int)$user['id'], 'Недействительный токен запроса.');
           header('Location: ' . $redirectBase);
           exit;
-        } elseif ((int)$core->user['ban_time'] > time()) {
-          \core\Core::setFlash('send_' . (int)$user['id'], 'Вы временно заблокированы.');
+        } elseif ($isBanned) {
+          \core\Core::setFlash('send_' . (int)$user['id'], $core->getBanMessage());
           header('Location: ' . $redirectBase);
           exit;
         } elseif (\core\Ignore::isIgnored((int)$user['id'], $my_id)) {

@@ -111,10 +111,13 @@
     exit;
   }
 
+  $isBanned = $core->isBanned();
   if ((int)$core->user['level'] >= 5 || $isTempAccount) {
     if ($type === 'change_name' && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['name'])) {
       $p_name = trim((string)($_POST['name'] ?? ''));
-      if (!\core\Security::verifyCsrfToken()) {
+      if ($isBanned) {
+        \core\Core::setFlash('settings', ['error' => $core->getBanMessage(), 'old_name' => $p_name]);
+      } elseif (!\core\Security::verifyCsrfToken()) {
         \core\Core::setFlash('settings', ['error' => 'Недействительный токен запроса.', 'old_name' => $p_name]);
       } elseif ($core->user['name'] !== $p_name) {
         $len_name = mb_strlen($p_name);

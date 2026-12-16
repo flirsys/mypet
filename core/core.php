@@ -225,8 +225,37 @@ class Core {
       }
       if ($this->user['ban_time'] != 0 && $this->user['ban_time'] <= $time) {
         $this->set($userId, 'ban_time', 0);
+        $this->user['ban_time'] = 0;
       }
     }
+  }
+
+  public function isBanned(?array $user = null): bool {
+    $u = $user ?? $this->user;
+    if (!is_array($u)) return false;
+    return !empty($u['ban_time']) && (int)$u['ban_time'] > time();
+  }
+
+  public function getBanUntil(?array $user = null): string {
+    $u = $user ?? $this->user;
+    $bt = is_array($u) ? (int)($u['ban_time'] ?? 0) : 0;
+    return $bt > 0 ? trim($this->formatDate($bt)) : '';
+  }
+
+  public function getBanMessage(?array $user = null): string {
+    return 'Вы заблокированы до ' . $this->getBanUntil($user) . '. Социальные функции временно недоступны.';
+  }
+
+  public function renderBanNotice(?string $refreshUrl = null): string {
+    $msg = Security::escape($this->getBanMessage());
+    $html = '<div class="lplate warning mt10"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_13">'
+      . '<img class="price_img" src="/view/image/icons/error.png" alt="">'
+      . '<span>' . $msg . '</span>';
+    if ($refreshUrl !== null && $refreshUrl !== '') {
+      $html .= '<div class="mt5"><a class="darkgreen_link font_13 bold" href="' . Security::escape($refreshUrl) . '">Обновить</a></div>';
+    }
+    $html .= '</div></div></div></div>';
+    return $html;
   }
 
   public function getHouseLevel($shopData): int {

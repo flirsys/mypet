@@ -27,15 +27,9 @@
   </div>
 <?php endif; ?>
 
-<?php if ($error): ?>
-  <div class="lplate warning mt10">
-    <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
-      <?=\core\Security::escape($error)?>
-    </div></div></div>
-  </div>
-<?php endif; ?>
-
-<?php if (!$canCreate): ?>
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderBanNotice()?>
+<?php elseif (!$canCreate): ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_14">
       <span class="orange_dark2"><?=$error ? \core\Security::escape($error) : 'Создавать темы на форуме можно начиная с 10 уровня'?></span><br>
@@ -43,6 +37,13 @@
     </div></div></div></div></div>
   </div>
 <?php else: ?>
+  <?php if ($error): ?>
+    <div class="lplate warning mt10">
+      <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4 font_14">
+        <?=\core\Security::escape($error)?>
+      </div></div></div>
+    </div>
+  <?php endif; ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <form action="/create_thread" method="POST">

@@ -26,6 +26,9 @@
   </div>
 <?php endif; ?>
 
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderBanNotice()?>
+<?php else: ?>
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_14">
     <div class="mt3 mb7 bold font_15">Моё предложение</div>
@@ -91,6 +94,7 @@
     <?php endif; ?>
   </div></div></div></div></div>
 </div>
+<?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 font_14">
@@ -116,7 +120,9 @@
             </div>
           </div>
           <div class="ui_row_act">
-            <?php if ($viewerHasPart): ?>
+            <?php if ($core->isBanned()): ?>
+              <span class="c_gray font_12">Недоступно</span>
+            <?php elseif ($viewerHasPart): ?>
               <form method="POST" action="/collection_changer<?=$fromClub ? '?back=club' : ''?>" class="inline_form">
                 <?=\core\Security::csrfField()?>
                 <input type="hidden" name="accept_trade" value="<?=(int)$off['id']?>">

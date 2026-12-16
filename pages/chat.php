@@ -18,9 +18,9 @@
       <div class="wr_c2">
         <div class="wr_c3">
           <div class="wr_c4 left p10">
-            <?php if ((int)$core->user['ban_time'] > time()): ?>
+            <?php if ($core->isBanned()): ?>
               <div class="center mb5 c_red">
-                <span class="orange_dark2 font_13">Вы заблокированы до <?=$core->formatDate((int)$core->user['ban_time'])?></span>
+                <span class="orange_dark2 font_13"><?=\core\Security::escape($core->getBanMessage())?></span>
                 <div class="hr mar4tb"></div>
                 <a class="font_15 darkgreen_link" href="<?=$chatBaseUrl?>">Обновить</a>
               </div>
@@ -70,7 +70,7 @@
                   <div class="post_chat">
                     <?php if ($u_id > 0): ?>
                       <img src="<?=$u_ava?>" class="pet_icon" alt="">
-                      <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name"><?=\core\Security::escape($u_name)?></a><?php if ($u_isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?><a class="reply_ico_link" href="<?=$replyHref?>" title="Ответить"><img src="/view/image/icons/forward.png" alt="Ответить"></a><span class="c_brown3">:</span>
+                      <a href="/view_profile?pet_id=<?=$u_id?>" class="pet_name"><?=\core\Security::escape($u_name)?></a><?php if ($u_isOnline): ?><img class="online_dot_ico" src="/view/image/icons/online.png" alt="Онлайн"><?php endif; ?><?php if ($canPost): ?><a class="reply_ico_link" href="<?=$replyHref?>" title="Ответить"><img src="/view/image/icons/forward.png" alt="Ответить"></a><?php endif; ?><span class="c_brown3">:</span>
                     <?php else: ?>
                       <img src="<?=$u_ava?>" class="pet_icon" alt="">
                       <span class="pet_name bold"><?=\core\Security::escape($u_name)?></span><span class="c_brown3">:</span>

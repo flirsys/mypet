@@ -106,6 +106,9 @@
     </div></div></div></div></div>
   </div>
 <?php elseif ($type === 'change_name' && (int)$core->user['level'] >= 5): ?>
+  <?php if ($core->isBanned()): ?>
+    <?=$core->renderBanNotice()?>
+  <?php else: ?>
   <div class="msg mrg_msg1 mt10 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <form action="/settings?change_name" method="POST">
@@ -123,6 +126,7 @@
       </form>
     </div></div></div></div></div>
   </div>
+  <?php endif; ?>
   <div class="marea mt10">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="mbtn"><div class="mb_r"><div class="mb_c">

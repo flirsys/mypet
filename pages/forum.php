@@ -1,4 +1,7 @@
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=\core\Security::escape($page_title)?></div></div></div>
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderBanNotice()?>
+<?php endif; ?>
 
 <?php if ($clubId > 0 && $clubSection === 0): ?>
   <!-- CLUB FORUM 3-SECTION ROOT (Общее / Клубное / Для директора) -->
@@ -154,7 +157,7 @@
         <div class="mbtn"><div class="mb_r"><div class="mb_c">
           <a href="/add_thread?forum_id=<?=(int)$targetCatForAdd?>&amp;club_id=<?=(int)$clubId?><?=$clubId > 0 ? '&amp;section=' . (int)$clubSection : ''?>&amp;vote=1" class="mb_ttl vote"><span>Создать опрос</span></a>
         </div></div></div>
-      <?php elseif (!($clubId === 0 && $parentId === 1)): ?>
+      <?php elseif (!$core->isBanned() && !($clubId === 0 && $parentId === 1)): ?>
         <div class="mbtn read_item"><div class="mb_r"><div class="mb_c">
           <span class="mb_ttl talk_add c_gray"><span>Создать тему (с 10 ур.)</span></span>
         </div></div></div>

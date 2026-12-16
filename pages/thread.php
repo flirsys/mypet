@@ -1,7 +1,8 @@
 <?php
   $tId = (int)$thread['id'];
-  $confirmDelThread = $canModerate && isset($_GET['confirm_delete_thread']);
-  $confirmDelPostId = isset($_GET['confirm_delete_post']) ? (int)$_GET['confirm_delete_post'] : 0;
+  $isBannedView = $core->isBanned();
+  $confirmDelThread = !$isBannedView && $canModerate && isset($_GET['confirm_delete_thread']);
+  $confirmDelPostId = !$isBannedView && isset($_GET['confirm_delete_post']) ? (int)$_GET['confirm_delete_post'] : 0;
 ?>
 <div class="ttl lgreen mrg_ttl mt10"><div class="tr"><div class="tc"><?=\core\Security::escape($page_title)?></div></div></div>
 
@@ -77,9 +78,11 @@
         <img class="price_img" src="/view/image/icons/vote2.png" alt="">
         <?=\core\Security::escape($poll['question'])?>
       </div>
-      <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>">
-        <?=\core\Security::csrfField()?>
-        <input type="hidden" name="vote_poll" value="<?=(int)$poll['id']?>">
+      <?php if (!$isBannedView): ?>
+        <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>">
+          <?=\core\Security::csrfField()?>
+          <input type="hidden" name="vote_poll" value="<?=(int)$poll['id']?>">
+      <?php endif; ?>
         <?php foreach ($poll['options'] as $optIdx => $optLabel):
           $cnt = (int)($poll['counts'][$optIdx] ?? 0);
           $pct = $poll['total_votes'] > 0 ? (int)round(($cnt / $poll['total_votes']) * 100) : 0;
@@ -87,7 +90,9 @@
         ?>
           <div class="mb5">
             <label class="font_13">
-              <input type="radio" name="option_id" value="<?=(int)$optIdx?>" <?=$isPicked ? 'checked' : ''?>>
+              <?php if (!$isBannedView): ?>
+                <input type="radio" name="option_id" value="<?=(int)$optIdx?>" <?=$isPicked ? 'checked' : ''?>>
+              <?php endif; ?>
               <span class="<?=$isPicked ? 'bold c_green' : ''?>"><?=\core\Security::escape($optLabel)?></span>
             </label>
             <span class="fr small c_gray"><?=$cnt?> (<?=$pct?>%)</span>
@@ -97,12 +102,16 @@
           </div>
         <?php endforeach; ?>
         <div class="cntr mt5">
-          <button type="submit" class="bbtn_submit compact">
-            <span class="bbtn"><span class="br"><span class="bc plr5"><?=$poll['user_vote'] !== null ? 'Переголосовать' : 'Голосовать'?></span></span></span>
-          </button>
+          <?php if (!$isBannedView): ?>
+            <button type="submit" class="bbtn_submit compact">
+              <span class="bbtn"><span class="br"><span class="bc plr5"><?=$poll['user_vote'] !== null ? 'Переголосовать' : 'Голосовать'?></span></span></span>
+            </button>
+          <?php endif; ?>
           <div class="small c_gray mt3">Всего голосов: <?=(int)$poll['total_votes']?></div>
         </div>
-      </form>
+      <?php if (!$isBannedView): ?>
+        </form>
+      <?php endif; ?>
     </div></div></div></div></div>
   </div>
 <?php endif; ?>
@@ -139,7 +148,7 @@
           'settings'    => $p['author_settings'] ?? null,
         ]);
         $formattedContent = $core->bbcode($p['text']);
-        $canEditThis = ((int)$p['author_id'] === $myId) || $canModerate;
+        $canEditThis = !$isBannedView && (((int)$p['author_id'] === $myId) || $canModerate);
         $canDelThis = $canEditThis && ((int)$p['id'] !== $firstPostId);
       ?>
         <div class="thread_msg" id="post-<?=(int)$p['id']?>">
@@ -163,14 +172,18 @@
               <?php if ($canDelThis): ?>
                 &nbsp;<a class="c_gray" href="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>&amp;confirm_delete_post=<?=(int)$p['id']?>">уд.</a>
               <?php endif; ?>
-              <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="fr inline_form">
-                <?=\core\Security::csrfField()?>
-                <input type="hidden" name="react_post" value="<?=(int)$p['id']?>">
-                <input type="hidden" name="emoji" value="heart">
-                <button type="submit" class="forum_inline_btn <?=!empty($p['user_liked']) ? 'c_red bold' : 'c_gray'?> tdn" title="Нравится">
-                  <img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$p['likes_count'] > 0 ? (int)$p['likes_count'] : ''?>
-                </button>
-              </form>
+              <?php if (!$isBannedView): ?>
+                <form method="POST" action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" class="fr inline_form">
+                  <?=\core\Security::csrfField()?>
+                  <input type="hidden" name="react_post" value="<?=(int)$p['id']?>">
+                  <input type="hidden" name="emoji" value="heart">
+                  <button type="submit" class="forum_inline_btn <?=!empty($p['user_liked']) ? 'c_red bold' : 'c_gray'?> tdn" title="Нравится">
+                    <img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$p['likes_count'] > 0 ? (int)$p['likes_count'] : ''?>
+                  </button>
+                </form>
+              <?php elseif ((int)$p['likes_count'] > 0): ?>
+                <span class="fr c_gray"><img src="/view/image/icons/heart.png" class="price_img" alt=""><?=(int)$p['likes_count']?></span>
+              <?php endif; ?>
             </div>
           </div>
         </div>
@@ -205,7 +218,9 @@
 
 <!-- REPLY FORM -->
 <?php if (empty($thread['is_closed'])): ?>
-  <?php if (!$canPost): ?>
+  <?php if ($isBannedView): ?>
+    <?=$core->renderBanNotice('/thread?id=' . $tId . '&page=' . (int)$page_num)?>
+  <?php elseif (!$canPost): ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 cntr font_14">
         <span class="orange_dark2">Отвечать на форуме можно начиная с 10 уровня</span>

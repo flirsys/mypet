@@ -62,6 +62,7 @@ $houseStars = $houseInfo['stars'];
 $houseName = $houseInfo['name'];
 
 // Club info
+$isBanned = $core->isBanned();
 $club = $clubModel->getUserClub($userId);
 $canAssign = false;
 $canInviteToClub = false;
@@ -71,14 +72,14 @@ $myClub = $clubModel->getUserClub($myId);
 if ($club) {
   $daysInClub = $clubModel->getDaysInClub($club);
   $loyalty = $clubModel->getLoyalty($club);
-  if ($myClub && (int)$myClub['id'] === (int)$club['id']) {
+  if (!$isBanned && $myClub && (int)$myClub['id'] === (int)$club['id']) {
     $myRole = (int)$myClub['user_role'];
     $targetRole = (int)$club['user_role'];
     if ($myRole >= \core\Club::ROLE_CURATOR && ($myRole > $targetRole || $myRole === \core\Club::ROLE_DIRECTOR) && $myId !== $userId) {
       $canAssign = true;
     }
   }
-} elseif ($myClub && (int)$myClub['user_role'] >= \core\Club::ROLE_CURATOR && $userId > 0 && $myId !== $userId) {
+} elseif (!$isBanned && $myClub && (int)$myClub['user_role'] >= \core\Club::ROLE_CURATOR && $userId > 0 && $myId !== $userId) {
   $canInviteToClub = true;
 }
 
@@ -103,7 +104,9 @@ $all_collections = $colEngine->getArtifactLevelsSum($userId);
 
 // Toggle ignore ONLY via POST + CSRF
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['toggle_ignore']) && $userId > 0 && $myId > 0 && $myId !== $userId) {
-  if (!\core\Security::verifyCsrfToken()) {
+  if ($isBanned) {
+    $_SESSION['flash_err'] = $core->getBanMessage();
+  } elseif (!\core\Security::verifyCsrfToken()) {
     $_SESSION['flash_err'] = 'Недействительный токен запроса.';
   } else {
     $nowIgnored = \core\Ignore::toggleIgnore($myId, $userId);

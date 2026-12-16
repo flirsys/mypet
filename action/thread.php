@@ -24,8 +24,9 @@ if ($threadClubId > 0) {
   $isClubMemberForThread = (bool)$clubModel->getMember($threadClubId, $myId);
 }
 
-$canModerate = $forumModel->canModerateThread($core->user, $thread);
-$canPost = ($threadClubId > 0 && $isClubMemberForThread) || ((int)($core->user['level'] ?? 1) >= 10);
+$isBanned = $core->isBanned();
+$canModerate = !$isBanned && $forumModel->canModerateThread($core->user, $thread);
+$canPost = !$isBanned && (($threadClubId > 0 && $isClubMemberForThread) || ((int)($core->user['level'] ?? 1) >= 10));
 
 $page_title = html_entity_decode($thread['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
 $page_num = max(1, (int)($_GET['page'] ?? 1));
@@ -39,7 +40,7 @@ $forumModel->markThreadRead($myId, $threadId);
 
 $error = false;
 $previewText = null;
-$editPostId = isset($_GET['edit_post']) ? (int)$_GET['edit_post'] : 0;
+$editPostId = !$isBanned && isset($_GET['edit_post']) ? (int)$_GET['edit_post'] : 0;
 $editPost = null;
 if ($editPostId > 0) {
   $ep = $forumModel->getPost($editPostId);
@@ -50,7 +51,9 @@ if ($editPostId > 0) {
 
 // Handle POST actions (reply, preview, poll vote, reaction, edit, delete, moderate)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if (!\core\Security::verifyCsrfToken()) {
+  if ($isBanned) {
+    $error = $core->getBanMessage();
+  } elseif (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
   } else {
     $act = $_POST['forum_action'] ?? '';
@@ -169,7 +172,7 @@ $firstPostId = ($page_num === 1 && !empty($posts)) ? (int)$posts[0]['id'] : 0;
 
 // Prefill reply or quote
 $prefill = $previewText ?? '';
-if ($prefill === '' && isset($_GET['quote_post'])) {
+if (!$isBanned && $prefill === '' && isset($_GET['quote_post'])) {
   $qPost = $forumModel->getPost((int)$_GET['quote_post']);
   if ($qPost && (int)$qPost['thread_id'] === $threadId) {
     $rawQuote = html_entity_decode($qPost['text'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -177,7 +180,7 @@ if ($prefill === '' && isset($_GET['quote_post'])) {
     $rawQuote = trim(mb_substr($rawQuote, 0, 220, 'UTF-8'));
     $prefill = '[quote=' . $qPost['author_name'] . ']' . $rawQuote . "[/quote]\n";
   }
-} elseif ($prefill === '' && isset($_GET['reply_to'])) {
+} elseif (!$isBanned && $prefill === '' && isset($_GET['reply_to'])) {
   $targetUser = $core->getUser((int)$_GET['reply_to'], null, false);
   if ($targetUser) {
     $prefill = '@id' . $targetUser['id'] . ', ';

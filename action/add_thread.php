@@ -47,9 +47,12 @@ $backUrl = $clubId > 0
 $sectionTitle = $clubId > 0
   ? ('Форум клуба — ' . (\core\Forum::$clubSections[$forum_id] ?? 'Общее'))
   : ($catInfo['title'] ?? 'Создать тему');
-$canCreate = !$isNewsRestricted && (($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10));
+$isBanned = $core->isBanned();
+$canCreate = !$isBanned && !$isNewsRestricted && (($clubId > 0 && $isClubMember) || ((int)($core->user['level'] ?? 1) >= 10));
 $page_title = $withPoll ? 'Создать опрос' : 'Создать тему';
-$error = $isNewsRestricted ? 'Создавать темы в разделе «Новости» могут только администраторы.' : false;
+$error = $isBanned
+  ? $core->getBanMessage()
+  : ($isNewsRestricted ? 'Создавать темы в разделе «Новости» могут только администраторы.' : false);
 $isPreview = false;
 $thread_name = trim($_POST['thread_name'] ?? ($_POST['title'] ?? ''));
 $thread_text = trim($_POST['thread_text'] ?? ($_POST['message_text'] ?? ''));
@@ -65,16 +68,16 @@ if (isset($_POST['poll_options']) && is_array($_POST['poll_options'])) {
 $poll_question = trim($_POST['poll_question'] ?? '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if (!\core\Security::verifyCsrfToken()) {
+  if ($isBanned) {
+    $error = $core->getBanMessage();
+  } elseif (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
   } elseif ($isNewsRestricted) {
     $error = 'Создавать темы в разделе «Новости» могут только администраторы.';
   } elseif (isset($_POST['preview'])) {
     $isPreview = true;
   } else {
-    if (!empty($core->user['ban_time']) && (int)$core->user['ban_time'] > time()) {
-      $error = 'Вы заблокированы до ' . $core->formatDate((int)$core->user['ban_time']);
-    } elseif (!$canCreate) {
+    if (!$canCreate) {
       $error = 'Создавать темы на форуме можно начиная с 10 уровня.';
     } elseif (empty($thread_name)) {
       $error = 'Укажите заголовок темы.';

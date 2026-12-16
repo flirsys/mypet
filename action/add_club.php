@@ -19,11 +19,14 @@ if ($clubModel->getUserClub($myId)) {
   exit;
 }
 
-if ($core->user['level'] < 10) {
+$isBanned = $core->isBanned();
+if ($isBanned) {
+  $error = $core->getBanMessage();
+} elseif ($core->user['level'] < 10) {
   $error = 'Создавать клуб могут игроки от 10 уровня.';
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error && !$isBanned) {
   if (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен формы. Попробуйте еще раз.';
   } else {

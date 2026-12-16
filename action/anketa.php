@@ -1,7 +1,13 @@
 <?php
 [$user, $_my] = $core->resolveTargetUser($_GET['id'] ?? null);
+$isBanned = $core->isBanned();
 
 if ($_my && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save']) && $_POST['save'] == '1') {
+  if ($isBanned) {
+    \core\Core::setFlash('anketa', ['error' => $core->getBanMessage()]);
+    header('Location: /anketa');
+    exit;
+  }
   if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('anketa', ['error' => 'Недействительный токен запроса.']);
     header('Location: /anketa');

@@ -136,15 +136,11 @@
   <?php endif; ?>
 
   <?php if ($targetUid !== 0): ?>
+    <?php if ($core->isBanned()): ?>
+      <?=$core->renderBanNotice('/send?id=' . $targetUid)?>
+    <?php else: ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-        <?php if ($core->user['ban_time'] > time()): ?>
-          <div class="center c_red">
-            <span class="orange_dark2 font_13">Вы заблокированы до <?=$core->formatDate($core->user['ban_time'])?></span>
-            <div class="hr mar4tb"></div>
-            <a class="font_15 darkgreen_link" href="/send?id=<?=$targetUid?>">Обновить</a>
-          </div>
-        <?php else: ?>
           <form method="POST">
             <?=\core\Security::csrfField()?>
             <?php if ($gift != false): ?>
@@ -168,9 +164,9 @@
               <?=$gift != false ? 'Стоимость подарка' : 'Стоимость сообщения'?>: <img class="price_img" src="/view/image/icons/<?=$price[0]?>.png" alt=""><?=(int)$price[1]?>
             </div>
           </form>
-        <?php endif; ?>
       </div></div></div></div></div>
     </div>
+    <?php endif; ?>
   <?php endif; ?>
 
   <?php

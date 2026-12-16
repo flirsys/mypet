@@ -35,12 +35,17 @@ if ($to !== null) {
   }
 }
 
-$canPost = $isClubChat || ((int)$core->user['level'] >= 13);
+$isBanned = $core->isBanned();
+$canPost = !$isBanned && ($isClubChat || ((int)$core->user['level'] >= 13));
 $chatBaseUrl = $isClubChat ? ('/chat?id=' . $clubId) : '/chat';
 $error = false;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message_text']) && $canPost && (int)$core->user['ban_time'] < time()) {
-  if (!\core\Security::verifyCsrfToken()) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message_text'])) {
+  if ($isBanned) {
+    $error = $core->getBanMessage();
+  } elseif (!$canPost) {
+    $error = 'Писать в общий чат можно начиная с 13 уровня.';
+  } elseif (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
   } else {
     $text = $_POST['message_text'] ?? '';

@@ -917,6 +917,31 @@ TestRunner::assert(is_int($tm->getClaimableCount($userId1)) && $tm->getClaimable
 $medal9Task = $tm->getTask(109);
 TestRunner::assert($medal9Task !== null && $medal9Task['bonus_text'] === '+7% к сердечкам, +6% к опыту', "Medal 9 bonus_text in DB matches icl/medals.php mechanics");
 
+// 12. Centralized Ban Enforcement across all social endpoints
+TestRunner::assert($core->isBanned(['ban_time' => time() + 3600]) === true, "Core::isBanned returns true for active ban");
+TestRunner::assert($core->isBanned(['ban_time' => time() - 10]) === false, "Core::isBanned returns false for expired ban");
+TestRunner::assert($core->isBanned(['ban_time' => 0]) === false, "Core::isBanned returns false when not banned");
+$banNoticeHtml = $core->renderBanNotice('/forum');
+TestRunner::assert(str_contains($banNoticeHtml, 'Вы заблокированы') && str_contains($banNoticeHtml, 'lplate warning'), "Core::renderBanNotice renders native warning plate");
+
+$socialActions = [
+  'action/chat.php', 'action/forum.php', 'action/add_thread.php', 'action/thread.php',
+  'action/send.php', 'action/friend_list.php', 'action/black_list.php', 'action/view_profile.php',
+  'action/invite.php', 'action/online.php', 'action/reception.php', 'action/club.php',
+  'action/add_club.php', 'action/club_settings.php', 'action/club_budget.php', 'action/assign.php',
+  'action/assign_rank.php', 'action/kick.php', 'action/build.php', 'action/build_upgrade.php',
+  'action/leave_club.php', 'action/collection_changer.php', 'action/collection_changer_select.php',
+  'action/anketa.php', 'action/settings.php',
+];
+$missingBanGuard = [];
+foreach ($socialActions as $sf) {
+  $src = file_get_contents(DIR . '/' . $sf);
+  if (!str_contains($src, 'isBanned(')) {
+    $missingBanGuard[] = $sf;
+  }
+}
+TestRunner::assert(empty($missingBanGuard), "All 25 social controllers enforce Core::isBanned() (missing: " . implode(', ', $missingBanGuard) . ")");
+
 // Summary
 TestRunner::summary();
 

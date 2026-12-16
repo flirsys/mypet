@@ -37,6 +37,7 @@ $targetRankId = \core\Club::$roleToRank[$targetRole] ?? 6;
 $targetRoleName = \core\Club::$roleNames[$targetRole] ?? 'Новичок';
 
 $page_title = 'Назначить';
+$isBanned = $core->isBanned();
 $error = $_SESSION['assign_error'] ?? null;
 unset($_SESSION['assign_error']);
 $success = $_SESSION['assign_success'] ?? null;

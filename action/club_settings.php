@@ -41,10 +41,16 @@ $flash = \core\Core::getFlash('club_settings');
 $error = is_array($flash) ? ($flash['error'] ?? false) : false;
 $success = is_array($flash) ? ($flash['success'] ?? false) : false;
 
-$canClaimLead = $clubModel->canClaimLeadership((int)$club['id'], $myId);
+$isBanned = $core->isBanned();
+$canClaimLead = !$isBanned && $clubModel->canClaimLeadership((int)$club['id'], $myId);
 $settingsUrl = '/club_settings?id=' . (int)$club['id'] . ($tab !== 'main' ? '&tab=' . $tab : '');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if ($isBanned) {
+    \core\Core::setFlash('club_settings', ['error' => $core->getBanMessage()]);
+    header('Location: ' . $settingsUrl);
+    exit;
+  }
   if (!\core\Security::verifyCsrfToken()) {
     \core\Core::setFlash('club_settings', ['error' => 'Недействительный токен запроса.']);
     header('Location: ' . $settingsUrl);

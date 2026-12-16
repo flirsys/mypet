@@ -29,6 +29,9 @@
   </div>
 <?php endif; ?>
 
+<?php if ($core->isBanned()): ?>
+  <?=$core->renderBanNotice()?>
+<?php else: ?>
 <?php if ($confirmKick): ?>
   <div class="lplate mt10">
     <div class="wr_c1"><div class="wr_c2"><div class="wr_c3 p4">
@@ -87,6 +90,7 @@
 
   </div></div></div></div></div>
 </div>
+<?php endif; ?>
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">

@@ -16,7 +16,9 @@ if (!$club) {
 }
 
 $type = isset($_POST['type']) ? (int)$_POST['type'] : (isset($_GET['type']) ? (int)$_GET['type'] : 1);
-if (!\core\Security::verifyCsrfToken()) {
+if ($core->isBanned()) {
+  $_SESSION['build_error'] = $core->getBanMessage();
+} elseif (!\core\Security::verifyCsrfToken()) {
   $_SESSION['build_error'] = 'Недействительный токен запроса.';
 } else {
   $res = $clubModel->upgradeBuild((int)$club['id'], $myId, $type);

@@ -13,6 +13,12 @@ if ($myId <= 0 || $petId <= 0) {
   exit;
 }
 
+if ($core->isBanned()) {
+  $_SESSION['assign_error'] = $core->getBanMessage();
+  header('Location: /assign?pet_id=' . $petId);
+  exit;
+}
+
 if (!\core\Security::verifyCsrfToken()) {
   $_SESSION['assign_error'] = 'Недействительный токен запроса.';
   header('Location: /assign?pet_id=' . $petId);

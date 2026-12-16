@@ -17,9 +17,10 @@ $page_title = 'Постройки';
 $builds = $clubModel->getBuilds($club);
 $b = $builds[$type];
 
+$isBanned = $core->isBanned();
 $member = $clubModel->getMember((int)$club['id'], $myId);
 $isClubMember = (bool)$member;
-$canUpgrade = $member && ((int)$member['role'] >= \core\Club::ROLE_DEPUTY);
+$canUpgrade = !$isBanned && $member && ((int)$member['role'] >= \core\Club::ROLE_DEPUTY);
 
 $error = $_SESSION['build_error'] ?? null;
 unset($_SESSION['build_error']);

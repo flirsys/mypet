@@ -17,10 +17,13 @@ if (!$member) {
 }
 
 $page_title = 'Покинуть клуб';
-$error = false;
+$isBanned = $core->isBanned();
+$error = $isBanned ? $core->getBanMessage() : false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm'])) {
-  if (!\core\Security::verifyCsrfToken()) {
+  if ($isBanned) {
+    $error = $core->getBanMessage();
+  } elseif (!\core\Security::verifyCsrfToken()) {
     $error = 'Недействительный токен запроса.';
   } else {
     $res = $clubModel->leaveClub((int)$club['id'], $myId);
