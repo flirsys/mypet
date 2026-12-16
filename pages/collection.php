@@ -7,7 +7,7 @@
   <div class="msg mrg_msg1 mt5 c_brown4">
     <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
       <div class="ui_row">
-        <a class="ui_row_ico tdn" href="/collection_club?col_id=<?=(int)$cid?>&amp;id=<?=$p?>&amp;club=1">
+        <a class="ui_row_ico ico_plain tdn" href="/collection_club?col_id=<?=(int)$cid?>&amp;id=<?=$p?>&amp;club=1">
           <span class="collection_part_slot">
             <span class="collection_item" style="background-image:url('<?=$part['img']?>');"></span>
             <?php if ($part['count'] > 0): ?>
@@ -47,7 +47,7 @@
 
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collections" class="mb_ttl back"><span>Назад в коллекции</span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collection_changer" class="mb_ttl exchange"><span>Обмен коллекциями</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/collections" class="mb_ttl back"><span>Назад в коллекции</span></a></div></div></div>
   </div></div></div></div></div>
 </div>

@@ -32,8 +32,8 @@
       </div>
       <div class="ui_row_body">
         <div class="ui_row_title green_dark">
-          <?=\core\Security::escape($b['name'])?>
-          <span class="orange_dark2 font_12">(<?=(int)$b['level']?> / <?=(int)$b['max']?>)</span>
+          <span><?=\core\Security::escape($b['name'])?></span>
+          <span class="lvl_badge <?=$b['level'] >= $b['max'] ? 'green' : ''?>"><?=(int)$b['level']?> / <?=(int)$b['max']?></span>
         </div>
         <div class="ui_row_sub"><?=\core\Security::escape($b['desc'])?></div>
         <div class="prg pdark blue mt2">
@@ -47,14 +47,15 @@
             <input type="hidden" name="club_id" value="<?=(int)$club['id']?>">
             <input type="hidden" name="type" value="<?=(int)$b['id']?>">
             <button type="submit" class="bbtn_submit compact">
-              <span class="bbtn"><span class="br"><span class="bc">
-                Улучшить <img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber($b['costCoin'])?>
-                <img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($b['costHeart'])?>
-              </span></span></span>
+              <span class="bbtn"><span class="br"><span class="bc">Улучшить</span></span></span>
             </button>
           </form>
+          <div class="gear_price_sub">
+            <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/coin.png" alt=""><?=$core->formatNumber($b['costCoin'])?></span>
+            <span class="stat_pair_item"><img class="price_img" src="/view/image/icons/heart.png" alt=""><?=$core->formatNumber($b['costHeart'])?></span>
+          </div>
         <?php elseif ($b['level'] >= $b['max']): ?>
-          <span class="c_green bold font_12">Макс.</span>
+          <span class="lvl_badge green">Макс.</span>
         <?php endif; ?>
       </div>
     </div>

@@ -46,19 +46,37 @@
         </form>
       </div>
     <?php else: ?>
-      <div class="mb3">Хочу получить (<a class="ib darkgreen_link" href="/collection_changer_select?type=0">Выбрать</a>)</div>
-      <?php if (!empty($wantCol) && !empty($wantPart)): ?>
-        <div class="green_dark bold"><?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['parts'][$wantPart])?> (<?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['name'])?>)</div>
-      <?php else: ?>
-        <div class="c_gray">Ничего не выбрано</div>
-      <?php endif; ?>
-
-      <div class="mb3 mt5">Отдам взамен (<a class="ib darkgreen_link" href="/collection_changer_select?type=1">Выбрать</a>)</div>
-      <?php if (!empty($giveCol) && !empty($givePart)): ?>
-        <div class="orange_dark2 bold"><?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['parts'][$givePart])?> (<?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['name'])?>)</div>
-      <?php else: ?>
-        <div class="c_gray">Ничего не выбрано</div>
-      <?php endif; ?>
+      <div class="ui_row">
+        <div class="ui_row_body">
+          <div class="ui_row_title">Хочу получить</div>
+          <div class="ui_row_sub">
+            <?php if (!empty($wantCol) && !empty($wantPart)): ?>
+              <span class="green_dark bold"><?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['parts'][$wantPart])?></span> (<?=\core\Security::escape(\core\Collection::$definitions[$wantCol]['name'])?>)
+            <?php else: ?>
+              <span class="c_gray">Ничего не выбрано</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="ui_row_act">
+          <a class="bbtn" href="/collection_changer_select?type=0"><span class="br"><span class="bc">Выбрать</span></span></a>
+        </div>
+      </div>
+      <div class="hr4"></div>
+      <div class="ui_row">
+        <div class="ui_row_body">
+          <div class="ui_row_title">Отдам взамен</div>
+          <div class="ui_row_sub">
+            <?php if (!empty($giveCol) && !empty($givePart)): ?>
+              <span class="orange_dark2 bold"><?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['parts'][$givePart])?></span> (<?=\core\Security::escape(\core\Collection::$definitions[$giveCol]['name'])?>)
+            <?php else: ?>
+              <span class="c_gray">Ничего не выбрано</span>
+            <?php endif; ?>
+          </div>
+        </div>
+        <div class="ui_row_act">
+          <a class="bbtn" href="/collection_changer_select?type=1"><span class="br"><span class="bc">Выбрать</span></span></a>
+        </div>
+      </div>
 
       <?php if (!empty($wantCol) && !empty($wantPart) && !empty($giveCol) && !empty($givePart)): ?>
         <form action="/collection_changer<?=$fromClub ? '?back=club' : ''?>" method="POST" class="mt10">

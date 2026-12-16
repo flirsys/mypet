@@ -44,9 +44,12 @@
     <div class="cntr font_14 c_gray p5">Вкладов пока не было</div>
   <?php else: ?>
     <div class="club_members_list">
-      <?php foreach ($rankings as $r): ?>
+      <?php foreach ($rankings as $r):
+        $rAva = \core\Races::getSmallAvatar(isset($r['pet']) ? (int)$r['pet'] : 1);
+      ?>
         <div class="club_member_row">
           <div class="club_member_left">
+            <img class="club_member_ava" src="<?=$rAva?>" alt="">
             <a href="/view_profile?pet_id=<?=(int)$r['user_id']?>" class="club_member_name"><?=\core\Security::escape($r['name'])?></a>
           </div>
           <div class="club_member_right">

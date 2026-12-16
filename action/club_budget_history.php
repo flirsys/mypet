@@ -45,6 +45,6 @@ $myContribution = $clubModel->getUserContribution((int)$club['id'], $myId, $sort
 $iconMap = [1 => 'coin', 2 => 'heart', 3 => 'expirience'];
 $currentIcon = $iconMap[$sort];
 
-$lastResetDate = !empty($club['last_reset_time']) ? date('d.m H:i', (int)$club['last_reset_time']) : 'Еще не проводилось';
+$lastResetDate = !empty($club['last_reset_time']) ? date('d.m H:i', (int)$club['last_reset_time']) : 'Ещё не проводилось';
 $resetUser = !empty($club['last_reset_user']) ? $core->getUser((int)$club['last_reset_user']) : null;
 $resetUserName = $resetUser ? $resetUser['name'] : '';

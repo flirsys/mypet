@@ -16,3 +16,6 @@ d/
 .env
 .DS_Store
 Thumbs.db
+
+
+.agent/

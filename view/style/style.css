@@ -1,7 +1,7 @@
 :root{
 	--star: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI0ZERDcwMCIgZmlsbC1vcGFjaXR5PSIwLjUiPjxwYXRoIGQ9Ik0xMiAxNy4yN0wxOC4xOCAyMWwtMS42NC03LjAzTDIyIDkuMjRsLTcuMTktLjYxTDEyIDIgOS4xOSA4LjYzIDIgOS4yNGw1LjQ2IDQuNzNMMi44MiAyMXoiLz48L3N2Zz4=');
-	--noise: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMTQwIiB2aWV3Qm94PSIwIDAgMTQwIDE0MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuNzIiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE0MCIgaGVpZ2h0PSIxNDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4yNCIvPjwvc3ZnPg==');
-	--noise-subtle: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMTQwIiB2aWV3Qm94PSIwIDAgMTQwIDE0MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuODUiIG51bU9jdGF2ZXM9IjIiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE0MCIgaGVpZ2h0PSIxNDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4wNiIvPjwvc3ZnPg==');
+	--noise: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMTQwIiB2aWV3Qm94PSIwIDAgMTQwIDE0MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuNzIiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE0MCIgaGVpZ2h0PSIxNDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4zMCIvPjwvc3ZnPg==');
+	--noise-subtle: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNDAiIGhlaWdodD0iMTQwIiB2aWV3Qm94PSIwIDAgMTQwIDE0MCI+PGZpbHRlciBpZD0ibiI+PGZlVHVyYnVsZW5jZSB0eXBlPSJmcmFjdGFsTm9pc2UiIGJhc2VGcmVxdWVuY3k9IjAuNzgiIG51bU9jdGF2ZXM9IjMiIHN0aXRjaFRpbGVzPSJzdGl0Y2giLz48ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+PC9maWx0ZXI+PHJlY3Qgd2lkdGg9IjE0MCIgaGVpZ2h0PSIxNDAiIGZpbHRlcj0idXJsKCNuKSIgb3BhY2l0eT0iMC4xNCIvPjwvc3ZnPg==');
 }
 
 html{
@@ -435,7 +435,11 @@ img{vertical-align:bottom;}
 
 /* Read / muted forum categories & threads (clearly stone-gray vs warm unread) */
 .mbtn.read_item{
-	background: linear-gradient(180deg, #f3f1eb 0%, #e7e3da 58%, #ddd8cc 100%);
+	background-color: #e7e3da;
+	background-image: var(--noise-subtle), linear-gradient(180deg, #f3f1eb 0%, #e7e3da 58%, #ddd8cc 100%);
+	background-size: 140px 140px, 100% 100%;
+	background-repeat: repeat, no-repeat;
+	background-clip: padding-box;
 	border: 1px solid #c9c2b2;
 	border-radius: 5px;
 	margin: 1px 0;
@@ -466,7 +470,7 @@ img{vertical-align:bottom;}
 }
 
 .msg .wr_bg{border: 0;}
-.msg .wr_bg.no_bg{background: white; border-radius: 10px;}
+.msg .wr_bg.no_bg{background: transparent; border-radius: 10px;}
 .msg .wr_c1{
 	background-repeat:no-repeat;background-position:0 0;margin:0;}
 .msg .wr_c2{
@@ -1293,7 +1297,10 @@ span.thread_name{color: #d57120;font-size: 14px;}
 	text-align: left;
 }
 .post_msg .post_title{
-	background: linear-gradient(180deg, #fafef3 0%, #eef9d9 62%, #e1f3bc 100%);
+	background-color: #eef9d9;
+	background-image: var(--noise-subtle), linear-gradient(180deg, #fafef3 0%, #eef9d9 62%, #e1f3bc 100%);
+	background-size: 140px 140px, 100% 100%;
+	background-repeat: repeat, no-repeat;
 	height: 28px;
 	line-height: 28px;
 	border-radius: 10px 10px 0px 0px;
@@ -2259,7 +2266,11 @@ div.travel {
 /* Centered Sleep Plate on Home */
 .tplate {
   border-radius: 8px;
-  background-color: rgba(255, 249, 229, 0.55);
+  background-color: #fff6dc;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf4 0%, #fae7bc 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-clip: padding-box;
 }
 .tplate .wr_c4.sleep_box_flex {
   display: flex;
@@ -2351,6 +2362,19 @@ table.race_results_table td.rr_award {
 .setgame_table {
   width: 100%;
   margin: 0;
+  border-collapse: collapse;
+}
+.setgame_table tr {
+  border-bottom: 1px solid rgba(177, 71, 0, 0.14);
+}
+.setgame_table tr:last-child {
+  border-bottom: 0;
+}
+.setgame_table td {
+  padding: 7px 4px;
+  text-align: left;
+  font-size: 13px;
+  vertical-align: middle;
 }
 .setgame_table td:last-child {
   text-align: right;
@@ -2669,7 +2693,10 @@ button.bbtn_submit:active .bbtn {
 }
 .stat_chip {
   flex: 1 1 90px;
-  background: linear-gradient(180deg, #fffdf4 0%, #fbe4b2 100%);
+  background-color: #fbe4b2;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf4 0%, #fbe4b2 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
   background-clip: padding-box;
   border: 1px solid #df9b43;
   border-radius: 8px;
@@ -2698,7 +2725,10 @@ button.bbtn_submit:active .bbtn {
 .prize_card {
   flex: 1 1 0;
   min-width: 0;
-  background: linear-gradient(180deg, #fffdf4 0%, #fbe4b2 100%);
+  background-color: #fbe4b2;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf4 0%, #fbe4b2 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
   background-clip: padding-box;
   border: 1px solid #df9b43;
   border-radius: 8px;
@@ -2987,10 +3017,33 @@ button.bbtn_submit.full_w .bbtn_red {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
-  border: 2px solid #E99D53;
-  border-radius: 10px;
-  background: #ffffff;
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  box-sizing: border-box;
+  border: 1px solid rgba(223, 146, 63, 0.45);
+  border-radius: 9px;
+  background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.92) 0%, rgba(249, 223, 165, 0.4) 100%);
+}
+.posters .poster {
+  padding: 6px 4px;
+  margin-bottom: 0 !important;
+  border-bottom: 1px solid rgba(177, 71, 0, 0.14);
+}
+.posters .poster:nth-child(even) {
+  background: rgba(249, 223, 165, 0.22);
+  border-radius: 4px;
+}
+.posters .poster:last-child {
+  border-bottom: 0;
+}
+.posters .post_lint2 {
+  margin-bottom: 0 !important;
+}
+.assign_role_btn .bbtn,
+.assign_role_btn .bbtn_red,
+a.assign_role_btn {
+  min-width: 170px;
 }
 .food_play_card img {
   display: block;
@@ -3055,7 +3108,11 @@ button.bbtn_submit.full_w .bbtn_red {
   gap: 4px;
   padding: 6px 8px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #fffdf6 0%, #fcedc6 100%);
+  background-color: #fcedc6;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf6 0%, #fcedc6 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-clip: padding-box;
   border: 1px solid rgba(223, 146, 63, 0.42);
 }
 .bb_code {
@@ -3206,7 +3263,11 @@ button.bbtn_submit.full_w .bbtn_red {
   gap: 10px;
   padding: 7px 9px;
   border-radius: 9px;
-  background: linear-gradient(180deg, #fffdf5 0%, #fce8bc 100%);
+  background-color: #fce8bc;
+  background-image: var(--noise-subtle), linear-gradient(180deg, #fffdf5 0%, #fce8bc 100%);
+  background-size: 140px 140px, 100% 100%;
+  background-repeat: repeat, no-repeat;
+  background-clip: padding-box;
   border: 1px solid rgba(223, 146, 63, 0.55);
   text-align: left;
 }

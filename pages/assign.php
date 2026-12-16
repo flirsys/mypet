@@ -59,22 +59,26 @@
         $roleDesc = \core\Club::$rankDescriptions[$r];
         $isCurrent = ($r === $targetRankId);
       ?>
-      <div class="mt5">
-        <form method="POST" action="/assign_rank" class="inline_form">
-          <?=\core\Security::csrfField()?>
-          <input type="hidden" name="user_id" value="<?=(int)$petId?>">
-          <input type="hidden" name="rank" value="<?=$r?>">
-          <button type="submit" class="bbtn_submit compact">
-            <span class="<?=$isCurrent ? 'bbtn_red' : 'bbtn'?>"><span class="br"><span class="bc plr5"><?=\core\Security::escape($roleName)?></span></span></span>
-          </button>
-        </form>
+      <div class="mt5 mb3">
+        <?php if ($isCurrent): ?>
+          <span class="lvl_badge green">Текущее звание: <?=\core\Security::escape($roleName)?></span>
+        <?php else: ?>
+          <form method="POST" action="/assign_rank" class="inline_form">
+            <?=\core\Security::csrfField()?>
+            <input type="hidden" name="user_id" value="<?=(int)$petId?>">
+            <input type="hidden" name="rank" value="<?=$r?>">
+            <button type="submit" class="bbtn_submit assign_role_btn">
+              <span class="bbtn"><span class="br"><span class="bc plr5"><?=\core\Security::escape($roleName)?></span></span></span>
+            </button>
+          </form>
+        <?php endif; ?>
       </div>
-      <span class="orange_dark2 font_13"><?=\core\Security::escape($roleDesc)?></span>
-      <div class="hr ib mt7 mb5"></div>
+      <div class="orange_dark2 font_12"><?=\core\Security::escape($roleDesc)?></div>
+      <div class="hr4 mt7 mb5"></div>
     <?php endfor; ?>
 
     <div class="mt10">
-      <a href="/assign?pet_id=<?=(int)$petId?>&amp;confirm_kick=1" class="bbtn_red">
+      <a href="/assign?pet_id=<?=(int)$petId?>&amp;confirm_kick=1" class="bbtn_red assign_role_btn">
         <span class="br"><span class="bc plr5">
           <img class="price_img" src="/view/image/icons/error.png" alt=""> Выгнать
         </span></span>

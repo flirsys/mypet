@@ -13,9 +13,9 @@
 <?php endif; ?>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
-  <div class="wr_bg no_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3 no_bg"><div class="wr_c4 no_bg">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="cntr">
-      <div class="font_14 mt10 mb10">Настройте игру удобным для вас образом</div>
+      <div class="font_14 bold mt5 mb5 c_brown3">Настройте игру удобным для вас образом</div>
       <table class="setgame_table">
         <?php
           $rows = [
