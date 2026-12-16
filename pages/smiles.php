@@ -1,7 +1,15 @@
 <div class="ttl lgreen mrg_ttl mt10">
   <div class="tr">
-    <div class="tc">Смайлы и BB-коды</div>
+    <div class="tc">Смайлы</div>
   </div>
+</div>
+
+<div class="msg mrg_msg1 mt10 c_brown4">
+  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 tab_bar">
+    <a class="online_link1" href="/smiles">Смайлы</a>
+    <img src="/view/img/ico16-separator.png" width="14" height="14" alt="">
+    <a class="online_link0" href="/bbcodes">BB-коды</a>
+  </div></div></div></div></div>
 </div>
 
 <div class="msg mrg_msg1 mt10 c_brown4">
@@ -104,40 +112,20 @@
   </div></div></div></div></div>
 </div>
 
-<div class="msg mrg_msg1 mt10 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 left p5">
-    <div class="cntr bold mb5">BB-коды форума</div>
-    <table class="bbcode_table">
-      <thead>
-        <tr><th>Код</th><th>Результат</th></tr>
-      </thead>
-      <tbody>
-        <tr><td><code>[b]текст[/b]</code></td><td><b>Жирный</b></td></tr>
-        <tr><td><code>[i]текст[/i]</code></td><td><i>Курсив</i></td></tr>
-        <tr><td><code>[u]текст[/u]</code></td><td><u>Подчёркнутый</u></td></tr>
-        <tr><td><code>[s]текст[/s]</code></td><td><s>Зачёркнутый</s></td></tr>
-        <tr><td><code>[color=green]текст[/color]</code></td><td><span style="color:green;">Цветной текст</span> (имя цвета или <code>#hex</code>)</td></tr>
-        <tr><td><code>[url=https://...]ссылка[/url]</code></td><td>Кликабельная ссылка (также <code>[url]https://...[/url]</code>)</td></tr>
-        <tr><td><code>[quote]текст[/quote]</code></td><td>Цитата (с автором: <code>[quote=Имя]текст[/quote]</code>)</td></tr>
-        <tr><td><code>[br]</code></td><td>Перенос строки</td></tr>
-      </tbody>
-    </table>
-  </div></div></div></div></div>
-</div>
-
 <?php
   $backHref = '/forum';
   $ref = $_SERVER['HTTP_REFERER'] ?? '';
   if ($ref !== '') {
     $refPath = parse_url($ref, PHP_URL_PATH) ?: '';
     $refQuery = parse_url($ref, PHP_URL_QUERY);
-    if ($refPath !== '' && $refPath[0] === '/' && $refPath !== '/smiles') {
+    if ($refPath !== '' && $refPath[0] === '/' && $refPath !== '/smiles' && $refPath !== '/bbcodes') {
       $backHref = $refPath . ($refQuery ? '?' . $refQuery : '');
     }
   }
 ?>
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/bbcodes" class="mb_ttl edit"><span>Справка по BB-кодам</span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="<?=\core\Security::escape($backHref)?>" class="mb_ttl back"><span>Назад</span></a></div></div></div>
   </div></div></div></div></div>
 </div>

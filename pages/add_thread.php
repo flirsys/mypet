@@ -58,12 +58,7 @@
         <input type="text" class="send_message" name="thread_name" value="<?=\core\Security::escape($thread_name)?>" maxlength="80" required>
 
         <span class="thread_name">Содержание</span><br>
-        <div class="small mb3 c_brown3">
-          BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...]
-          (<a href="/smiles" class="darkgreen_link td_un">Смайлы и справка</a>)
-        </div>
-
-        <textarea class="thread_text" name="thread_text" rows="5" required><?=\core\Security::escape($thread_text)?></textarea>
+        <textarea class="thread_text" name="thread_text" rows="5" placeholder="Текст сообщения..." required><?=\core\Security::escape($thread_text)?></textarea>
 
         <?php if ($withPoll): ?>
           <span class="thread_name">Варианты опроса</span><br>
@@ -88,6 +83,10 @@
 <?php endif; ?>
 
 <div class="marea mt10"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+  <?php if ($canCreate): ?>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/bbcodes" class="mb_ttl edit"><span>BB-коды</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы</span></a></div></div></div>
+  <?php endif; ?>
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
     <a href="<?=$addBackHref?>" class="mb_ttl back"><span>Назад к темам</span></a>
   </div></div></div>

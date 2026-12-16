@@ -213,17 +213,10 @@
     </div>
   <?php else: ?>
     <div class="msg mrg_msg1 mt10 c_brown4">
-      <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4 small c_brown3">
-        <div>BB-коды: <b>[b]</b> <i>[i]</i> <u>[u]</u> [quote] [url=...]</div>
-        <div class="mt3"><a href="/smiles" class="darkgreen_link td_un">Смайлы и подробная справка</a></div>
-      </div></div></div></div></div>
-    </div>
-
-    <div class="msg mrg_msg1 mt5 c_brown4">
       <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
         <form action="/thread?id=<?=$tId?>&amp;page=<?=(int)$page_num?>" id="thread_message" method="POST">
           <?=\core\Security::csrfField()?>
-          <textarea class="thread_text" name="message_text" rows="5" required><?=\core\Security::escape($prefill)?></textarea>
+          <textarea class="thread_text" name="message_text" rows="5" placeholder="Напишите ответ..." required><?=\core\Security::escape($prefill)?></textarea>
           <div class="form_actions_row">
             <button type="submit" class="bbtn_submit compact">
               <span class="bbtn"><span class="br"><span class="bc plr5">Отправить</span></span></span>
@@ -245,6 +238,10 @@
 <?php endif; ?>
 
 <div class="marea mt10" id="bottom"><div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+  <?php if (empty($thread['is_closed']) && $canPost): ?>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/bbcodes" class="mb_ttl edit"><span>BB-коды</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы</span></a></div></div></div>
+  <?php endif; ?>
   <div class="mbtn"><div class="mb_r"><div class="mb_c">
     <a href="<?=$threadClubId > 0 ? ('/forum?club_id=' . (int)$threadClubId . '&amp;section=' . (int)$threadClubSection) : '/forum?parent_id=' . (int)$thread['category_id']?>" class="mb_ttl back">
       <span><?=$threadClubId > 0 ? 'В форум клуба' : 'Назад к темам'?></span>

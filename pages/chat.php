@@ -100,17 +100,13 @@
   </div>
 <?php endif; ?>
 
-<div class="msg mrg_msg1 mt10 c_brown4">
-  <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
-    <a class="c_gray" href="/smiles">Смайлики и BB-коды</a>
-    <?php if (!$isClubChat): ?>
-      <br><a class="darkgreen_link" href="/rules">Правила чата</a>
-    <?php endif; ?>
-  </div></div></div></div></div>
-</div>
-
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/bbcodes" class="mb_ttl edit"><span>BB-коды</span></a></div></div></div>
+    <?php if (!$isClubChat): ?>
+      <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/rules" class="mb_ttl rules"><span>Правила чата</span></a></div></div></div>
+    <?php endif; ?>
     <div class="mbtn"><div class="mb_r"><div class="mb_c">
       <a href="<?=$isClubChat ? ('/club?id=' . (int)$clubId) : '/'?>" class="mb_ttl back"><span><?=$isClubChat ? 'Назад в клуб' : 'Назад'?></span></a>
     </div></div></div>

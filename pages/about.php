@@ -37,7 +37,8 @@
 <div class="marea mt10">
   <div class="wr_bg"><div class="wr_c1"><div class="wr_c2"><div class="wr_c3"><div class="wr_c4">
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/rules" class="mb_ttl rules"><span>Правила общения</span></a></div></div></div>
-    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы и BB-коды</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/smiles" class="mb_ttl happy"><span>Смайлы</span></a></div></div></div>
+    <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/bbcodes" class="mb_ttl edit"><span>BB-коды</span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/races?help=1" class="mb_ttl races_ico"><span>Правила скачек</span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="https://github.com/flirsys/mypet" target="_blank" class="mb_ttl document"><span>GitHub (AGPL-3.0)</span></a></div></div></div>
     <div class="mbtn"><div class="mb_r"><div class="mb_c"><a href="/" class="mb_ttl back"><span>На главную</span></a></div></div></div>
